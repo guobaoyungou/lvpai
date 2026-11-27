@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>选择坐标</title>
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	{include file="public/css"/}
+</head>
+<body>
+<div class="layui-fluid">
+	<div class="layui-row layui-col-space15">
+		<div class="layui-card layui-col-md12">
+			<div class="layui-card-body" pad15>
+				<div class="layui-form-item">
+					<label class="layui-form-label" style="width:50px">地址</label>
+					<div class="layui-input-inline" style="width:500px">
+						<input type="text" id="address" lay-verify="required" lay-verType="tips" class="layui-input" value="{$Request.param.address}">
+					</div>
+					<button class="layui-btn layui-btn-primary" id="searchbtn">搜索</button>
+					<div class="layui-form-mid layui-word-aux layui-clear" style="margin-left:80px;color:red !important;">
+						搜索地址后，请在地图上点击选择的最终位置<br/>
+						也可直接拖动地图点击选择的最终位置
+					</div>
+				</div>
+				<div class="layui-form-item" style="margin-bottom:0">
+					<label class="layui-form-label" style="width:50px"></label>
+					<div id="l-map" style="width:600px;height:340px">地图加载中...</div>
+					<div style="margin-left:110px">
+						<input type="hidden" id="mapjd" value="{if input('param.jd')}{$Request.param.jd}{else}116.397827{/if}"/>
+						<input type="hidden" id="mapwd" value="{if input('param.wd')}{$Request.param.wd}{else}39.90374{/if}"/>
+						<!-- 存储后端传的地图类型，默认腾讯地图 -->
+						<input type="hidden" id="map_type" value="{$map_type|default='qq'}"/>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{include file="public/js"/}
+
+{if $map_type == 'amap'}
+<!-- 高德 -->
+<script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key={$sysset_webinfo.map_key_amap}"></script>
+{else/}
+<!-- 腾讯地图正常引入 -->
+<script charset="utf-8" src="https://map.qq.com/api/js?v=2.exp&key={$sysset_webinfo.map_key_qq}"></script>
+{/if}
+
+<script>
+	var map, markers = [], mapType = $("#map_type").val();
+	var jd = $('#mapjd').val(); // 经度
+	var wd = $('#mapwd').val(); // 纬度
+
+	/**
+	 * 初始化地图（区分腾讯/高德）
+	 */
+	function initMap() {
+		if (mapType === 'amap') {
+			// 高德地图初始化
+			map = new AMap.Map('l-map', {
+				center: [jd, wd], // 高德：[经度, 纬度]
+				zoom: 15,
+				scrollWheel: true
+			});
+			// 初始化默认Marker
+			var marker = new AMap.Marker({
+				position: [jd, wd],
+				map: map
+			});
+			markers.push(marker);
+			// 绑定地图点击事件（选坐标）
+			map.on('click', function(event) {
+				clearOverlays(markers);
+				$("#mapjd").val(event.lnglat.getLng());
+				$("#mapwd").val(event.lnglat.getLat());
+				var marker = new AMap.Marker({
+					position: [event.lnglat.getLng(), event.lnglat.getLat()],
+					map: map
+				});
+				markers.push(marker);
+			});
+		}else {
+			// 腾讯地图初始化
+			var center = new qq.maps.LatLng(wd, jd);
+			map = new qq.maps.Map(document.getElementById("l-map"), {
+				center: center,
+				zoom: 15
+			});
+			// 初始化默认Marker
+			var marker = new qq.maps.Marker({ position:center, map: map});
+			markers.push(marker);
+			// 绑定地图点击事件（选坐标）
+			qq.maps.event.addListener(map, 'click', function(event) {
+				clearOverlays(markers);
+				$("#mapjd").val(event.latLng.getLng());
+				$("#mapwd").val(event.latLng.getLat());
+				var marker = new qq.maps.Marker({
+					position: new qq.maps.LatLng(event.latLng.getLat(), event.latLng.getLng()),
+					map: map
+				});
+				markers.push(marker);
+			});
+		}
+	}
+
+	/**
+	 * 清除地图上的Marker（兼容腾讯/高德）
+	 */
+	function clearOverlays(overlays) {
+		var overlay;
+		while (overlay = overlays.pop()) {
+			 if (mapType === 'amap') {
+				overlay.remove();
+			}else{
+				overlay.setMap(null);
+			}
+		}
+	}
+
+	window.onload = function(){
+		initMap();
+	}
+
+	/**
+	 * 搜索地址（区分腾讯/高德）
+	 * @param {String} address 搜索关键词
+	 */
+	function searchMap(address) {
+		// 统一调用后端接口（后端需兼容腾讯/高德的地址解析）
+		var loading= layer.load();
+		$.post("{:url('searchFormMap')}", {
+			keywords: address,
+			lat: wd,
+			lng: jd,
+			map_type: mapType // 告诉后端当前使用的地图类型
+		}, function(results) {
+			layer.close(loading);
+			if (results.status == 1) {
+				var pois = results.data; // 后台返回单条数据，不再是数组
+				if (!pois ) { // 校验数据完整性
+					layer.msg("未找到有效地址信息！");
+					return;
+				}
+				clearOverlays(markers); // 清空原有Marker
+
+				if (mapType === 'amap') {
+					// 高德地图
+					var validPositions = [];
+					pois.forEach(function(poi, index) {
+
+						var lng = parseFloat(poi.location.lng);
+						var lat = parseFloat(poi.location.lat);
+						var position = [lng, lat];
+						// 创建Marker
+						var marker = new AMap.Marker({
+							map: map,
+							position: position,
+							title: poi.title // 显示地址名称
+						});
+						markers.push(marker);
+						validPositions.push(position);
+						// Marker点击事件（选中坐标）
+						marker.on('click', function() {
+							$("#mapjd").val(lng);
+							$("#mapwd").val(lat);
+							layer.msg("已选择：" + poi.title);
+						});
+					});
+
+					map.setFitView(markers); // markers 是当前所有Marker的数组
+
+				} else {
+					// 腾讯地图
+					var infoWin = new qq.maps.InfoWindow({
+						map: map
+					});
+					var latlngBounds = new qq.maps.LatLngBounds();
+					for (var i = 0, l = pois.length; i < l; i++) {
+						var poi = pois[i];
+						//扩展边界范围，用来包含搜索到的Poi点
+						var location = new qq.maps.LatLng(poi.location.lat, poi.location.lng)
+						latlngBounds.extend(location);
+						(function(n) {
+							var LatLng = new qq.maps.LatLng(pois[n].location.lat,pois[n].location.lng)
+							var marker = new qq.maps.Marker({
+								map: map,
+								position: LatLng
+							});
+							marker.setTitle(i + 1);
+							markers.push(marker);
+							qq.maps.event.addListener(marker, 'click', function() {
+								$("#mapjd").val(pois[n].location.lng);
+								$("#mapwd").val(pois[n].location.lat);
+								infoWin.setPosition(LatLng);
+								layer.msg("已选择：" + pois[n].address);
+							});
+						})(i);
+					}
+					//调整地图视野
+					map.fitBounds(latlngBounds);
+				}
+			} else {
+				layer.msg(results.msg);
+			}
+		});
+	}
+
+	// 搜索按钮点击事件
+	$("#searchbtn").click(function() {
+		var address = $("#address").val();
+		if (address === "") {
+			layer.msg("请输入地址！");
+			return;
+		}
+		clearOverlays(markers);
+		searchMap(address);
+	});
+</script>
+</body>
+</html>

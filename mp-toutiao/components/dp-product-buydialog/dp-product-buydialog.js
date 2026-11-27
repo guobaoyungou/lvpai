@@ -1,0 +1,10 @@
+(global["webpackJsonp"]=global["webpackJsonp"]||[]).push([["components/dp-product-buydialog/dp-product-buydialog"],{4600:function(t,n,u){"use strict";u.r(n);var e=u("ea79"),i=u("c366");for(var o in i)"default"!==o&&function(t){u.d(n,t,(function(){return i[t]}))}(o);var a,r=u("f0c5"),c=Object(r["a"])(i["default"],e["b"],e["c"],!1,null,null,null,!1,e["a"],a);n["default"]=c.exports},"5bb1":function(t,n,u){"use strict";Object.defineProperty(n,"__esModule",{value:!0}),n.default=void 0;var e={props:{menuindex:{default:-1},product:{type:Object,required:!0},btntype:{default:0},idfield:{default:"id"}},computed:{ggNum:function(){if(4==this.product.product_type){if(this.product.gg_num)return this.product.gg_num;if(this.product.guigedata)return Object.keys(JSON.parse(this.product.guigedata)).length}return 0}},methods:{openXunjia:function(){this.$emit("open-xunjia")},close:function(){this.$emit("close")},addcart:function(t){this.$emit("addcart",t)}}};n.default=e},c366:function(t,n,u){"use strict";u.r(n);var e=u("5bb1"),i=u.n(e);for(var o in e)"default"!==o&&function(t){u.d(n,t,(function(){return e[t]}))}(o);n["default"]=i.a},ea79:function(t,n,u){"use strict";u.d(n,"b",(function(){return i})),u.d(n,"c",(function(){return o})),u.d(n,"a",(function(){return e}));var e={buydialogPifa:function(){return u.e("components/buydialog-pifa/buydialog-pifa").then(u.bind(null,"2c4b3"))},buydialogPifa2:function(){return u.e("components/buydialog-pifa2/buydialog-pifa2").then(u.bind(null,"918c"))},buydialog:function(){return u.e("components/buydialog/buydialog").then(u.bind(null,"3a21"))}},i=function(){var t=this,n=t.$createElement;t._self._c},o=[]}}]);
+;(global["webpackJsonp"] = global["webpackJsonp"] || []).push([
+    'components/dp-product-buydialog/dp-product-buydialog-create-component',
+    {
+        'components/dp-product-buydialog/dp-product-buydialog-create-component':(function(module, exports, __webpack_require__){
+            __webpack_require__('f266')['createComponent'](__webpack_require__("4600"))
+        })
+    },
+    [['components/dp-product-buydialog/dp-product-buydialog-create-component']]
+]);

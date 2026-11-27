@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>地域标签设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					{if !$info['id']}<i class="fa fa-plus"></i> 添加地域{else}<i class="fa fa-pencil"></i> 编辑地域{/if}
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form form-label-w6" lay-filter="">
+						<input type="hidden" name="info[id]" value="{$info.id}">
+						<div class="layui-form-item">
+							<label class="layui-form-label">上级地域：</label>
+							<div class="layui-input-inline">
+								<select name="info[pid]">
+									<option value="0">--作为省份--</option>
+									{foreach $plist as $p0}
+										<option value="{$p0['id']}" {if $p0['id']==$info['pid']}selected{/if}>{$p0.name}（省）</option>
+										{foreach $p0['child'] as $p1}
+										<option value="{$p1['id']}" {if $p1['id']==$info['pid']}selected{/if}>&nbsp;&nbsp;&nbsp;{$p1.name}（市）</option>
+										{foreach $p1['child'] as $p2}
+										<option value="{$p2['id']}" {if $p2['id']==$info['pid']}selected{/if}>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{$p2.name}（县区）</option>
+										{/foreach}
+										{/foreach}
+									{/foreach}
+								</select>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">层级由上级自动决定：省→市→县区→景点，最深4级</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">名称：</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[name]" value="{$info.name}" lay-verify="required" lay-verType="tips" autocomplete="off" class="layui-input">
+							</div>
+							{if $info['id'] && $info['level']}
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">当前层级：{$info.level==1?'省':($info['level']==2?'市':($info['level']==3?'县区':'景点'))}</div>
+							{/if}
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">序号：</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[sort]" value="{$info.sort|default=0}" class="layui-input">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">用于排序，越大越靠前</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">状态：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[status]" value="1" title="启用" {if $info['status']==1 || !$info['id']}checked{/if}>
+								<input type="radio" name="info[status]" value="0" title="停用" {if $info['id'] && $info['status']==0}checked{/if}>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<div class="layui-input-block" style="margin-left:130px;">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field;
+		var index = layer.load();
+		$.post("{:url('location_save')}", field, function(data){
+			layer.close(index);
+			dialog(data.msg, data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.renderLocTable();
+				}, 800);
+			}
+		});
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

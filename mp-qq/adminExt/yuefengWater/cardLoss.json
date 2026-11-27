@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "挂失/补卡",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

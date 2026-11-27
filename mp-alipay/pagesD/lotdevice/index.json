@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "物联网设备",
+  "usingComponents": {
+    "parse": "/components/parse/parse",
+    "loading": "/components/loading/loading"
+  }
+}

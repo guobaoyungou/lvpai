@@ -1,0 +1,12 @@
+{
+  "navigationBarTitleText": "发帖",
+  "enablePullDownRefresh": true,
+  "component": true,
+  "usingComponents": {
+    "uni-data-picker": "/components/uni-data-picker/uni-data-picker",
+    "loading": "/components/loading/loading",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg",
+    "goods-picker": "/activity/luntan/components/goods-picker"
+  }
+}

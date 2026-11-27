@@ -1,0 +1,27 @@
+<div class="dsn-mod dsn-tab" ng-class="{'dsn-mod-select':Item.id == focus}" ng-style="{'color':Item.params.color,'border-radius':Item.params.borderradius+'px','margin':Item.params.margin_y+'px '+Item.params.margin_x+'px 0'}">
+	<div ng-if="Item.params.style=='1' || !Item.params.style"  class="dsn-tab-box" ng-style="{'background-color':Item.params.bgcolor,'padding':Item.params.padding_y+'px '+Item.params.padding_x+'px'}">
+		<div ng-repeat="d in Item.data" class="dsn-tab-item" ng-style="{'color':Item.params.selectindex==$index?Item.params.color2:Item.params.color1,'font-size':Item.params.fontsize1+'px'}">{{d.name}}<div class="dsn-tab-item-after" ng-style="{background:Item.params.arrowcolor}" ng-show="Item.params.arrowshow==1 && Item.params.selectindex==$index"></div></div>
+	</div>
+
+	<div ng-if="Item.params.style=='2'"  class="dsn-tab-box2" ng-style="{'background-color':Item.params.bgcolor,'padding':Item.params.padding_y+'px '+Item.params.padding_x+'px'}">
+		<div ng-repeat="d in Item.data" class="dsn-tab-item2" ng-style="{'color':Item.params.selectindex==$index?Item.params.color2:Item.params.color1,'font-size':Item.params.fontsize1+'px'}">
+			{{d.name}}
+			<div class="dsn-tab-item2-subname" ng-show="d.subname">
+				<span class="dsn-tab-item2-subname-text" ng-style="{background:Item.params.selectindex==$index?Item.params.subbgcolor2:'',color:Item.params.selectindex!=$index?Item.params.subcolor:'#fff'}" >{{d.subname}}</span>
+			</div>
+		</div>
+	</div> 
+
+	<div ng-if="Item.params.style=='3'"  class="dsn-tab-box3" ng-style="{'background-color':Item.params.bgcolor,'padding':Item.params.padding_y+'px '+Item.params.padding_x+'px'}">
+		<div ng-repeat="d in Item.data" class="dsn-tab-item3" ng-style="{'color':Item.params.selectindex==$index?Item.params.color2:Item.params.color1,'font-size':Item.params.fontsize1+'px'}">
+			<img ng-src="{{d.imgurl}}" ng-style="{'border-radius':Item.params.radius+'px','border':Item.params.bordercolor+' 1px solid','width':Item.params.imgsize+'px','height':Item.params.imgsize+'px'}" class="dsn-tab-item3-img" ng-show="d.imgurl" />
+			<div class="dsn-tab-item3-name">{{d.name}}</div>
+		</div>
+	</div>
+
+	<div ng-if="Item.params.style=='4'"  class="dsn-tab-box4" ng-style="{'padding':Item.params.padding_y+'px '+Item.params.padding_x+'px'}">
+		<div ng-repeat="d in Item.data" class="dsn-tab-item4" ng-style="{'color':Item.params.selectindex==$index?Item.params.color2:'','border':Item.params.selectindex==$index?Item.params.bordercolor2+' 1px solid':'','background-color':Item.params.selectindex==$index?Item.params.textcolor2:Item.params.textcolor,'font-size':Item.params.fontsize1+'px'}">{{d.name}}</div>
+	</div>
+
+	<div style="height:200px;line-height:200px; text-align: center; color: #999; font-size: 16px;" ng-style="{'background-color':Item.params.bgcolor2,'padding':Item.params.padding_y+'px '+Item.params.padding_x+'px'}">选项卡内容区域</div>
+</div>

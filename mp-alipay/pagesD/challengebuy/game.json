@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "闯关购",
+  "usingComponents": {
+    "parse": "/components/parse/parse",
+    "game-stage": "/pagesD/challengebuy/components/GameStage"
+  }
+}

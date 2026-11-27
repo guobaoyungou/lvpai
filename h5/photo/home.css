@@ -1,0 +1,155 @@
+/* ============================================================
+ * 猫头音AI · H5 首页样式（参照 AI 旅拍小程序橱窗布局）
+ * 品牌色：荧光绿黄（选中胶囊/推荐角标/分段下划线/创作大按钮）
+ * 头图沉浸式轮播 + 弧形过渡 → 分类胶囊 → 媒体分段 → 分组横滑橱窗 → 底部 TabBar
+ * ============================================================ */
+:root {
+  --brand: #8b7bc7;
+  --ink: #16181d;
+  --muted: #8b9096;
+  --line: #eef0f2;
+  --card: #f5f6f7;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: #fff; color: var(--ink);
+  padding-bottom: calc(86px + env(safe-area-inset-bottom));
+}
+
+/* ---------- 沉浸式头图（精选作品轮播） ---------- */
+.ot-hero {
+  position: relative; width: 100%; height: 46vw; min-height: 300px; max-height: 430px;
+  overflow: hidden; background: #101216;
+}
+.ot-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
+.ot-slide.on { opacity: 1; }
+.ot-slide img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+.ot-hero .shade {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,0) 42%, rgba(0,0,0,.28));
+}
+/* 顶栏：品牌名 + 搜索（浮在头图上） */
+.ot-topbar {
+  position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 0; right: 0;
+  display: flex; align-items: center; gap: 10px; padding: 0 14px; z-index: 3;
+}
+.ot-brand {
+  flex-shrink: 0; color: #fff; font-size: 17px; font-weight: 800; letter-spacing: .5px;
+  display: flex; align-items: center; gap: 6px; text-shadow: 0 1px 8px rgba(0,0,0,.5);
+}
+.ot-brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--brand); }
+.ot-search {
+  flex: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+  background: rgba(255,255,255,.92); border-radius: 22px; backdrop-filter: blur(4px);
+}
+.ot-search svg { width: 15px; height: 15px; flex-shrink: 0; }
+.ot-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 13px; color: var(--ink); }
+.ot-search input::placeholder { color: #9aa0a6; }
+/* 位置/标语行（对应截图 📍 下司古镇 | 108.19公里 >） */
+.ot-sub {
+  position: absolute; left: 16px; bottom: 44px; z-index: 3;
+  display: flex; align-items: center; gap: 6px;
+  color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.55);
+}
+.ot-sub svg { width: 14px; height: 14px; flex-shrink: 0; }
+.ot-sub .sep { opacity: .55; font-weight: 400; }
+.ot-sub .go { font-weight: 400; opacity: .85; }
+/* 轮播圆点 */
+.ot-dots {
+  position: absolute; left: 0; right: 0; bottom: 40px; z-index: 3;
+  display: flex; justify-content: center; gap: 5px;
+}
+.ot-dots i { width: 5px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.45); transition: all .25s; }
+.ot-dots i.on { width: 14px; background: var(--brand); }
+/* 头图底部弧形过渡（白色椭圆弧上凸盖住头图底边） */
+.hero-arc {
+  height: 26px; background: #fff; border-radius: 100% 100% 0 0 / 100% 100% 0 0;
+  margin-top: -26px; position: relative; z-index: 2;
+}
+
+/* ---------- 分类胶囊 Tab（写真/风格转绘…位置） ---------- */
+.ot-cats { display: flex; gap: 9px; overflow-x: auto; padding: 16px 14px 4px; scrollbar-width: none; }
+.ot-cats::-webkit-scrollbar { display: none; }
+.ot-cats .c {
+  flex-shrink: 0; padding: 8px 18px; border-radius: 11px; background: var(--card);
+  color: #4c5157; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.ot-cats .c.on { background: var(--brand); color: #111; box-shadow: 0 3px 10px rgba(139,123,199,.30); }
+
+/* ---------- 媒体分段（女士/女宝/男士/男宝位置 → 照片/视频） ---------- */
+.ot-seg { display: flex; justify-content: space-around; padding: 10px 24px 0; }
+.ot-seg .it { position: relative; font-size: 15px; color: #565b61; padding: 6px 2px 9px; cursor: pointer; }
+.ot-seg .it.on { color: #111; font-weight: 800; }
+.ot-seg .it.on::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%); bottom: 0;
+  width: 22px; height: 4px; border-radius: 2px; background: var(--brand);
+}
+
+/* ---------- 分组橱窗（推荐/cos/古风…位置） ---------- */
+.ot-groups { padding: 4px 0 6px; min-height: 40vh; }
+.ot-g { margin-top: 14px; }
+.ot-g .gt { font-size: 17px; font-weight: 800; padding: 0 16px 10px; }
+.ot-g .row {
+  display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 4px;
+  scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.ot-g .row::-webkit-scrollbar { display: none; }
+/* 模板卡：竖版封面 + 底部渐变遮罩 + 模板名；推荐角标/使用人数标签 */
+.ot-card {
+  position: relative; flex-shrink: 0; width: 46vw; max-width: 190px; aspect-ratio: 3 / 4.1;
+  border-radius: 14px; overflow: hidden; background: var(--card); cursor: pointer; scroll-snap-align: start;
+}
+.ot-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ot-card .cap {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 10px 9px;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.62));
+  color: #fff; font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ot-card .rec {
+  position: absolute; left: 8px; top: 8px; background: var(--brand); color: #111;
+  font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px;
+}
+.ot-card .used {
+  position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.45); color: #fff;
+  font-size: 10px; padding: 3px 8px; border-radius: 8px; backdrop-filter: blur(2px);
+}
+
+/* 搜索结果/单分类：两列橱窗网格 */
+.ot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 10px 16px 4px; }
+.ot-grid .ot-card { width: 100%; max-width: none; }
+
+/* 空态 */
+.ot-empty { padding: 64px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.8; }
+
+/* ---------- AI 标识页脚（合规：显著提示） ---------- */
+.ot-footer { padding: 28px 0 14px; text-align: center; color: #b0b4b9; font-size: 11px; }
+.ot-footer a { color: #8f94a0; text-decoration: none; }
+
+/* ---------- 底部 TabBar（首页 / 中央创作大按钮 / 我的作品） ---------- */
+.ot-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  height: calc(58px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: #fff; border-top: 1px solid var(--line);
+  display: flex; align-items: stretch;
+}
+.ot-bar .tb {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11px; color: #9aa0a6; cursor: pointer;
+}
+.ot-bar .tb svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ot-bar .tb.on { color: #111; font-weight: 600; }
+.ot-bar .tb.on svg { stroke: var(--brand); }
+.ot-bar .tb .hb { fill: var(--brand); stroke: none; }
+/* 中央创作大按钮（荧光绿圆钮悬浮于 TabBar 上沿） */
+.ot-fab-wrap { flex: 1; position: relative; }
+.ot-fab {
+  position: absolute; left: 50%; top: -24px; transform: translateX(-50%);
+  width: 54px; height: 54px; border-radius: 50%; background: var(--brand);
+  border: 4px solid #fff; box-shadow: 0 5px 16px rgba(180,215,20,.45);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.ot-fab svg { width: 24px; height: 24px; fill: #111; }
+.ot-fab:active { transform: translateX(-50%) scale(.94); }

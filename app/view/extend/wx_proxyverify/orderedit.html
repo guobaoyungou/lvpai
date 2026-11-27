@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>认证详情</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-col-md12">
+        <div class="layui-card">
+          <div class="layui-card-header">
+            {if !$info['id']}<i class="fa fa-plus"></i> 添加认证{else}<i class="fa fa-pencil"></i> 修改微信代认证{/if}
+            <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+          </div>
+          
+          <div class="layui-card-body" pad15>
+            <blockquote class="layui-elem-quote">
+              1、认证任务创建后需要在24小时内完成授权与支付，过期后需要重新创建任务<br>
+              2、如果授权任务已经到达支付页面，为了避免临界情况支付完成事件延迟，该小程序在6小时内不能重新创建认证任务，即使上个任务已经超过24小时
+            </blockquote>
+            {if $info['id']}
+              {if $info['task_status']==2}
+              <div class="layui-col-md12">
+                <blockquote class="layui-elem-quote layui-quote-nm">审核未通过：<p style="color:red">{$info.suggestion}</p>
+                </blockquote>
+              </div>
+              {/if}
+              {if $info['task_status']==1}
+              <div class="layui-col-md12">
+                <blockquote class="layui-elem-quote layui-quote-nm">已审核通过</blockquote>
+              </div>
+              {/if}
+              {if $info['apply_status']=='3' && $info['refill_reason']}
+              <div class="layui-col-md12">
+                <blockquote class="layui-elem-quote layui-quote-nm"> 
+                  <p style="color:red">{$info.refill_reason}</p>
+                </blockquote>
+              </div>
+              {/if}
+              {if $info['apply_status']=='5' && $info['fail_reason']}
+              <div class="layui-col-md12">
+                <blockquote class="layui-elem-quote layui-quote-nm"> 
+                  <p style="color:red">{$info.fail_reason}</p>
+                </blockquote>
+              </div>
+              {/if}
+            {/if}
+            
+            <div class="layui-form form-label-w10" lay-filter="form">
+              <fieldset class="layui-elem-field layui-field-title">
+                <legend>认证资料</legend>
+              </fieldset>
+              <input type="hidden" name="info[id]" value="{$info['id']}"/>
+              <input type="hidden" name="info[authorizer_appid]" id="authorizer_appid" value="{$info['authorizer_appid']}"/>
+              <div class="layui-form-item">
+                <label class="layui-form-label"><span class="redstar">*</span>机构类型：</label>
+                <div class="layui-input-inline" style="width:auto">
+                  <select name="info[customer_type]" lay-filter="customer_type">
+                    {foreach $customer_types as $cv}
+                      <option value="{$cv['type']}" {if (!$info['id'] && $cv['type']==1) || $info['customer_type']==$cv['type']}selected{/if}>{$cv['name']}</option>
+                    {/foreach}
+                  </select>
+                </div>
+                <div class="layui-form-mid layui-word-aux layui-clear" >
+                  请选择和自己注册小程序一致的主体类型，可在<a href="https://mp.weixin.qq.com/?token=&lang=zh_CN" target="_blank">微信公众平台-账号设置-基本设置-主体信息</a>处查看
+                </div>
+                <div class="layui-form-mid layui-popover layui-default-link">
+                示例
+                <div class="layui-popover-div">
+                  <img src="__STATIC__/admin/example/wx_proxyverify_type.png"/>
+                </div>
+              </div>
+              </div>
+
+              <div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>认证联系人姓名：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[contact_name]" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.contact_name}">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>认证联系人邮箱：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[contact_email]" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.contact_email}">
+                  </div>
+                </div>
+                <div class="layui-form-item" style="{if !$info['id'] || ($info['id'] && $info['apply_status'] != 3)}display:none{/if}">
+                  <label class="layui-form-label">认证联系人手机号：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[contact_mobile]" class="layui-input" value="{$info.contact_mobile}">
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">仅打回重填时可填写</div>
+                </div>
+              </div>
+
+              <div class="customer_type12" style="display:{if $info['id'] && ($info['customer_type']!='1' && $info['customer_type']!='12')}none{/if}">
+                
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>主体资质材料：</label>
+                  <input type="hidden" name="info[company_pic]" id="company_pic" lay-verType="tips" class="layui-input" value="{$info.company_pic}">
+                  <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="company_pic" upload-preview="company_picPreview" onclick="uploader(this)">上传图片</button>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片需小于2MB，如：工商营业执照等</div>
+                  <div id="company_picPreview" class="picsList-class-padding">
+                    <div class="layui-imgbox" style="width:100px;"><div class="layui-imgbox-img"><img src="{$info.company_pic}"/></div></div>
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">统一社会信用代码：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[company_license_number]" id="company_license_number" class="layui-input" value="{$info.company_license_number}">
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">非必填</div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">企业全称：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[company_name]" class="layui-input" value="{$info.company_name}">
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">
+                    非必填 请填写营业执照上的名称<!-- ，个体户若营业执照上商户名称为“空“或“无”时，填写"个体户+经营者姓名"，如“个体户张三” -->
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">企业地址：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[company_address]" id="company_address" class="layui-input" value="{$info.company_address}">
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">非必填</div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">企业电话：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[company_tel]" id="company_tel" class="layui-input" value="{$info.company_tel}">
+                  </div>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">非必填</div>
+                </div>
+              </div>
+
+              <div style="display:none">
+                  <div class="layui-form-item">
+                    <label class="layui-form-label">个人认证类型：</label>
+                    <div class="layui-input-inline" style="width:330px">
+                      <input type="text" name="info[auth_identification]" id="auth_identification" class="layui-input" value="{$info.auth_identification}" style="width:200px;display: inline-block">
+                      <button type="button" class="layui-btn layui-btn-primary" onclick="showChooseIdentity()" style="height:38px;line-height:38px">选择认证类型</button>
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" id="auth_identification_desc" style="margin-left:10px;"></div>
+                  </div>
+                  <script>
+                    var chooseIdentityLayer;
+                    function showChooseIdentity(){
+                      chooseIdentityLayer = layer.open({type:2,title:'选择认证类型',content:"{:url('WxProxyverify/chooseidentity')}",area:['80%','80%'],shadeClose:true});
+                    }
+                    function chooseIdentity(fid,fname,fdesc){
+                      layer.close(chooseIdentityLayer);
+                      $("#auth_identification").val(fname);
+                      $("#auth_identification_desc").html(fdesc);
+                    }
+
+                  </script>
+                  <div class="layui-form-item">
+                      <label class="layui-form-label">身份证明材料：</label>
+                      <input type="hidden" name="info[auth_ident_material]" value="{$info['auth_ident_material']}" id="auth_ident_material">
+                      <button style="float:left;" type="button" class="layui-btn layui-btn-primary" onclick="uploader(this,true)" upload-input="auth_ident_material" upload-preview="picList" >批量上传</button>
+                      <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选择了认证类型则必填，最多上传10张图片 每个文件不超过2M</div>
+                      <div id="picList" class="auth_ident_materialList-class-padding" style="padding-top: 10px;padding-left: 190px;clear: both;">
+                          {if $info['auth_ident_material']}{php}$auth_ident_material = explode(',',$info['auth_ident_material']);{/php}
+                              {foreach $auth_ident_material as $pic}
+                              <div class="layui-imgbox">
+                                  <a class="layui-imgbox-close" href="javascript:void(0)" onclick="$(this).parent().remove();getpicsval('auth_ident_material','picList')" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                                  <span class="layui-imgbox-img"><img src="{$pic}"></span>
+                              </div>
+                              {/foreach}
+                          {/if}
+                      </div>
+                  </div>
+              </div>
+              <div class="layui-form-item">
+                  <label class="layui-form-label">主体资质其他证明材料：</label>
+                  <input type="hidden" name="info[qualification_other]" value="{$info['qualification_other']}" id="qualification_other">
+                  <button style="float:left;" type="button" class="layui-btn layui-btn-primary" onclick="uploader(this,true)" upload-input="qualification_other" upload-preview="picList" >批量上传</button>
+                  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填 主体资质其他证明材料，最多上传10张图片 每个文件不超过2M</div>
+                  <div id="picList" class="qualification_otherList-class-padding" style="padding-top: 10px;padding-left: 190px;clear: both;">
+                      {if $info['qualification_other']}{php}$qualification_other = explode(',',$info['qualification_other']);{/php}
+                          {foreach $qualification_other as $pic}
+                          <div class="layui-imgbox">
+                              <a class="layui-imgbox-close" href="javascript:void(0)" onclick="$(this).parent().remove();getpicsval('qualification_other','picList')" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                              <span class="layui-imgbox-img"><img src="{$pic}"></span>
+                          </div>
+                          {/foreach}
+                      {/if}
+                  </div>
+              </div>
+              <div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">发票类型：</label>
+                  <div class="layui-input-inline" style="width:auto">
+                    <input type="radio" name="info[invoice_type]" value="1" title="不开发票" {if !$info['id'] || $info['invoice_type']=='1'}checked{/if} lay-filter="invoice_type"/>
+                    <input type="radio" name="info[invoice_type]" value="2" title="电子发票" {if $info['id'] && $info['invoice_type']=='2'}checked{/if} lay-filter="invoice_type"/>
+                    <input type="radio" name="info[invoice_type]" value="4" title="增值税专票（数电类型）" {if $info['id'] && $info['invoice_type']=='4'}checked{/if} lay-filter="invoice_type"/>
+                  </div>
+                </div>
+                <div id="invoice_type2" {if $info['invoice_type']!='2'}style="display:none"{/if}>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>纳税识别号：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[electronic_id]" class="layui-input" value="{$info.electronic_id}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">纳税识别号（15位、17、18或20位）</div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label">发票备注：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[electronic_desc]" class="layui-input" value="{$info.electronic_desc}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填</div>
+                  </div>
+                </div>
+                
+                <div id="invoice_type4" {if $info['invoice_type']!='4'}style="display:none"{/if}>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>企业联系电话：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_enterprise_phone]" class="layui-input" value="{$info.vat_enterprise_phone}" >
+                    </div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>企业注册地址：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_enterprise_address]" class="layui-input" value="{$info.vat_enterprise_address}">
+                    </div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>纳税识别号：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_id]" class="layui-input" value="{$info.vat_id}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">纳税识别号（15位、17、18或20位）</div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label">企业开户银行：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_bank_name]" class="layui-input" value="{$info.vat_bank_name}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填</div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label">企业银行账号：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_bank_account]" class="layui-input" value="{$info.vat_bank_account}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填</div>
+                  </div>
+                  <div class="layui-form-item">
+                    <label class="layui-form-label">发票备注：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                      <input type="text" name="info[vat_desc]" class="layui-input" value="{$info.vat_desc}">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填</div>
+                  </div>
+                </div>
+              </div>
+              <div>
+              {if $wx_proxyverify == 1 || $wx_proxyverify == 2}
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>支付方式：</label>
+                  <div class="layui-input-inline" style="width:auto">
+                    {if $wx_proxyverify == 1 || $wx_proxyverify == 2}<input type="radio" name="info[pay_type]" {if $info['id'] && $info['apply_status']!='-1' } disabled {/if} value="1" title="消耗服务商预购包" {if !$info['id'] || $info['pay_type']=='1'}checked{/if} />{/if}
+                    {if $wx_proxyverify == 1}<input type="radio" name="info[pay_type]" {if $info['id'] && $info['apply_status']!='-1' } disabled {/if} value="2" title="小程序开发者自行支付" {if $info['id'] && $info['pay_type']=='2'}checked{/if} />{/if}
+                  </div>
+                  <div class="layui-form-mid layui-word-aux layui-clear">
+                    {if $aid>1 && ( $wx_proxyverify == 1 || $wx_proxyverify == 2)}
+                      该站点企业认证额度为：<span style="color:red">{$wx_proxyverify_wxnum}</span>；
+                      个体工商户认证额度为：<span style="color:red">{$wx_proxyverify_wxnum2}</span>；
+                      个人认证额度为：<span style="color:red">{$wx_proxyverify_wxnum3}</span><br>
+                      小于等于0则不能发起新的消耗服务商预购包认证订单<br>
+                    {/if}
+                    {if $wx_proxyverify == 1}选择小程序开发者自行支付，需要在微信认证相关步骤中自行微信支付相关费用{/if}
+                  </div>
+                </div>
+              {/if}
+              </div>
+
+              <fieldset class="layui-elem-field layui-field-title">
+                <legend>认证名称</legend>
+              </fieldset>
+              <div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>小程序账号类型：</label>
+                  <div class="layui-input-inline" style="width:auto">
+                    <input type="radio" name="info[account_name_type]" value="1" title="基于自选词汇命名" {if !$info['id'] || $info['account_name_type']=='1'}checked{/if} />
+                    <input type="radio" name="info[account_name_type]" value="2" title="基于商标命名" {if $info['id'] && $info['account_name_type']=='2'}checked{/if} />
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="redstar">*</span>小程序账号名称：</label>
+                  <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="info[account_name]" id="account_name" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.account_name}" >
+                  </div>
+                  <div style="display:inline-block">
+                    <button style="float:left" type="button" class="layui-btn layui-btn-primary" onclick="checkNickName()">检查小程序名称</button>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">查询是否符合命名规范</div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">名称补充材料：</label>
+                    <input type="hidden" name="info[account_supplemental]" value="{$info['account_supplemental']}" id="account_supplemental">
+                    <button style="float:left;" type="button" class="layui-btn layui-btn-primary" onclick="uploader(this,true)" upload-input="account_supplemental" upload-preview="picList" >批量上传</button>
+                    <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">选填 名称命中关键词-补充材料 每个文件不超过2M</div>
+                    <div id="picList" class="account_supplementalList-class-padding" style="padding-top: 10px;padding-left: 130px;clear: both;">
+                        {if $info['account_supplemental']}{php}$account_supplemental = explode(',',$info['account_supplemental']);{/php}
+                            {foreach $account_supplemental as $pic}
+                            <div class="layui-imgbox">
+                                <a class="layui-imgbox-close" href="javascript:void(0)" onclick="$(this).parent().remove();getpicsval('account_supplemental','picList')" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                                <span class="layui-imgbox-img"><img src="{$pic}"></span>
+                            </div>
+                            {/foreach}
+                        {/if}
+                    </div>
+                </div>
+              </div>
+              {if !$info['id'] || ($info['id'] && ($info['apply_status']=='-1' || $info['apply_status']=='3') )}
+              <div class="layui-form-item">
+                <label class="layui-form-label"></label>
+                <div class="layui-input-block">
+                  <button class="layui-btn" lay-submit lay-filter="formsubmit">{if !$info['id']}提交{else}重新提交{/if}</button>
+                </div>
+              </div>
+              {/if}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  // layui.form.verify({
+  //   required1: function(value, item){
+  //     if(customer_type=='15' && value==''){
+  //       return '此填项不能为空';
+  //     }
+  //   },
+  //   required2: function(value, item){
+  //     if(customer_type!='15' && value==''){
+  //       //console.log(item)
+  //       return '此填项不能为空';
+  //     }
+  //   }
+  // });
+
+  layui.form.on('select(customer_type)',function(data){
+    if(data.value=="15"){
+      $('.customer_type12').hide();
+      $('.customer_type15').show();
+    }else{
+      $('.customer_type12').show();
+      $('.customer_type15').hide();
+    }
+  })
+
+  layui.form.on('radio(invoice_type)',function(data){
+    if(data.value=="2"){
+      $('#invoice_type2').show();
+      $('#invoice_type4').hide();
+    }else if(data.value=="4"){
+      $('#invoice_type2').hide();
+      $('#invoice_type4').show();
+    }else{
+      $('#invoice_type2').hide();
+      $('#invoice_type4').hide();
+    }
+  })
+
+  var loadingdialog;
+  layui.form.on('submit(formsubmit)', function(obj){
+    var field = obj.field
+    var index = layer.load();
+    $.post("{$Request.url}",field,function(data){
+      layer.close(index);
+      dialog(data.msg,data.status);
+      if(data.status == 1){
+        setTimeout(function(){
+          parent.layer.closeAll();
+          parent.tableIns.reload()
+        },1000)
+      }
+    })
+  });
+
+  function checkNickName(){
+    var account_name = $('#account_name').val();
+    var index = layer.load();
+    var authorizer_appid= $('#authorizer_appid').val();
+    $.post("{:url('checkNickName')}",{nick_name:account_name,authorizer_appid:authorizer_appid},function(res){
+      layer.close(index);
+      dialog(res.msg,res.status);
+    });
+  }
+  </script>
+</body>
+</html>

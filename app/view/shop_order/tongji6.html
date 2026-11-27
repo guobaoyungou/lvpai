@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>销售统计</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card layui-col-md12">
+          <div class="layui-card-header">
+			<div class="layui-tab layui-tab-brief">
+				<ul class="layui-tab-title">
+					<li {if input('param.type')==''}class="layui-this"{/if} onclick="location.href='{:url('tongji')}'">按商品统计</li>
+					<li {if input('param.type')=='2'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/2'">按规格统计</li>
+					
+					
+				</ul>
+			</div>   
+          </div>
+          <div class="layui-card-body" pad15>
+						<div class="layui-col-md12">
+							<div style="float:left;padding-bottom:10px">
+								<button class="layui-btn layui-btn-primary layuiadmin-btn-list" onclick="location.href='{:url('tjexcel')}/type/{$Request.param.type}/cid/{$Request.param.cid}/'+urlEncode(datawhere)">导出</button>
+							</div>
+							<div class="layui-form" style="float:right;text-align:right;padding-bottom:10px">
+								<div class="layui-inline">
+									<label class="layui-form-label">{:t('会员')}ID</label>
+									<div class="layui-input-inline">
+										<input type="text" name="mid" autocomplete="off" class="layui-input">
+									</div>
+								</div>
+								<div class="layui-inline">
+									<label class="layui-form-label" style="width:60px;">下单时间</label>
+									<div class="layui-input-block" style="width:180px;margin-left:90px">
+										<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+									</div>
+								</div>
+								<div class="layui-inline">
+									<label class="layui-form-label" style="width:60px;">付款时间</label>
+									<div class="layui-input-block" style="width:180px;margin-left:90px">
+										<input type="text" name="paytime" id="paytime" autocomplete="off" class="layui-input">
+									</div>
+								</div>
+								<div class="layui-inline">
+									<button class="layui-btn layuiadmin-btn-replys layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+									 查询
+									</button>
+								</div>
+							</div>
+						</div>
+						<div class="layui-col-md12">
+							<div class="layui-tab layui-tab-brief">
+								<ul class="layui-tab-title">
+									{foreach $catelist as $c}
+									<li {if input('param.cid')==$c['id']}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/6/cid/{$c['id']}'">{$c['name']}</li>
+									{/foreach}
+								</ul>
+							</div>   
+						</div>
+						<div class="layui-col-md12">
+							<table id="tabledata" lay-filter="tabledata"></table>
+						</div>
+          </div>
+        </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	{if input('?param.status') && input('param.status')!==''}
+	datawhere['status'] = "{$Request.param.status}";
+
+	{/if}
+	datawhere['cid'] = "{$Request.param.cid}";
+	datawhere['paytime'] = "{$Request.param.paytime}";
+	datawhere['ctime'] = "{$Request.param.ctime}";
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true //开启分页
+		,autoSort:false
+		//,size:'sm'
+    ,cols: [[ //表头
+			//{type:"checkbox"},
+      {field: 'ph', title: '排名',width:70},
+      {field: 'goodsdata', title: '商品名称',width:370,templet:function(d){
+				return '<div class="flex"><img src="'+d.pic+'" style="width:50px;height:50px"/><div style="width:300px;margin-left:10px">' + d.name + '</div></div>';
+      }},
+			{if input('param.type')==2}
+			{field: 'ggname', title: '商品规格',},
+			{/if}
+			{field: 'num',sort: true, title: '销售数量'},
+			{field: 'totalprice',sort: true, title: '销售金额'},
+      {field: 'avgprice',sort: true, title: '平均单价'},
+	  {if $order_cost_hide==0}
+      {field: 'chengben',sort: true, title: '总商品成本'},
+      {field: 'lirun',sort: true, title: '毛利润'},
+	  {/if}
+    ]]
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#ctime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#paytime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

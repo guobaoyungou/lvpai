@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>多商户系统设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+<style>
+	.sysset-group-nav { position: fixed; top: 90px; right: 120px; width: 160px; padding: 12px; background: #fff; border: 1px solid #e6e6e6; border-radius: 2px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); z-index: 1000; }
+	.sysset-group-nav .nav-title { font-weight: bold; margin-bottom: 10px; color: #333; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }
+	.sysset-group-nav a { display: block; padding: 7px 0; color: #666; cursor: pointer; font-size: 13px; text-decoration: none; }
+	.sysset-group-nav a:hover { color: #1E9FFF; }
+	.sysset-group-nav a.active { color: #1E9FFF; }
+	.sysset-row-flex { display: flex; align-items: flex-start; }
+	.sysset-row-flex > [class*="layui-col-"] { float: none; }
+	@media (max-width: 991px) {
+		.sysset-row-flex { display: block; }
+		.sysset-group-nav { position: relative; top: auto; right: auto; width: 100%; margin-bottom: 15px; box-sizing: border-box; }
+		.sysset-group-nav .nav-title { display: inline-block; border-bottom: none; margin-bottom: 0; padding: 0 0 8px 0; }
+		.sysset-group-nav a { display: inline-block; padding: 4px 10px; margin: 0 6px 6px 0; font-size: 12px; border: 1px solid #eee; border-radius: 2px; background: #fafafa; }
+	}
+</style>
+
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+     	<div class="layui-card">
+			<div class="layui-card-header">	
+				<span class="breadcrumb_item">商户管理</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">多商户系统设置</span> 
+			</div>
+		<div class="layui-card-body" >
+			<div class="layui-form form-label-w12" lay-filter="">
+				<div class="layui-row layui-col-space15 sysset-row-flex">
+					<div class="layui-col-md10" id="business-settings-left">
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-base" style="margin-top: 30px;">
+							<legend>基础设置</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">多商户开关：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[status]" value="1" title="开启" {if $info['status']==1}checked{/if}/>
+								<input type="radio" name="info[status]" value="0" title="关闭" {if $info['status']==0}checked{/if}/>
+							</div>
+						</div>
+						{if getcustom('business_apply_check')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">入驻审核：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[business_apply_check]" value="1" title="开启" {if !$info['id'] || $info['business_apply_check']==1}checked{/if}/>
+								<input type="radio" name="info[business_apply_check]" value="0" title="关闭" {if $info['business_apply_check']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">关闭后自动通过无需审核</div>
+						</div>
+						{/if}
+						{if getcustom('business_deposit')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">{:t('入驻保证金')}：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[deposit]" value="{$info['deposit']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元</div>
+						</div>
+						{/if}
+						{if getcustom('business_deposit') && getcustom('business_deposit_refund')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">{:t('入驻保证金')}退款：</label>
+							<div class="layui-input-inline" >
+								<input type="radio" name="info[business_deposit_refund]" value="1" title="开启" {if $info['business_deposit_refund']==1}checked{/if}/>
+								<input type="radio" name="info[business_deposit_refund]" value="0" title="关闭" {if !$info['id'] || $info['business_deposit_refund']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux ">开启后，商户显示{:t('入驻保证金')}退款按钮且可进行退款操作</div>
+						</div>
+						{/if}
+						{if getcustom('design_business_history')}
+						<div class="layui-form-item">
+							<label class="layui-form-label" >首页强制登录：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[homepage_need_login]" value="1" {if $info['homepage_need_login']==1}checked{/if} title="开启" />
+								<input type="radio" name="info[homepage_need_login]" value="0" {if $info['homepage_need_login']==0}checked{/if} title="关闭" />
+							</div>
+						</div>
+						{/if}
+						{if getcustom('business_apply_pid_input')}
+						<div class="layui-form-item">
+							<label class="layui-form-label" >推荐人ID填写：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[pid_input_status]" value="1" {if $info['pid_input_status']==1}checked{/if} title="开启" />
+								<input type="radio" name="info[pid_input_status]" value="0" {if $info['pid_input_status']==0}checked{/if} title="关闭" />
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，手机端商户入驻时，必须填写推荐人ID，审核后自动修改店长推荐人</div>
+						</div>
+						{/if}
+						{if getcustom('business_agent_referrer_independent')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户推荐人独立：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[referrer_independent]" value="1" {if $info['referrer_independent']==1}checked{/if} title="开启" />
+								<input type="radio" name="info[referrer_independent]" value="0" {if $info['referrer_independent']==0}checked{/if} title="关闭" />
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，修改商户推荐人不修改{:t('会员')}上下级关系；</div>
+						</div>
+						{/if}
+						{if getcustom('business_qrcode_binding_parent')}
+						<div class="layui-form-item">
+							<label class="layui-form-label" >绑定推荐人为店长：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[business_binding_parent]" value="1" {if $info['business_binding_parent']==1}checked{/if} title="开启" />
+								<input type="radio" name="info[business_binding_parent]" value="0" {if $info['business_binding_parent']==0}checked{/if} title="关闭" />
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，未绑定推荐人的{:t('会员')}访问店铺后绑定推荐人为商户的店长的会员账号；</div>
+						</div>
+						{/if}
+						{if getcustom('business_lock_register')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">锁粉功能：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[business_lock_register]" value="1" {if $info['business_lock_register']==1}checked{/if} title="开启" />
+								<input type="radio" name="info[business_lock_register]" value="0" {if $info['business_lock_register']==0}checked{/if} title="关闭" />
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								开启后，多商户管理后台收款码、小程序二维码等含有多商户bid参数，无上级pid传递的有锁粉功能，新用户注册时会绑定为主管理员的粉丝，即绑定主管理员为上级<br>
+								注意：若链接中含有分享人员的ID，则优先绑定分享人员的ID，无分享人员才会绑定多商户主管理员的ID
+							</div>
+						</div>
+						{/if}
+						<!-- 商品是否需要审核（已废弃，保留参考）
+						<div class="layui-form-item">
+						  <label class="layui-form-label" style="width:130px">商品是否需要审核：</label>
+						  <div class="layui-input-inline" style="width:500px">
+							  <input type="radio" name="info[product_check]" value="0" title="不需要" {if !$info['id'] || $info['product_check']==0}checked{/if}/>
+							  <input type="radio" name="info[product_check]" value="1" title="需要" {if $info['product_check']==1}checked{/if}/>
+						  </div>
+						</div>
+						-->
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-rate" style="margin-top: 30px;">
+							<legend>费率与结算</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户默认费率：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[default_rate]" value="{$info['default_rate']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">%</div>
+							{if getcustom('business_fee_type')}
+							<div class="layui-input-inline" style="width:350px">
+								<input type="radio" name="info[business_fee_type]" value="0" {if $info['business_fee_type']==0}checked{/if} title="销售价" lay-filter="business_fee_type"/>
+								<input type="radio" name="info[business_fee_type]" value="1" {if $info['business_fee_type']==1}checked{/if} title="结算价" lay-filter="business_fee_type"/>
+								<input type="radio" name="info[business_fee_type]" value="2" {if $info['business_fee_type']==2}checked{/if} title="成本价" lay-filter="business_fee_type"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">销售价为商品定价(订单价格)；结算价为商品实际成交价，不含运费；成本价为商品设置的成本价</div>
+							{/if}
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款费率计算规则：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[platform_fee_type]" value="1" title="先计算" {if $info['platform_fee_type']==1}checked{/if}/>
+								<input type="radio" name="info[platform_fee_type]" value="0" title="后计算" {if !$info['id'] || $info['platform_fee_type']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">先计算：平台费率=订单金额 * 费率；后计算：平台费率=（订单金额-退款金额-其他扣除部分）* 费率</div>
+						</div>
+						{if getcustom('business_parentcommission')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">推荐人提成：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="text" name="info[parentcommission]" value="{$info['parentcommission']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">%</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">商户推荐人拿商户结算金额的提成</div>
+						</div>
+						{/if}
+						{if getcustom('business_freight_choucheng')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户运费抽成：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[business_freight_choucheng]" value="1" title="开启" {if $info['business_freight_choucheng']==1}checked{/if}/>
+								<input type="radio" name="info[business_freight_choucheng]" value="0" title="关闭" {if !$info['id'] || $info['business_freight_choucheng']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后商户订单的运费也参与平台的抽成费率（不支持商品独立抽成费率），仅支持普通快递。例：订单100元，运费5元，费率10%，平台费率=100*10%+5*10%</div>
+						</div>
+						{/if}
+						{if getcustom('water_happy_ti')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">打水订单平台抽成比例：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[water_happyti_platform_rate]" value="{$info['water_happyti_platform_rate']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">%</div>
+							<div class="layui-form-mid layui-word-aux">设置后，打水订单平台会根据比例扣除对应的费用</div>
+						</div>
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-comm" style="margin-top: 30px;">
+							<legend>分销与返款扣除</legend>
+						</fieldset>
+						<!--返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，-->
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户可设置商品分销：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[commission_canset]" value="1" title="开启" {if $info['commission_canset']==1}checked{/if}/>
+								<input type="radio" name="info[commission_canset]" value="0" title="关闭" {if !$info['id'] || $info['commission_canset']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">商户编辑商品时是否可以设置分销，关闭后商户的商品不参与分销，并清除所有商户商品分销设置</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款扣除分销{:t('佣金')}：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[commission_kouchu]" value="1" title="扣除" {if $info['commission_kouchu']==1}checked{/if}/>
+								<input type="radio" name="info[commission_kouchu]" value="0" title="不扣" {if !$info['id'] || $info['commission_kouchu']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								扣除后，平台向商户结算货款时，将扣除订单内产生的分销{:t('佣金')}，剩余金额结算给商户；选择“不扣”，则按订单原货款金额返款。<br/>
+								例：订单金额100元，分销佣金10元 ；选择“扣除”商户得90元；选择“不扣”则商户得100元。
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款扣除{:t('积分')}抵扣：</label>
+							<div class="layui-input-inline" style="min-width:200px;width: auto;">
+								{volist name="scoredk_kouchu_list" id="kouchutype"}
+								<input type="radio" name="info[scoredk_kouchu]" value="{$key}" title="{$kouchutype}" {if (!$info['id'] && $key==0) || $info['scoredk_kouchu']==$key}checked{/if}/>
+								{/volist}<!--business_score_jiesuan-->
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								扣除后，平台向商户结算货款时，将扣除{:t('会员')}下单时使用{:t('积分')}抵扣的金额，剩余金额结算给商户；选择“不扣”，则平台仍按订单原货款金额返款给商户。<br/>
+								例：订单金额100元，{:t('积分')}抵扣10元，{:t('会员')}实付90元； 选择“扣除”商户得90元；选择“不扣”则商户得100元
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款扣除会员折扣：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[leveldk_kouchu]" value="1" title="扣除" {if $info['leveldk_kouchu']==1}checked{/if}/>
+								<input type="radio" name="info[leveldk_kouchu]" value="0" title="不扣" {if !$info['id'] || $info['leveldk_kouchu']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								扣除后，平台向商户结算货款时，会扣除{:t('会员')}折扣所减免的金额，后剩余金额结算给商户；选择“不扣”，平台仍按订单原货款金额返款给商户。<br/>
+								例：订单金额100元，{:t('会员')}折扣9折，实付90元； 选择“扣除”商户得90元；选择“不扣”则商户得100元
+							</div>
+						</div>
+						{if getcustom('member_shopscore') && $membershopscoreauth}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款扣除{:t('产品积分')}：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[shopscore_kouchu]" value="1" title="扣除" {if $info['shopscore_kouchu']==1}checked{/if}/>
+								<input type="radio" name="info[shopscore_kouchu]" value="0" title="不扣" {if !$info['id'] || $info['shopscore_kouchu']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">商户商城商品、买单收到的货款是否要扣除{:t('产品积分')}，仅扣除到商户余额的货款，微信分账等做不扣除</div>
+						</div>
+						{/if}
+						{if getcustom('score_account2')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户返款扣除{:t('红包')}：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[hongbao_kouchu]" value="1" title="扣除" {if $info['hongbao_kouchu']==1}checked{/if}/>
+								<input type="radio" name="info[hongbao_kouchu]" value="0" title="不扣" {if !$info['id'] || $info['hongbao_kouchu']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">商户商城商品、买单收到的货款是否要扣除{:t('红包')}，仅扣除到商户余额的货款，微信分账等不做扣除</div>
+						</div>
+						{/if}
+						<!--返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，返款扣除 注意同步微信分账，-->
+
+						{if getcustom('business_level')}
+						<fieldset class="layui-elem-field layui-field-title" id="group-level" style="margin-top: 30px;">
+							<legend>商户等级</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级统计时间：</label>
+							<div class="layui-input-inline" style="width:280px">
+								<input type="radio" name="info[business_level_count_time]" value="1" title="订单付款后" {if $info['business_level_count_time']==1}checked{/if}/>
+								<input type="radio" name="info[business_level_count_time]" value="0" title="确认收货后" {if !$info['id'] || $info['business_level_count_time']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">订单按此时机计入商户商城订单数并触发等级升级</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">奖励发放时间：</label>
+							<div class="layui-input-inline" style="width:280px">
+								<input type="radio" name="info[business_level_reward_time]" value="1" title="订单付款后" {if $info['business_level_reward_time']==1}checked{/if}/>
+								<input type="radio" name="info[business_level_reward_time]" value="0" title="确认收货后" {if !$info['id'] || $info['business_level_reward_time']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">按此时机把每单等级奖励发放给商户绑定的店主会员佣金</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">满单自动关店：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[business_close_ordernum]" class="layui-input" value="{$info['business_close_ordernum']}">
+							</div>
+							<div class="layui-form-mid">单</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">商户商城订单达到该数量自动彻底关店（停业下架，商家列表与商品不再展示/购买），0表示不限制；可在商户列表-操作-恢复营业中手动恢复</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">订单统计开始日期：</label>
+							<div class="layui-input-inline" style="width:216px">
+								<input type="text" name="info[business_level_startdate]" id="business_level_startdate" class="layui-input" value="{$info['business_level_startdate']}" placeholder="留空=统计全部历史" autocomplete="off">
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">留空则统计全部历史订单；设置后仅统计该日期 00:00:00 起的商城订单（用于本次功能迭代后控制是否统计老数据）</div>
+						</div>
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-audit" style="margin-top: 30px;">
+							<legend>商品与内容审核</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商品会员价及显示条件：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[product_showset]" value="1" title="开启" {if $info['product_showset']==1}checked{/if}/>
+								<input type="radio" name="info[product_showset]" value="0" title="关闭" {if !$info['id'] || $info['product_showset']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，商户在编辑商品时可设置会员价、显示条件及购买条件。</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户商品审核：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[product_check]" value="1" title="开启" {if $info['product_check']==1}checked{/if}/>
+								<input type="radio" name="info[product_check]" value="0" title="关闭" {if !$info['id'] || $info['product_check']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，商户上传的商品需经平台审核方可上架。</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户文章审核：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[article_check]" value="1" title="开启" {if $info['article_check']==1}checked{/if}/>
+								<input type="radio" name="info[article_check]" value="0" title="关闭" {if !$info['id'] || $info['article_check']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，商户发布的文章需经平台审核后方可显示。</div>
+						</div>
+						{if getcustom('product_xieyi')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户商品协议审核：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[product_xieyi_check]" value="1" title="开启" {if $info['product_xieyi_check']==1}checked{/if}/>
+								<input type="radio" name="info[product_xieyi_check]" value="0" title="关闭" {if !$info['id'] || $info['product_xieyi_check']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后商户商品协议需要审核</div>
+						</div>
+						{/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户短视频审核：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[shortvideo_check]" value="1" title="开启" {if $info['shortvideo_check']==1}checked{/if}/>
+								<input type="radio" name="info[shortvideo_check]" value="0" title="关闭" {if !$info['id'] || $info['shortvideo_check']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，商户上传的短视频需经平台审核后方可显示。</div>
+						</div>
+						{if getcustom('business_useplatmendian')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户使用平台的门店：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[business_useplatmendian]" value="1" title="开启" {if $info['business_useplatmendian']==1}checked{/if}/>
+								<input type="radio" name="info[business_useplatmendian]" value="0" title="关闭" {if !$info['id'] || $info['business_useplatmendian']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						{/if}
+						{if getcustom('business_useplatmendian') || getcustom('business_useplatshopparam')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户使用商品参数范围：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="radio" name="info[business_useplatshopparam]" value="0" title="平台+商户" {if !$info['id'] || $info['business_useplatshopparam']==0}checked{/if}/>
+								<input type="radio" name="info[business_useplatshopparam]" value="1" title="仅平台" {if $info['business_useplatshopparam']==1}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-pay" style="margin-top: 30px;">
+							<legend>支付渠道</legend>
+						</fieldset>
+						{if getcustom('business_moneypay')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">余额支付：</label>
+							<div class="layui-input-inline" style="width:500px">
+								<input type="radio" name="info[moneypay]" value="0" title="跟随平台" {if $info['moneypay']==0}checked{/if}/>
+								<input type="radio" name="info[moneypay]" value="1" title="开启" {if $info['moneypay']==1}checked{/if}/>
+								<input type="radio" name="info[moneypay]" value="2" title="关闭" {if $info['moneypay']==2}checked{/if}/>
+							</div>
+						</div>
+						{/if}
+						<!-- pay_huifu_only 开始 -->
+						{if !getcustom('pay_huifu_only')}
+						{if $wxpay_fws_status}
+						<div class="layui-form-item">
+							<label class="layui-form-label">微信服务商：</label>
+							<div class="layui-input-inline" style="min-width:200px;width: auto;">
+								<input type="radio" name="info[wxfw_status]" value="1" title="开启" {if $info['wxfw_status']==1}checked{/if} lay-filter="wxfw_status"/>
+								<input type="radio" name="info[wxfw_status]" value="0" title="关闭" {if !$info['id'] || $info['wxfw_status']==0}checked{/if} lay-filter="wxfw_status"/>
+								{if getcustom('wxfw_status2')}
+								<input type="radio" name="info[wxfw_status]" value="2" title="使用平台服务商" {if $info['wxfw_status']==2}checked{/if} lay-filter="wxfw_status"/>
+								{/if}
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，可为入驻商户配置微信支付子商户号，实现独立收款与结算。</div>
+						</div>
+						<div id="wxfw_div" {if !$info['id'] || $info['wxfw_status']!=1}style="display:none"{/if}>
+							<div class="layui-form-item">
+								<label class="layui-form-label">服务商名称：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[wxfw_mchname]" class="layui-input" value="{$info['wxfw_mchname']}">
+								</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">服务商的商户名称，在服务商后台[账户中心]-[商户信息]中查找</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px"><span style="color:red">需要开通服务商分账功能用于抽成</span></div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">服务商AppID：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[wxfw_appid]" class="layui-input" value="{$info['wxfw_appid']}">
+								</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">服务商公众号开发者ID，请在微信公众平台[设置与开发>账号设置>账号详情>注册信息]中查找AppID</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">支付商户号：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[wxfw_mchid]" value="{$info['wxfw_mchid']}" class="layui-input"/>
+								</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">服务商微信支付商户号</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">支付密钥：</label>
+								<div class="layui-input-inline" style="width:280px">
+									<input type="text" name="info[wxfw_mchkey]" value="{$info['wxfw_mchkey']}" class="layui-input"/>
+									{if $info['mchkey']}<div style="position: absolute;left: 0;top: 0;right: 0;bottom: 0; background: #fff;padding: .35rem .7rem;border: 1px solid rgba(0, 0, 0, .15);border-radius: .15rem;color: #636c72;" onclick="$(this).hide()">已隐藏内容，点击查看或编辑</div>{/if}
+								</div>
+								<div class="layui-form-mid layui-word-aux">请在 <a href="https://pay.weixin.qq.com" target="_blank">微信支付商户平台</a> [账户中心]-[API安全]中设置[APIv2密钥]</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">PEM证书：</label>
+								<div class="layui-input-inline" style="width:450px">
+									<input style="float:left;" readonly="readonly" class="layui-input" type="text" name="info[wxfw_apiclient_cert]" value="{$info['wxfw_apiclient_cert']}" id="wxfw_apiclient_cert"/>
+								</div>
+								<button style="float:left;" type="button" class="layui-btn layui-btn-primary uploadfile" upload-input="wxfw_apiclient_cert" upload-preview="certPreview">上传</button>
+								<div id="certPreview" class="layui-form-mid" style="margin-left:20px;">{if $info['wxfw_apiclient_cert']}已上传{/if}</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">apiclient_cert.pem 请在 <a href="https://pay.weixin.qq.com" target="_blank">微信支付商户平台</a> [账户中心]-[API安全]中设置[API证书]</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">证书密钥：</label>
+								<div class="layui-input-inline" style="width:450px">
+									<input style="float:left;" readonly="readonly" class="layui-input" type="text" name="info[wxfw_apiclient_key]" value="{$info['wxfw_apiclient_key']}" id="wxfw_apiclient_key"/>
+								</div>
+								<button style="float:left;" type="button" class="layui-btn layui-btn-primary uploadfile" upload-input="wxfw_apiclient_key" upload-preview="keyPreview">上传</button>
+								<div id="keyPreview" class="layui-form-mid" style="margin-left:20px;">{if $info['wxfw_apiclient_key']}已上传{/if}</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">apiclient_key.pem 请在 <a href="https://pay.weixin.qq.com" target="_blank">微信支付商户平台</a> [账户中心]-[API安全]中设置[API证书]</div>
+							</div>
+						</div>
+						<div id="wxfw2_div" {if !$info['id'] || $info['wxfw_status']!=2}style="display:none"{/if}>
+							<div class="layui-form-item">
+								<label class="layui-form-label">接收分账的商户全称：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[wxfw2_mchname]" class="layui-input" value="{$info['wxfw2_mchname']}">
+								</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px">商户的费率将以服务商分账的方式分账到该商户内</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">接收分账的商户号：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[wxfw2_mchid]" class="layui-input" value="{$info['wxfw2_mchid']}">
+								</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">商户的费率将以服务商分账的方式分账到该商户内</div>
+							</div>
+						</div>
+						{/if}
+						{/if}
+						<!-- pay_huifu_only 结束 -->
+						{if getcustom('alipay_fenzhang')}
+						{if $auth_data=='all' || in_array('alipayFenzhang',$auth_data)}
+						<div class="layui-form-item">
+						  <label class="layui-form-label" >支付宝分账：</label>
+						  <div class="layui-input-inline" >
+							  <input type="radio" name="info[alifw_status]" value="1" title="开启" {if $info['alifw_status']==1}checked{/if} lay-filter="alifw_status"/>
+							  <input type="radio" name="info[alifw_status]" value="0" title="关闭" {if !$info['id'] || $info['alifw_status']==0}checked{/if} lay-filter="alifw_status"/>
+						  </div>
+						  <div class="layui-form-mid layui-word-aux">开启后可配置子商户号独立收款结算</div>
+						</div>
+						<div id="alifw_div" {if !$info['id'] || $info['alifw_status']!=1}style="display:none"{/if}>
+							<div class="layui-form-item">
+							  <label class="layui-form-label" >接收分账方账号：</label>
+							  <div class="layui-input-inline">
+								  <input type="text" name="info[alifw_userId]" class="layui-input" value="{$info['alifw_userId']}">
+							  </div>
+							  <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">分账接收方userId</div>
+								<div class="layui-form-mid layui-word-aux" style="margin-left:10px">
+									<span style="color:red">登录<a target="_blank" href="https://b.alipay.com">商家平台</a>在[账号管理]-[商户信息]中查找[商户号]，以2088开头的纯16位数字。</span></div>
+							</div>
+						</div>
+						{/if}
+						{/if}
+						{if getcustom('pay_huifu_tjbusiness_jinjian')  && ($auth_data =='all' || in_array('BusinessHuifuJinjian/index',$auth_data))}
+						<fieldset class="layui-elem-field">
+							<legend>汇付分账配置</legend>
+							<div class="layui-field-box">
+								<div class="layui-form-item">
+									<label class="layui-form-label">汇付分账配置：</label>
+									<div class="layui-input-inline" style="width:300px">
+										<table  class="layui-table" style="width:600px">
+											<thead>
+											<tr>
+												<th>商户号</th>
+												<th>分账比例(%)</th>
+												<th>操作</th>
+											</tr>
+											</thead>
+											<tbody id="huifudiv" >
+											{if $huifu_fenzhangdata}
+											{foreach $huifu_fenzhangdata as $k=>$fenzhang}
+											<tr>
+												<td ><input type="text" placeholder="请输入商户号" class="layui-input" name="hffenzhang[huifu_id][]" value="{$fenzhang['huifu_id']}"  /></td>
+												<td ><input type="number" class="layui-input" value="{$fenzhang['fee_rate']}"   min="0" placeholder="请输入分账比例" lay-verify="" name="hffenzhang[fee_rate][]"></td>
+												<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="$(this).parent().parent().remove()">删除</button></td>
+											</tr>
+											{/foreach}
+											{/if}
+											</tbody>
+											<tr><td colspan="4" style="text-align:center;"><button type="button" class="layui-btn  " onclick="addhuifufenzhang()">添加</button></td></tr>
+										</table>
+										<div class="layui-form-mid layui-word-aux">前端推荐商户进件后，开通业务时使用</div>
+									</div>
+								</div>
+								<script>
+									function addhuifufenzhang(){
+										var gghtml = '<tr>';
+										gghtml += '<td ><input type="text" class="layui-input" name="hffenzhang[huifu_id][]" value="" placeholder="请输入商户号" lay-verify="" /></td>';
+										gghtml += '<td ><input type="number" class="layui-input" name="hffenzhang[fee_rate][]" value="0.00" placeholder="请输入价格" lay-verify="" min="0"></td>';
+										gghtml += '<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="$(this).parent().parent().remove()">删除</button></td>';
+										gghtml += '</tr>';
+										$('#huifudiv').append(gghtml);
+									}
+								</script>
+								<div class="layui-form-item">
+									<label class="layui-form-label">默认费率：</label>
+									<div class="layui-input-inline" style="width:120px">
+										<input type="text" name="info[huifu_jinjian_rate]" value="{$info['huifu_jinjian_rate']}" class="layui-input"/>
+									</div>
+									<div class="layui-form-mid layui-word-aux">%，前端推荐商户进件后，开通业务时的费率</div>
+								</div>
+								<div class="layui-form-item">
+									<label class="layui-form-label">分账费率：</label>
+									<div class="layui-input-inline" style="width:120px">
+										<input type="text" name="info[huifu_jinjian_fenzhang_rate]" value="{$info['huifu_jinjian_fenzhang_rate']}" class="layui-input"/>
+									</div>
+									<div class="layui-form-mid layui-word-aux">%，前端推荐商户进件后，开通业务时的分账费率</div>
+								</div>
+								<div class="layui-form-item">
+									<label class="layui-form-label">分账手续费类型：</label>
+									<div class="layui-input-inline">
+										<input type="radio" name="info[huifu_jinjian_out_fee_flag]" value="2" title="内扣" {if !$info['id'] || $info['huifu_jinjian_out_fee_flag']==2}checked{/if} lay-filter="huifu_jinjian_out_fee_flag"/>
+										<input type="radio" name="info[huifu_jinjian_out_fee_flag]" value="1" title="外扣" {if $info['huifu_jinjian_out_fee_flag']==1}checked{/if} lay-filter="huifu_jinjian_out_fee_flag"/>
+									</div>
+									<div class="layui-form-mid layui-word-aux">前端推荐商户进件后，开通业务时的分账手续类型</div>
+								</div>
+								<div class="layui-form-item" id="out_fee_huifuid" {if $info['huifu_jinjian_out_fee_flag'] !=1}style="display:none"{/if}>
+									<label class="layui-form-label">分账手续费外扣汇付ID：</label>
+									<div class="layui-input-inline" style="width:200px">
+										<input type="text" name="info[huifu_jinjian_out_fee_huifuid]" value="{$info['huifu_jinjian_out_fee_huifuid']}" class="layui-input"/>
+									</div>
+									<div class="layui-form-mid">分账手续费类型使用外扣时的汇付ID</div>
+								</div>
+							</div>
+						</fieldset>
+						{/if}
+
+						{if getcustom('business_member')}
+						<fieldset class="layui-elem-field layui-field-title" id="group-member" style="margin-top: 30px;">
+							<legend>会员</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户{:t('会员')}范围：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="checkbox" name="info[add_member_range][]" value="1" title="购买商品" {if in_array('1',$info['add_member_range'])}checked{/if} lay-skin="primary"/>
+								<input type="checkbox" name="info[add_member_range][]" value="2" title="浏览商户" {if in_array('2',$info['add_member_range'])}checked{/if} lay-skin="primary"/>
+							</div>
+						</div>
+						{if getcustom('business_member_level')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户{:t('会员')}余额充值：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[business_member_operate_recharge]" value="1" title="开启" {if $info['business_member_operate_recharge']==1}checked{/if}  lay-skin="primary"/>
+								<input type="radio" name="info[business_member_operate_recharge]" value="0" title="关闭" {if $info['business_member_operate_recharge']==0}checked{/if} lay-skin="primary"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，商户会员可进行充值商户会员余额操作</div>
+						</div>
+						{/if}
+						{/if}
+
+						{if getcustom('business_paygivescore') || getcustom('business_maidan_give_manager_score') || getcustom('business_score') || getcustom('business_score_withdraw')}
+						<fieldset class="layui-elem-field layui-field-title" id="group-score" style="margin-top: 30px;">
+							<legend>积分</legend>
+						</fieldset>
+						{if getcustom('business_paygivescore')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">消费赠{:t('积分')}：</label>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>消费每满</div>
+								<input type="text" name="info[scorein_money]" class="layui-input" value="{$info.scorein_money}">
+								元
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>赠送</div>
+								<input type="text" name="info[scorein_score]" class="layui-input" value="{$info.scorein_score}">
+								{:t('积分')}
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">使用{:t('余额')}支付时不赠送</div>
+						</div>
+						{/if}
+						{if getcustom('business_maidan_give_manager_score')}
+						<!--  商户收款赠送店长积分-->
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户收款赠送{:t('积分')}：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[maidan_money_give_score_status]" title="开启" value="1" {if $info['maidan_money_give_score_status']==1}checked{/if}/>
+								<input type="radio" name="info[maidan_money_give_score_status]" title="关闭" value="0" {if $info['maidan_money_give_score_status']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">开启后，商户买单收款时，{:t('会员')}支付多少钱赠送商户的{:t('会员')}（店长）多少{:t('积分')}，产生退款{:t('积分')}可扣成负数</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">收款金额兑换{:t('积分')}比例：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="number" min="0" name="info[maidan_money_give_score_ratio]" value="{$info['maidan_money_give_score_ratio']|default=1}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">如设置0.5，表示2元换1{:t('积分')}，兑换结果四舍五入，默认比例为1</div>
+						</div>
+						{/if}
+						{if getcustom('business_score')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户使用独立{:t('积分')}：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[business_selfscore]" value="1" title="开启" {if $info['business_selfscore']==1}checked{/if} lay-filter="business_selfscore"/>
+								<input type="radio" name="info[business_selfscore]" value="0" title="关闭" {if !$info['id'] || $info['business_selfscore']==0}checked{/if} lay-filter="business_selfscore"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						{/if}
+						{if getcustom('business_selfscore')}
+						<div id="business_selfscoreset" {if !$info['id'] || $info['business_selfscore']==0}style="display:none"{/if}>
+						<div class="layui-form-item">
+						  <label class="layui-form-label">商户{:t('积分')}可为负值：</label>
+						  <div class="layui-input-inline" style="width:200px">
+							  <input type="radio" name="info[business_selfscore_minus]" value="1" title="开启" {if !$info['id'] || $info['business_selfscore_minus']==1}checked{/if}/>
+							  <input type="radio" name="info[business_selfscore_minus]" value="0" title="关闭" {if $info['id'] && $info['business_selfscore_minus']==0}checked{/if}/>
+						  </div>
+						  <div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">{:t('会员')}对每个商户{:t('积分')}独立：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[business_selfscore2]" value="1" title="开启" {if !$info['id'] || $info['business_selfscore2']==1}checked{/if}/>
+								<input type="radio" name="info[business_selfscore2]" value="0" title="关闭" {if $info['id'] && $info['business_selfscore2']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						</div>
+						{/if}
+						{if getcustom('business_score_withdraw')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户{:t('积分')}提现：</label>
+							<div class="layui-input-inline" style="width:70%">
+								<input type="radio" name="info[business_score_withdraw]" value="1" title="开启" {if $info['id'] && $info['business_score_withdraw']==1}checked{/if} lay-filter="scoreWithdraw"/>
+								<input type="radio" name="info[business_score_withdraw]" value="0" title="关闭" {if !$info['id'] || $info['business_score_withdraw']==0}checked{/if} lay-filter="scoreWithdraw"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						<div class="layui-form-item" id="business_withdraw1" {if $info.business_score_withdraw!=1}style="display:none;"{/if}>
+							<label class="layui-form-label">商户{:t('积分')}提现手续费：</label>
+							<div class="layui-input-inline" style="width:100px">
+								<input class="layui-input"  type="number" name="info[business_score_withdrawfee]" value="{$info.business_score_withdrawfee}"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">%</div>
+						</div>
+						{/if}
+{/if}
+
+					{if $info['business_auth']}
+					<fieldset class="layui-elem-field layui-field-title" id="group-cash" style="margin-top: 30px;">
+						<legend>收银台收款</legend>
+					</fieldset>
+					<!-- pay_huifu_only 开始 -->
+					{if 1}
+					<div class="layui-form-item">
+						<label class="layui-form-label">多商户微信收款：</label>
+						<div class="layui-input-inline" style="width: 400px">
+							<input type="radio" {if $info['duli_disabled']}disabled{/if} name="info[business_cashdesk_wxpay_type]" value="1" {if $info['business_cashdesk_wxpay_type']==1}checked{/if} title="服务商"/>
+							<input type="radio" name="info[business_cashdesk_wxpay_type]" value="2" {if $info['business_cashdesk_wxpay_type']==2}checked{/if} title="平台收款"/>
+							<input type="radio" {if $info['duli_disabled']}disabled{/if} name="info[business_cashdesk_wxpay_type]" value="3" {if $info['business_cashdesk_wxpay_type']==3}checked{/if} title="独立收款"/>
+							<input type="radio" name="info[business_cashdesk_wxpay_type]" value="0" {if $info['business_cashdesk_wxpay_type']==0}checked{/if} title="关闭"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">1、平台收款：请先在[扩展]-[收银台]-[收银台设置]中配置微信支付。2、独立收款：平台不抽成，佣金不发放。3、切换类型影响订单退款。4、开启[商户]-[系统设置]-[微信服务商]才能切换</div>
+					</div>
+					{if getcustom('cashdesk_sxpay')}
+					<div class="layui-form-item">
+						<label class="layui-form-label">多商户随行付收款：</label>
+						<div class="layui-input-inline" style="width: 400px">
+							<input type="radio" name="info[business_cashdesk_sxpay_type]" value="1" {if $info['business_cashdesk_sxpay_type']==1}checked{/if} title="服务商"/>
+							<input type="radio" name="info[business_cashdesk_sxpay_type]" value="2" {if $info['business_cashdesk_sxpay_type']==2}checked{/if} title="平台收款"/>
+							<input type="radio" name="info[business_cashdesk_sxpay_type]" value="3" {if $info['business_cashdesk_sxpay_type']==3}checked{/if} title="独立收款"/>
+							<input type="radio" name="info[business_cashdesk_sxpay_type]" value="0" {if $info['business_cashdesk_sxpay_type']==0}checked{/if} title="关闭"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">1、开启平台收款前，请先在[扩展]-[收银台]-[收银台设置]中配置随行付支付。2、开启独立收款后平台不抽成，佣金不发放。3、切换类型影响订单退款</div>
+					</div>
+					{/if}
+					{if getcustom('cashdesk_alipay')}
+					<div class="layui-form-item">
+						<label class="layui-form-label">多商户支付宝收款：</label>
+						<div class="layui-input-inline" style="width: 400px">
+							<input type="radio" name="info[business_cashdesk_alipay_type]" value="2" {if $info['business_cashdesk_alipay_type']==2}checked{/if} title="平台收款"/>
+							<input type="radio" name="info[business_cashdesk_alipay_type]" value="3" {if $info['business_cashdesk_alipay_type']==3}checked{/if} title="独立收款"/>
+							<input type="radio" name="info[business_cashdesk_alipay_type]" value="0" {if $info['business_cashdesk_alipay_type']==0}checked{/if} title="关闭"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">1、开启平台收款前，请先在[扩展]-[收银台]-[收银台设置]中配置支付宝支付。2、开启独立收款后平台不抽成，佣金不发放。3、切换类型影响订单退款</div>
+					</div>
+					{/if}
+					{/if}
+					<!-- pay_huifu_only 结束 -->
+					{if getcustom('pay_huifu')}
+					<div class="layui-form-item">
+						<label class="layui-form-label">多商户汇付收款：</label>
+						<div class="layui-input-inline" style="width: 400px">
+							<!--新增独立收款后，和支付宝微信登 保持一致，把之前的1开启改为了2平台，不影响使用-->
+							<input type="radio" name="info[business_cashdesk_huifupay]" value="2" {if $info['business_cashdesk_huifupay']==2}checked{/if} title="平台收款"/>
+							<input type="radio" name="info[business_cashdesk_huifupay]" value="3" {if $info['business_cashdesk_huifupay']==3}checked{/if} title="独立收款"/>
+							<input type="radio" name="info[business_cashdesk_huifupay]" value="0" {if $info['business_cashdesk_huifupay']==0}checked{/if} title="关闭"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">1、开启平台收款前，请先在[扩展]-[收银台]-[收银台设置]中配置汇付支付。2、开启独立收款后平台不抽成，佣金不发放。3、切换类型影响订单退款</div>
+					</div>
+					{/if}
+						{if getcustom('member_overdraft_money') && $overdraft_moneypay}
+						<div class="layui-form-item">
+							<label class="layui-form-label">挂账收款：</label>
+							<div class="layui-input-inline" >
+								<input type="radio" name="info[business_cashdesk_guazhang]" value="1" {if $info['business_cashdesk_guazhang']==1}checked{/if} title="开启"/>
+								<input type="radio" name="info[business_cashdesk_guazhang]" value="0" {if $info['business_cashdesk_guazhang']==0}checked{/if} title="关闭"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">开启后商户可使用信用额度挂账收款</div>
+						</div>
+						{/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">多商户{:t('余额')}收款：</label>
+							<div class="layui-input-inline" style="width: 200px">
+								<input type="radio" name="info[business_cashdesk_yue]" value="1" {if $info['business_cashdesk_yue']==1}checked{/if} title="开启"/>
+								<input type="radio" name="info[business_cashdesk_yue]" value="0" {if $info['business_cashdesk_yue']==0}checked{/if} title="关闭"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后商户可使用该方式收款</div>
+						</div>
+
+						<div class="layui-form-item">
+							<label class="layui-form-label">多商户{:t('现金')}收款：</label>
+							<div class="layui-input-inline" style="width: 200px">
+								<input type="radio" name="info[business_cashdesk_cashpay]" value="1" {if $info['business_cashdesk_cashpay']==1}checked{/if} title="开启"/>
+								<input type="radio" name="info[business_cashdesk_cashpay]" value="0" {if $info['business_cashdesk_cashpay']==0}checked{/if} title="关闭"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后商户可使用该方式收款</div>
+						</div>
+						<!-- pay_huifu_only 开始 -->
+						{if !getcustom('pay_huifu_only')}
+						{if getcustom('pay_qilinshuzi')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">多商户麒麟支付收款：</label>
+							<div class="layui-input-inline" style="width: 400px">
+								  <input type="radio" name="info[business_cashdesk_qilinpay]" value="1" {if $info['business_cashdesk_qilinpay']==1}checked{/if} title="开启"/>
+								  <input type="radio" name="info[business_cashdesk_qilinpay]" value="0" {if $info['business_cashdesk_qilinpay']==0}checked{/if} title="关闭"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">开启后商户可使用该方式收款</div>
+						</div>
+						{/if}
+						{/if}
+						<!-- pay_huifu_only 结束 -->
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-withdraw" style="margin-top: 30px;">
+							<legend>提现设置</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户提现方式：</label>
+							<div class="layui-input-inline" style="width:600px">
+								<input type="checkbox" name="info[withdraw_weixin]" title="微信钱包" value="1" {if $info['withdraw_weixin']==1}checked{/if} lay-skin="primary">
+								<input type="checkbox" name="info[withdraw_aliaccount]" title="支付宝" value="1" {if $info['withdraw_aliaccount']==1}checked{/if} lay-skin="primary"/>
+								<input type="checkbox" name="info[withdraw_bankcard]" title="银行卡" value="1" {if $info['withdraw_bankcard']==1}checked{/if} lay-skin="primary"/>
+								{if getcustom('pay_adapay')}
+								<input type="checkbox" name="info[withdraw_adapay]" title="汇付天下" value="1" {if $info['withdraw_adapay']==1}checked{/if} lay-skin="primary"/>
+								{/if}
+								{if getcustom('pay_allinpay')}
+									{if $auth_data=='all' || in_array('AllinpaySet/*',$auth_data)}
+									<input type="checkbox" name="info[withdraw_bankcard_allinpayYunst]" title="通联支付银行卡" value="1" {if $info['withdraw_bankcard_allinpayYunst']==1}checked{/if} lay-skin="primary"/>
+									{/if}
+								{/if}
+								{if getcustom('pay_huifu_business_withdraw') && getcustom('pay_huifu_fenzhang')}
+								<input type="checkbox" name="info[withdraw_huifu]" title="汇付斗拱银行卡" value="1" {if $info['withdraw_huifu']==1}checked{/if} lay-skin="primary"/>
+								{/if}
+								{if getcustom('pay_huifu_dianzhang_withdraw')}
+								<input type="checkbox" name="info[withdraw_huifu_dianzhang]" title="店长汇付打款" value="1" {if $info['withdraw_huifu_dianzhang']==1}checked{/if} lay-skin="primary"/>
+								{/if}
+								{if getcustom('business_withdraw_cash_mobile')}
+									<input type="checkbox" name="info[withdraw_business_admin_money]" title="商户管理员余额" value="1" {if $info['withdraw_business_admin_money']==1}checked{/if} lay-skin="primary"/>
+								{/if}
+								{if getcustom("extend_jingling")}
+									{if $auth_data=='all' || in_array('JinglingSet/*',$auth_data)}
+									<input type="checkbox" name="info[withdraw_jingling]" title="京东灵工" value="1" {if $info["withdraw_jingling"]==1}checked{/if} lay-skin="primary"/>
+									{/if}
+								{/if}
+							</div>
+							<div class="layui-form-mid layui-word-aux"></div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现自动打款：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[commission_autotransfer]" value="1" title="开启" {if $info['commission_autotransfer']==1}checked{/if}/>
+								<input type="radio" name="info[commission_autotransfer]" value="0" title="关闭" {if !$info['id'] || $info['commission_autotransfer']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">
+								<span style="color:red">注意：谨慎开启自动打款，开启自动打款提现资金风险不可控制，建议审核并明确用户资金来源后手动打款。</span><br>
+								开启后提现到微信钱包时不需要审核，自动用企业付款打款，需开通企业付款到零钱功能
+								{if getcustom('alipay_auto_transfer')}，支付宝提现不需要审核，自动用转账到支付宝账户，需开通转账到支付宝账户并在系统-系统设置-财务设置-支付宝打款中配置{/if}
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">微信限额：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[weixin_withdraw_max]" value="{$info['weixin_withdraw_max']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left: 56px;">使用微信提现自动打款，提现金额超出限额后无法提交，大于0生效</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">支付宝限额：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[alipay_withdraw_max]" value="{$info['alipay_withdraw_max']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left: 56px;">使用微信提现自动打款，提现金额超出限额后无法提交，大于0生效</div>
+						</div>
+						{if getcustom('pay_huifu_business_withdraw') || getcustom('pay_huifu_dianzhang_withdraw')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">汇付斗拱限额：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[huifu_withdraw_max]" value="{$info['huifu_withdraw_max']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left: 56px;">使用汇付斗拱自动打款，提现金额超出限额后无法提交，大于0生效</div>
+						</div>
+						{/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现最小金额：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[withdrawmin]" value="{$info['withdrawmin']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现手续费：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[withdrawfee]" value="{$info['withdrawfee']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">%</div>
+						</div>
+						{if getcustom('pay_allinpay')}
+							{if $auth_data=='all' || in_array('AllinpaySet/*',$auth_data)}
+								<div class="layui-form-item">
+									<label class="layui-form-label">通联提现手续费：</label>
+									<div class="layui-input-inline" style="width:500px;overflow: hidden;display:flex;align-items:center">
+										<input type="radio" name="info[yunstwithdrawfeetype]" value="0" title="使用上方手续费比例" {if !$info['id'] || $info['yunstwithdrawfeetype']==0}checked{/if}/>
+										<input type="radio" name="info[yunstwithdrawfeetype]" value="1" title="单独设置固定金额(元)" {if $info['id'] && $info['yunstwithdrawfeetype']==1}checked{/if}/>
+										<input type="text" name="info[yunstwithdrawfee]"  class="layui-input" style="width: 80px;margin-right:10px" value="{$info['yunstwithdrawfee']?$info['yunstwithdrawfee']:''}">元
+									</div>
+								</div>
+							{/if}
+						{/if}
+						{if getcustom('business_canuseplatcoupon')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">补贴券提现手续费：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[couponwithdrawfee]" value="{$info['couponwithdrawfee']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">%</div>
+						</div>
+						{/if}
+						{if getcustom('business_withdraw_otherset')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日提现次数：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="number" name="info[day_withdraw_num]" value="{$info['day_withdraw_num']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">次</div><div class="layui-form-mid layui-word-aux"  style="margin-left: 56px;">{:t('商户')}每日{:t('余额')}可提现总次数，设为0时为无限制提现</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现最高金额：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[withdrawmax]" value="{$info['withdrawmax']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid">元 </div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left: 56px;">单笔最高提现金额，大于0生效，0为无限制</div>
+						</div>
+						{/if}
+						{if getcustom('business_withdraw_max_limit_text')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现超出提示：</label>
+							<div class="layui-input-inline" style="width: 40%;">
+								<textarea style="height: 90px" class="layui-textarea" name="info[max_withdraw_limit_text]">{$info.max_withdraw_limit_text}</textarea>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">提现说明：</label>
+							<div class="layui-input-inline" style="width: 40%;">
+								<textarea style="height: 90px" class="layui-textarea" name="info[withdraw_desc]">{$info.withdraw_desc}</textarea>
+							</div>
+						</div>
+						{/if}
+						{php}$business_withdraw_pc =getcustom('business_withdraw_pc'); {/php}
+						{if getcustom('business_withdraw_cash_mobile')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">提现手续费现金支付：</label>
+								<div class="layui-input-inline" style="width:200px">
+									<input type="radio" name="info[withdrawfee_cash_status]" value="1" title="开启" {if $info['withdrawfee_cash_status']==1}checked{/if} lay-filter="withdrawfee_cash_status"/>
+									<input type="radio" name="info[withdrawfee_cash_status]" value="0" title="关闭" {if !$info['id'] || $info['withdrawfee_cash_status']==0}checked{/if} lay-filter="withdrawfee_cash_status"/>
+								</div>
+								<div class="layui-form-mid layui-word-aux">开启后，提现时需要支付一定比例的现金才可以提现。仅支持手机端提现{if $business_withdraw_pc}，关闭pc端提现{/if}</div>
+							</div>
+							<div id="withdrawfee_cash_rate" class="layui-form-item" {if $info['withdrawfee_cash_status']!=1}style="display:none"{/if}>
+								<label class="layui-form-label">提现手续费现金比例：</label>
+								<div class="layui-input-inline" style="width:120px">
+									<input type="text" name="info[withdrawfee_cash_rate]" value="{$info['withdrawfee_cash_rate']}" class="layui-input"/>
+								</div>
+								<div class="layui-form-mid">%</div>
+								<div class="layui-form-mid layui-word-aux"></div>
+							</div>
+						{/if}
+						{if getcustom('pay_huifu_business_withdraw_money_autotransfer')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">余额每日自动结算到汇付：</label>
+								<div class="layui-input-inline">
+									<input type="radio" name="info[business_money_autotransfer_huifu]" value="1" title="开启" {if $info['business_money_autotransfer_huifu']==1}checked{/if} lay-filter="business_money_autotransfer_huifu"/>
+									<input type="radio" name="info[business_money_autotransfer_huifu]" value="0" title="关闭" {if $info['business_money_autotransfer_huifu']==0}checked{/if} lay-filter="business_money_autotransfer_huifu"/>
+								</div>
+								<div class="layui-form-mid layui-word-aux layui-clear">
+									开启后，商户余额每日固定时间自动结算到汇付商户号<br>
+									注意：自动提现也会受汇付设置、提现金额大小次数等一些条件限制，也会扣除相应的提现手续费，需要在后台给商户开启：汇付独立收款和设置汇付商户号
+								</div>
+							</div>
+							<div class="layui-form-item" id="business_money_autotransfer_huifu_timeset"  style="display:{if $info['business_money_autotransfer_huifu']!=1}none{/if}">
+								<label class="layui-form-label">每日自动结算时间：</label>
+								<div class="layui-input-inline" >
+									<input type="text" name="info[business_money_autotransfer_huifu_time]" class="layui-input" value="{$info.business_money_autotransfer_huifu_time}" id="business_money_autotransfer_huifu_time" autocomplete="off"/>
+								</div>
+							</div>
+						{/if}
+						{if getcustom('business_withdraw_pc')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">PC端提现：</label>
+								<div class="layui-input-inline" style="width:200px">
+									<input type="radio" name="info[pc_withdraw_status]" value="1" title="开启" {if !$info['id'] || $info['pc_withdraw_status']==1}checked{/if}/>
+									<input type="radio" name="info[pc_withdraw_status]" value="0" title="关闭" {if $info['pc_withdraw_status']==0}checked{/if}/>
+								</div>
+							</div>
+						{/if}
+						{if getcustom('business_withdraw_time_limit')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">提现时间限制：</label>
+								<div class="layui-input-inline" style="width:200px">
+									<input type="radio" name="info[withdraw_time_limit_switch]" value="1" title="开启" {if $info['withdraw_time_limit_switch']==1}checked{/if} lay-filter="diandaSwitchMulti"/>
+									<input type="radio" name="info[withdraw_time_limit_switch]" value="0" title="关闭" {if !$info['id'] || $info['withdraw_time_limit_switch']==0}checked{/if} lay-filter="diandaSwitchMulti"/>
+								</div>
+								<div class="layui-form-mid layui-word-aux">
+									开启后，商户提现时间为固定时间段<br>
+								</div>
+							</div>
+							<div class="layui-form-item" diandaSwitchMulti="info[withdraw_time_limit_switch]" data-val="1" {if $info['withdraw_time_limit_switch']!=1}style="display:none"{/if}>
+								<label class="layui-form-label">提现时间段：</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[withdraw_time_limit]" class="layui-input" value="{$info.withdraw_time_limit}" id="business_withdraw_time" autocomplete="off"/>
+								</div>
+								<div class="layui-form-mid layui-word-aux">结束时间小于或等于开始时间表示跨天,如:00:00到00:00点表示全天可提现,16:00到06:00表示下午4点到次日早晨6点</div>
+							</div>
+						{/if}
+						{if getcustom('business_withdraw_invoice_mobile')}
+						<fieldset class="layui-elem-field">
+							<legend>发票开票信息</legend>
+							<div class="layui-field-box">
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">发票抬头</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_account]" class="layui-input" value="{$info.invoice_account}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">纳税人识别号</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_taxpayer_num]" class="layui-input" value="{$info.invoice_taxpayer_num}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">地址</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_address]" class="layui-input" value="{$info.invoice_address}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">电话</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_tel]" class="layui-input" value="{$info.invoice_tel}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">开户行</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_bankname]" class="layui-input" value="{$info.invoice_bankname}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+
+								<div class="layui-form-item">
+									<label class="layui-form-label" style="width:100px">开户账号</label>
+									<div class="layui-input-inline" style="width:300px">
+										<input type="text" name="info[invoice_bankcardnum]" class="layui-input" value="{$info.invoice_bankcardnum}" style="width: 300px;display: inline-block;">
+									</div>
+									<div class="layui-form-mid layui-word-aux"></div>
+								</div>
+							</div>
+						</fieldset>
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-display" style="margin-top: 30px;">
+							<legend>显示设置</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">主商城显示商户的商品：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="radio" name="info[product_isshow]" value="1" title="显示" {if $info['product_isshow']==1}checked{/if}/>
+								<input type="radio" name="info[product_isshow]" value="0" title="隐藏" {if !$info['id'] || $info['product_isshow']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">主商城中的商品列表及分类商品页面显示/隐藏商户的商品</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">首页显示联系商家：</label>
+							<div class="layui-input-inline" style="width:300px;white-space: nowrap;">
+								<input type="radio" name="info[show_link]" value="1" title="显示" {if !$info['id'] ||  $info['show_link']==1}checked{/if}/>
+								<input type="radio" name="info[show_link]" value="0" title="隐藏" {if $info['id'] && $info['show_link']==0}checked{/if}/>
+								<input type="text"  name="info[show_linktext]" value="{$info.show_linktext?$info.show_linktext:'联系商家'}" class="layui-input" style="width: 100px;display: inline-block;vertical-align: middle;">
+							</div>
+						</div>
+						{if getcustom('business_otherpage_showlink')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">其他页面显示联系商家：</label>
+							<div class="layui-input-inline" style="width:auto">
+								<input type="radio" name="info[otherpage_showlink]" value="0" title="默认" {if !$info['id'] || $info['otherpage_showlink']==0}checked{/if}/>
+								<input type="radio" name="info[otherpage_showlink]" value="1" title="跟随首页显示联系商家设置" {if $info['id'] && $info['otherpage_showlink']==1}checked{/if}/>
+								<input type="radio" name="info[otherpage_showlink]" value="2" title="隐藏" {if $info['id'] && $info['otherpage_showlink']==2}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">除商户首页，其他页面的联系商家电话是否显示，目前能控制：商户组件中的咨询电话、商户列表和附近商家联系电话是否显示</div>
+						</div>
+						{/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">首页显示本店商品：</label>
+							<div class="layui-input-inline" style="width:300px;white-space: nowrap;">
+								<input type="radio" name="info[show_product]" value="1" title="显示" {if !$info['id'] ||  $info['show_product']==1}checked{/if}/>
+								<input type="radio" name="info[show_product]" value="0" title="隐藏" {if $info['id'] && $info['show_product']==0}checked{/if}/>
+								<input type="text"  name="info[show_producttext]" value="{$info.show_producttext?$info.show_producttext:'本店商品'}" class="layui-input" style="width: 100px;display: inline-block;vertical-align: middle;">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">首页显示店铺评价：</label>
+							<div class="layui-input-inline" style="width:300px;white-space: nowrap;">
+								<input type="radio" name="info[show_comment]" value="1" title="显示" {if !$info['id'] ||  $info['show_comment']==1}checked{/if}/>
+								<input type="radio" name="info[show_comment]" value="0" title="隐藏" {if $info['id'] && $info['show_comment']==0}checked{/if}/>
+								<input type="text"  name="info[show_commenttext]" value="{$info.show_commenttext?$info.show_commenttext:'店铺评价'}" class="layui-input" style="width: 100px;display: inline-block;vertical-align: middle;">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">首页显示商家详情：</label>
+							<div class="layui-input-inline" style="width:300px;white-space: nowrap;">
+								<input type="radio" name="info[show_detail]" value="1" title="显示" {if !$info['id'] ||  $info['show_detail']==1}checked{/if}/>
+								<input type="radio" name="info[show_detail]" value="0" title="隐藏" {if $info['id'] && $info['show_detail']==0}checked{/if}/>
+								<input type="text"  name="info[show_detailtext]" value="{$info.show_detailtext?$info.show_detailtext:'商家详情'}" class="layui-input" style="width: 100px;display: inline-block;vertical-align: middle;">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">自定义商品详情导航：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[show_shopdetail_menu]" value="1" title="开启" {if $info['show_shopdetail_menu']==1}checked{/if}/>
+								<input type="radio" name="info[show_shopdetail_menu]" value="0" title="关闭" {if !$info['id'] || $info['show_shopdetail_menu']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后商户可自定义商品详情导航</div>
+						</div>
+						{if getcustom('business_list_show_tel')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">列表显示商家电话：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[show_business_tel]" value="1" title="显示" {if !$info['id'] ||  $info['show_business_tel']==1}checked{/if}/>
+								<input type="radio" name="info[show_business_tel]" value="0" title="隐藏" {if $info['id'] && $info['show_business_tel']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">商户列表页显示/隐藏商家电话</div>
+						</div>
+						{/if}
+						  {if getcustom('business_list_show_sales')}
+						  <div class="layui-form-item">
+							  <label class="layui-form-label">列表显示商户销量：</label>
+							  <div class="layui-input-inline">
+								  <input type="radio" name="info[show_business_sales]" value="1" title="显示" {if !$info['id'] ||  $info['show_business_sales']==1}checked{/if}/>
+								  <input type="radio" name="info[show_business_sales]" value="0" title="隐藏" {if $info['id'] && $info['show_business_sales']==0}checked{/if}/>
+							  </div>
+							  <div class="layui-form-mid layui-word-aux layui-clear">商户列表页显示/隐藏商户销量（设计页面中的商户列表销量在设计页面中独立设置不受这里影响）</div>
+						  </div>
+						  {/if}
+						  {if getcustom('money_dec_bl_business_show') && ($auth_data =='all' || in_array('MoneyDecBusinessShow',$auth_data))}
+						  <div class="layui-form-item">
+							  <label class="layui-form-label">列表显示{:t('余额')}抵扣：</label>
+							  <div class="layui-input-inline">
+								  <input type="radio" name="info[show_money_dec_bl]" value="1" title="显示" {if !$info['id'] ||  $info['show_money_dec_bl']==1}checked{/if}/>
+								  <input type="radio" name="info[show_money_dec_bl]" value="0" title="隐藏" {if $info['id'] && $info['show_money_dec_bl']==0}checked{/if}/>
+							  </div>
+							  <div class="layui-form-mid layui-word-aux">商户列表页显示/隐藏{:t('余额')}抵扣比例</div>
+						  </div>
+						  {/if}
+						  {if getcustom('maidan_money_dec_bl_business_show') && ($auth_data =='all' || in_array('MaidanMoneyDecBusinessShow',$auth_data))}
+						  <div class="layui-form-item">
+							  <label class="layui-form-label">列表显示买单{:t('余额')}抵扣：</label>
+							  <div class="layui-input-inline">
+								  <input type="radio" name="info[show_maidan_money_dec_bl]" value="1" title="显示" {if !$info['id'] ||  $info['show_maidan_money_dec_bl']==1}checked{/if}/>
+								  <input type="radio" name="info[show_maidan_money_dec_bl]" value="0" title="隐藏" {if $info['id'] && $info['show_maidan_money_dec_bl']==0}checked{/if}/>
+							  </div>
+							  <div class="layui-form-mid layui-word-aux">商户列表页显示/隐藏买单{:t('余额')}抵扣比例</div>
+						  </div>
+						  {/if}
+						  {if getcustom('business_show_maidanscoredk')}
+						  <div class="layui-form-item">
+							  <label class="layui-form-label">列表显示买单{:t('积分')}抵扣：</label>
+							  <div class="layui-input-inline">
+								  <input type="radio" name="info[show_maidanscoredk]" value="1" title="显示" {if !$info['id'] ||  $info['show_maidanscoredk']==1}checked{/if}/>
+								  <input type="radio" name="info[show_maidanscoredk]" value="0" title="隐藏" {if $info['id'] && $info['show_maidanscoredk']==0}checked{/if}/>
+							  </div>
+							  <div class="layui-form-mid layui-word-aux">商户列表页显示/隐藏{:t('积分')}抵扣比例</div>
+						  </div>
+						  {/if}
+
+						{if getcustom('business_shop_order_send_show')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商城订单发货按钮：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[shop_order_send_show]" value="1" title="显示" {if !$info['id'] || $info['shop_order_send_show']==1}checked{/if}/>
+								<input type="radio" name="info[shop_order_send_show]" value="0" title="隐藏" {if $info['id'] && $info['shop_order_send_show']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">手机端后台</div>
+						</div>
+						{/if}
+						{if getcustom('business_shop_order_hexiao_show')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商城订单核销按钮：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[shop_order_hexiao_show]" value="1" title="显示" {if !$info['id'] || $info['shop_order_hexiao_show']==1}checked{/if}/>
+								<input type="radio" name="info[shop_order_hexiao_show]" value="0" title="隐藏" {if $info['id'] && $info['shop_order_hexiao_show']==0}checked{/if}/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">手机端后台</div>
+						</div>
+						{/if}
+						{if getcustom('business_apply_showunpwd')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户入驻页账号密码显示：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[showunpwd]" value="1" {if $info['showunpwd']==1}checked{/if} title="显示"/>
+								<input type="radio" name="info[showunpwd]" value="0" {if !$info['id'] || $info['showunpwd']==0}checked{/if} title="隐藏"/>
+							</div>
+						</div>
+						{/if}
+						{if getcustom('business_apply_form_zhengming')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户入驻页证明材料样式：</label>
+							<div class="layui-input-inline" style="width: 230px">
+								<input type="radio" name="info[zhengmingtype]" value="0" {if $info['zhengmingtype']==0}checked{/if} title="默认样式"/>
+								<input type="radio" name="info[zhengmingtype]" value="1" {if $info['zhengmingtype']==1}checked{/if} title="自定义样式"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear" >
+									默认样式：商户入驻页证明材料选项为多张图片连续上传样式，无其他额外文字标识
+								<br>
+							  	自定义样式：<br>
+							  	<span style="margin-left:30px">商户入驻页证明材料选项使用的是菜单[商户]-[自定义资料]里的上传图片功能，证明材料可多个单图分别上传，并且每个单图底部有文字描述；</span><br>
+							  	<span style="margin-left:30px">具体功能需要在[自定义资料]里的[自定义表单项]栏-选择[上传图片]，选择完后需要开启此图片的[证明材料]功能，此图片就会自动在商户入驻页的证明材料选项处显示</span>
+							</div>
+						</div>
+						{/if}
+						{if getcustom('blist_showviewnum')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户浏览量默认基数：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[viewnum_defaultnum]" value="{$info['viewnum_defaultnum']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid"></div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每浏览一次增加浏览量：</label>
+							<div class="layui-input-inline" style="width:120px">
+								<input type="text" name="info[viewnum_addnum]" value="{$info['viewnum_addnum']}" class="layui-input"/>
+							</div>
+							<div class="layui-form-mid"></div>
+						</div>
+						{/if}
+
+						{if getcustom('yx_business_miandan')}
+						<fieldset class="layui-elem-field layui-field-title" id="group-free" style="margin-top: 30px;">
+							<legend>免单设置</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">免单会员等级：</label>
+							<div class="layui-input-inline" style="width:600px">
+								<input type="checkbox" name="info[miandan_mianfei_gettj][]" value="-1" title="所有人" {if in_array('-1',$info['miandan_mianfei_gettj'])}checked{/if}/>
+								{foreach $memberlevel as $v}
+								<input type="checkbox" name="info[miandan_mianfei_gettj][]" value="{$v.id}" title="{$v.name}" {if in_array($v['id'],$info['miandan_mianfei_gettj'])}checked{/if}/>
+								{/foreach}
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">免单跳转链接：</label>
+							<div class="layui-input-inline" style="width:200px">
+								<input type="text" name="info[miandan_tourl]" class="layui-input" value="{$info.miandan_tourl}" id="miandan_tourl">
+							</div>
+							<div class="layui-btn layui-btn-primary" style="float:left" onclick="chooseUrl2('miandan_tourl')">选择链接</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left: 10px">免单设置非会员指定跳转链接</div>
+						</div>
+						<script>
+							var chooseUrlField = '';
+							function chooseUrl2(field){
+								chooseUrlField = field;
+								layer.open({type:2,shadeClose:true,area:['1200px', '650px'],'title':'选择链接',content:"{:url('DesignerPage/chooseurl')}&callback=chooseLink2"})
+							}
+							function chooseLink2(urlname,url){
+								$("#"+chooseUrlField).val(url);
+							}
+						</script>
+						{/if}
+
+						<fieldset class="layui-elem-field layui-field-title" id="group-agreement" style="margin-top: 30px;">
+							<legend>入驻协议</legend>
+						</fieldset>
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户入驻协议：</label>
+							<div class="layui-input-inline" style="width:500px">
+								<input type="radio" name="info[xieyi_show]" value="1" title="开启" {if $info['xieyi_show']==1}checked{/if}/>
+								<input type="radio" name="info[xieyi_show]" value="0" title="关闭" {if !$info['id'] || $info['xieyi_show']==0}checked{/if}/>
+							</div>
+						</div>
+						<!-- 详情编辑器 -->
+						<div class="layui-form-item">
+							<label class="layui-form-label">入驻协议内容：</label>
+							<div class="layui-input-inline" style="width:500px">
+								<script id="xieyi" name="info[xieyi]" type="text/plain" style="width:100%;height:400px">{$info.xieyi}</script>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-block">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+							</div>
+						</div>
+					</div>
+					<div class="layui-col-md2">
+						<div class="sysset-group-nav" id="business-group-nav">
+							<div class="nav-title">快速定位</div>
+							<ul>
+								<li><a href="javascript:void(0)" data-target="group-base" class="active">基础设置</a></li>
+								<li><a href="javascript:void(0)" data-target="group-rate">费率与结算</a></li>
+								<li><a href="javascript:void(0)" data-target="group-comm">分销与返款扣除</a></li>
+								{if getcustom('business_level')}
+								<li><a href="javascript:void(0)" data-target="group-level">商户等级</a></li>
+								{/if}
+								<li><a href="javascript:void(0)" data-target="group-audit">商品与内容审核</a></li>
+								<li><a href="javascript:void(0)" data-target="group-pay">支付渠道</a></li>
+								{if getcustom('business_member')}
+								<li><a href="javascript:void(0)" data-target="group-member">会员</a></li>
+								{/if}
+
+								{if getcustom('business_paygivescore') || getcustom('business_maidan_give_manager_score') || getcustom('business_score') || getcustom('business_score_withdraw')}
+								<li><a href="javascript:void(0)" data-target="group-score">积分</a></li>
+								{/if}
+
+								{if $info['business_auth']}
+								<li><a href="javascript:void(0)" data-target="group-cash">收银台收款</a></li>
+								{/if}
+
+								<li><a href="javascript:void(0)" data-target="group-withdraw">提现设置</a></li>
+								<li><a href="javascript:void(0)" data-target="group-display">显示设置</a></li>
+								{if getcustom('yx_business_miandan')}
+								<li><a href="javascript:void(0)" data-target="group-free">免单设置</a></li>
+								{/if}
+
+								<li><a href="javascript:void(0)" data-target="group-agreement">入驻协议</a></li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+      </div>
+		</div>
+    </div>
+	{include file="public/js"/}
+	<script>
+	var xieyi = UE.getEditor('xieyi');
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		if(!field['info[withdraw_weixin]'])  field['info[withdraw_weixin]'] = 0
+		if(!field['info[withdraw_bankcard]'])  field['info[withdraw_bankcard]'] = 0
+		if(!field['info[withdraw_aliaccount]'])  field['info[withdraw_aliaccount]'] = 0
+		field['info[xieyi]'] = xieyi.getContent();
+		$.post('',field,function(data){
+			dialog(data.msg,data.status,data.url);
+		})
+	})
+
+	layui.form.on('radio(wxfw_status)',function(data){
+		$('#wxfw_div').hide();
+		$('#wxfw2_div').hide();
+		if(data.value == '1'){
+			$('#wxfw_div').show();
+		}else if(data.value == '2'){
+			$('#wxfw2_div').show();
+		}
+	})
+	layui.form.on('radio(scoreWithdraw)',function(data){
+		if(data.value == '1'){
+			$('#business_withdraw1').show();
+		}else{
+			$('#business_withdraw1').hide();
+		}
+	})
+
+	layui.form.on('radio(business_selfscore)',function(data){
+		if(data.value == 1){
+			$('#business_selfscoreset').show();
+		}else{
+			$('#business_selfscoreset').hide();
+		}
+	})
+	layui.form.on('radio(alifw_status)',function(data){
+		$('#alifw_div').hide();
+		if(data.value == '1'){
+			$('#alifw_div').show();
+		}else{
+			$('#alifw_div').hide();
+		}
+	})
+	{if getcustom('business_withdraw_cash_mobile')}
+		layui.form.on('radio(withdrawfee_cash_status)',function(data){
+			if(data.value == '1'){
+				$('#withdrawfee_cash_rate').show();
+			}else{
+				$('#withdrawfee_cash_rate').hide();
+			}
+		})
+	{/if}
+	{if getcustom('pay_huifu_business_withdraw_money_autotransfer')}
+		layui.laydate.render({
+        elem: '#business_money_autotransfer_huifu_time'
+        ,type: 'time'
+        ,format:'HH:mm'
+        ,range: false,
+        trigger: 'click'
+    });
+    layui.form.on('radio(business_money_autotransfer_huifu)',function(data){
+			if(data.value == '1'){
+				$('#business_money_autotransfer_huifu_timeset').show();
+			}else{
+				$('#business_money_autotransfer_huifu_timeset').hide();
+			}
+		})
+	 {/if}
+	 {if getcustom('pay_huifu_tjbusiness_jinjian')}
+		 layui.form.on('radio(huifu_jinjian_out_fee_flag)',function(data){
+			 if(data.value == '1'){
+				 $('#out_fee_huifuid').show();
+			 }else{
+				 $('#out_fee_huifuid').hide();
+			 }
+		 })
+	 {/if}
+     {if getcustom('business_withdraw_time_limit')}
+         {if getcustom('business_withdraw_time_limit')}
+         layui.laydate.render({
+             elem: '#business_withdraw_time'
+             ,type: 'time'
+             ,range: true,
+             trigger: 'click'
+         });
+         {/if}
+     {/if}
+     {if getcustom('business_level')}
+     layui.laydate.render({
+         elem: '#business_level_startdate'
+         ,type: 'date'
+         ,format: 'yyyy-MM-dd'
+         ,range: false
+         ,trigger: 'click'
+     });
+     {/if}
+  </script>
+
+<script>
+(function(){
+	var $nav = layui.$('#business-group-nav');
+	var $content = layui.$('#business-settings-left');
+	if(!$nav.length || !$content.length) return;
+
+	function setNavPos(){
+		if(layui.$(window).width() <= 991) return;
+		var cTop = $content.offset().top;
+		var sTop = layui.$(window).scrollTop();
+		if(sTop > cTop){
+			$nav.css({position:'fixed', top:'20px'});
+		}else{
+			$nav.css({position:'', top:'', width:''});
+		}
+	}
+	setNavPos();
+	layui.$(window).on('scroll resize', setNavPos);
+
+	$nav.find('a').on('click', function(){
+		var target = layui.$(this).data('target');
+		var $t = layui.$('#'+target);
+		if(!$t.length) return;
+		$nav.find('a').removeClass('active');
+		layui.$(this).addClass('active');
+		var top = $t.offset().top - 20;
+		layui.$('html, body').animate({scrollTop: top}, 300);
+	});
+
+	var $groups = layui.$('.sysset-row-flex').find('fieldset[id^="group-"]');
+	layui.$(window).on('scroll', function(){
+		var st = layui.$(this).scrollTop();
+		var cur = null;
+		$groups.each(function(){
+			var $g = layui.$(this);
+			if($g.offset().top - 100 <= st) cur = $g.attr('id');
+		});
+		if(cur){
+			$nav.find('a').removeClass('active');
+			$nav.find('a[data-target="'+cur+'"]').addClass('active');
+		}
+	});
+})();
+</script>
+
+	{include file="public/copyright"/}
+</body>
+</html>

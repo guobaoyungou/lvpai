@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI模型管理</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    {include file="public/css"/}
+</head>
+<body>
+<div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+            <div class="layui-card-header">
+              	<span class="breadcrumb_item">AI配置</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">AI模型管理</span>  
+                {if input('param.isopen')==1}<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}
+            </div>
+            <div class="form-search-box">                
+                <div class="layui-form layui-form-search">
+                    <div class="layui-inline layuiadmin-input-useradmin">
+                        <label class="search-label">类型</label>
+                        <div class="layui-input-inline">
+                            <select name="type">
+                                <option value="">全部</option>
+                                <option value="text">文本</option>
+                                <option value="image">图片</option>
+                                <option value="video">视频</option>
+                                <option value="audio">音频</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline layuiadmin-input-useradmin">
+                        <label class="search-label">服务商</label>
+                        <div class="layui-input-inline">
+                            <select name="provider">
+                                <option value="">全部</option>
+                                {foreach $providers as $code=>$pname}
+                                <option value="{$code}">{$pname}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline layuiadmin-input-useradmin">
+                        <label class="search-label">关键词</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="keyword" autocomplete="off" class="layui-input" placeholder="名称/模型标识">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button class="layui-btn layuiadmin-button-btn" lay-submit lay-filter="LAY-app-forumreply-search">
+                            查询
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card-body">
+                <div class="layui-col-md12">
+                    <table id="tabledata" lay-filter="tabledata"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="typeTpl">
+    {{# if(d.type=='text'){ }}<span class="layui-badge layui-bg-blue">文本</span>{{# } }}
+    {{# if(d.type=='image'){ }}<span class="layui-badge layui-bg-green">图片</span>{{# } }}
+    {{# if(d.type=='video'){ }}<span class="layui-badge layui-bg-orange">视频</span>{{# } }}
+    {{# if(d.type=='audio'){ }}<span class="layui-badge layui-bg-cyan">音频</span>{{# } }}
+</script>
+<script type="text/html" id="leftbtn">
+    <div class="layui-btn-container">
+    <button class="layui-btn layui-btn-primary layuiadmin-btn-list" onclick="importModels()"><i class="layui-icon layui-icon-export"></i>从配置文件导入</button>
+    <button class="layui-btn layuiadmin-btn-list" onclick="batchPrice()"><i class="layui-icon layui-icon-rmb"></i>批量定价</button>
+    <button class="layui-btn layui-btn-primary layuiadmin-btn-list" onclick="importKie()"><i class="layui-icon layui-icon-download-circle"></i>从服务商加载模型(Kie)</button>
+<!--    <button class="layui-btn layui-btn-primary layuiadmin-btn-list" onclick="datadel(0)"><i class="layui-icon layui-icon-delete"></i>批量删除</button>-->
+    </div>
+</script>
+{include file="public/js"/}
+<script>
+var table = layui.table;
+var layer = layui.layer;
+var datawhere = {};
+
+var tableIns = table.render({
+    elem: '#tabledata',
+    url: "{$Request.url}",
+    page: false,
+    toolbar: '#leftbtn',
+    defaultToolbar: [
+        'filter', // 列筛选
+    ],
+    cols: [[
+        {type:"checkbox"},
+        {field:'id', title:'ID', width:80},
+        {field:'provider_name', title:'提供商', width:80},
+        {field:'type', title:'类型', templet:'#typeTpl', width:80},
+        {field:'model_id', title:'模型标识'},
+        {field:'name', title:'显示名称'},
+        {field:'desc', title:'描述'},
+        // {field:'url', title:'API地址', templet: function(d){
+        //     return d.url ? '<span title="'+d.url+'" style="cursor:help;max-width:200px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+d.url+'</span>' : '<span style="color:#ccc">-</span>';
+        // }},
+        {field:'sort', title:'排序', width:60},
+        {field:'charge_info', title:'官方定价', templet: function(d){
+            if (d.type == 'text') return '<span style="color:green">输入：' + d.input_price + ' 元/百万Token；输出：' + d.output_price + ' 元/百万Token</span>';
+            if (d.type == 'video') return '<span style="color:#ff5722">¥' + d.charge_value + '/秒</span>';
+            if (d.type == 'audio') return '<span style="color:#ff5722">¥' + d.charge_value + '/次</span>';
+            return '<span style="color:#ff5722">¥' + d.charge_value + '/张</span>';
+        }, width:110},
+        {field:'status', title:'状态', templet: function(d){
+            return d.status==1 ? '<span class="status-btn status-green">开启</span>' : '<span class="status-btn status-red">关闭</span>';
+        }, width:80},
+        {title:'操作', templet: function(d){
+            var html = '';
+            html += '<button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/'+d.id+'\')">编辑</button>';
+            // html += '<button class="table-btn" onclick="datadel('+d.id+')">删除</button>';
+            return html;
+        }, width:150}
+    ]]
+});
+
+function datadel(id){
+    var ids = [];
+    if(id == 0){
+        var checkStatus = table.checkStatus('tabledata');
+        var checkData = checkStatus.data;
+        if(checkData.length === 0){
+            return layer.msg('请选择数据');
+        }
+        for(var i=0; i<checkData.length; i++){
+            ids.push(checkData[i]['id']);
+        }
+    } else {
+        ids.push(id)
+    }
+    layer.confirm('确定要删除吗？删除后无法恢复！', {icon: 7, title:'操作确认'}, function(index){
+        layer.close(index);
+        var idx = layer.load();
+        $.post("{:url('del')}", {ids: ids}, function(data){
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            tableIns.reload();
+        });
+    });
+}
+
+function importModels(){
+    layer.confirm('请选择导入方式：<br><br>'
+        + '<b>全部覆盖</b>：删除当前所有模型，重新导入配置文件中的全部模型<br>'
+        + '<b>只处理新增</b>：仅导入配置文件中存在但数据库中没有的模型，已有模型保持不变',
+    {icon: 3, title:'选择导入方式', btn: ['全部覆盖', '只处理新增', '取消']},
+    function(index){
+        // 全部覆盖
+        layer.close(index);
+        var idx = layer.load();
+        $.post("{:url('import')}", {mode: 'overwrite'}, function(data){
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            if(data.status == 1) tableIns.reload();
+        });
+    }, function(index){
+        // 只处理新增
+        layer.close(index);
+        var idx = layer.load();
+        $.post("{:url('import')}", {mode: 'add_new'}, function(data){
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            if(data.status == 1) tableIns.reload();
+        });
+    });
+}
+
+function importKie(){
+    layer.confirm('从 NodeTool 引擎 Kie 模型清单加载模型到模型管理？<br><br><b>只处理新增</b>：已有 Kie 模型保持不变<br><b>全部覆盖</b>：删除现有 Kie 模型重新加载<br>定价取 Kie 官方接口（USD参考价×7.2），可再批量定价调整',
+    {icon:3, title:'从服务商加载模型', btn:['只处理新增','全部覆盖','取消']},
+    function(index){
+        layer.close(index);
+        var idx = layer.load();
+        $.post("{:url('importProvider')}", {provider:'kie', mode:'add_new'}, function(data){
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            if(data.status==1) tableIns.reload();
+        });
+    }, function(index){
+        layer.close(index);
+        var idx = layer.load();
+        $.post("{:url('importProvider')}", {provider:'kie', mode:'overwrite'}, function(data){
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            if(data.status==1) tableIns.reload();
+        });
+    });
+}
+
+function batchPrice(){
+    var checkData = table.checkStatus('tabledata').data;
+    if(checkData.length === 0){ return layer.msg('请先勾选要定价的模型'); }
+    var ids = [];
+    var hasText = false, hasAmount = false;
+    for(var i=0;i<checkData.length;i++){ ids.push(checkData[i].id); if(checkData[i].type=='text') hasText=true; else hasAmount=true; }
+    var html = '<div style="padding:18px 22px;">';
+    html += '<div style="margin-bottom:10px;color:#666">已勾选 '+ids.length+' 个模型，留空的价格项不修改。</div>';
+    if(hasText){
+        html += '<div class="layui-form-item"><label class="layui-form-label" style="width:90px">输入单价</label><div class="layui-input-inline" style="width:140px"><input type="number" id="bp_in" class="layui-input" min="0" step="0.01" placeholder="元/百万Token"></div></div>';
+        html += '<div class="layui-form-item"><label class="layui-form-label" style="width:90px">输出单价</label><div class="layui-input-inline" style="width:140px"><input type="number" id="bp_out" class="layui-input" min="0" step="0.01" placeholder="元/百万Token"></div></div>';
+    }
+    if(hasAmount){
+        html += '<div class="layui-form-item"><label class="layui-form-label" style="width:90px">按次单价</label><div class="layui-input-inline" style="width:140px"><input type="number" id="bp_cv" class="layui-input" min="0" step="0.01" placeholder="元/张 或 元/秒"></div></div>';
+    }
+    html += '</div>';
+    layer.open({type:1, area:['460px','360px'], title:'批量定价（'+ids.length+'个模型）', content:html, shadeClose:true, btn:['确认定价','取消'],
+        yes:function(index){
+            var post = {ids: ids};
+            if(document.getElementById('bp_in')) post.input_price = document.getElementById('bp_in').value;
+            if(document.getElementById('bp_out')) post.output_price = document.getElementById('bp_out').value;
+            if(document.getElementById('bp_cv')) post.charge_value = document.getElementById('bp_cv').value;
+            var idx = layer.load();
+            $.post("{:url('batchPrice')}", post, function(res){
+                layer.close(idx);
+                dialog(res.msg, res.status);
+                if(res.status==1){ layer.close(index); tableIns.reload(); }
+            });
+        }
+    });
+}
+
+layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+    var field = obj.field;
+    var olddatawhere = datawhere;
+    datawhere = field;
+    datawhere.field = olddatawhere.field;
+    datawhere.order = olddatawhere.order;
+    tableIns.reload({where: datawhere, page: {curr: 1}});
+});
+</script>
+{include file="public/copyright"/}
+<div id="NewsToolBox"></div>
+</body>
+</html>

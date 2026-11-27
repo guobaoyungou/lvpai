@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "buydialog-collage": "/components/buydialog-collage/buydialog-collage"
+  }
+}

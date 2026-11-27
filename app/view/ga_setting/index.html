@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>获客模块设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-sec{margin:22px 0 6px;padding-left:110px;font-weight:600;color:#4a5568;font-size:13px}
+	.ga-sec:first-child{margin-top:0}
+	.ga-gate{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:10px 14px;background:#fafbfc;border:1px solid #eef0f4;border-radius:4px;font-size:12px;color:#7b8496;line-height:1.8}
+	.ga-gate .ga-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+	.ga-gate .ga-dot-on{background:#0f9d58;box-shadow:0 0 0 3px rgba(15,157,88,.12)}
+	.ga-gate .ga-dot-off{background:#c9ced8;box-shadow:0 0 0 3px rgba(201,206,216,.25)}
+	.ga-gate b{color:#1f2733;font-weight:600}
+	.ga-tip{color:#9aa4b2;font-size:12px;line-height:1.9}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">模块设置</span>
+        </div>
+        <div class="layui-card-body" pad15>
+          <!-- 总闸只读：custom.php 属站点配置文件，后台不允许改写文件，避免误改导致整站异常 -->
+          <div class="ga-sec">灰度总闸（只读）</div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">总闸状态：</label>
+            <div class="layui-input-block" style="line-height:38px;">
+              {if $total_on}
+              <span class="status-btn status-green">已开启</span>
+              <span class="ga-tip" style="margin-left:8px;">custom.php 中已存在 <code>acquisition</code></span>
+              {else}
+              <span class="status-btn status-red">未开启</span>
+              <span class="ga-tip" style="margin-left:8px;">custom.php 中缺少 <code>acquisition</code>，本页保存也不会生效</span>
+              {/if}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label"></label>
+            <div class="layui-input-block">
+              <div class="ga-gate">
+                <span class="ga-dot {if $total_on}ga-dot-on{else}ga-dot-off{/if}"></span>
+                <span>
+                  <b>总闸由站点根目录 custom.php 控制，本页无法修改。</b>
+                  需由运维在该文件的返回数组中追加 <code>'acquisition'</code> 后生效；本页只能控制下方「分闸」与各项默认策略。
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="layui-form" lay-filter="">
+            <div class="ga-sec">本商户分闸</div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">模块开关：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[module_enabled]" value="1" title="开启" {if $info['module_enabled']==1}checked{/if}>
+                <input type="radio" name="info[module_enabled]" value="0" title="关闭" {if $info['module_enabled']!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">关闭后总览/账号/内容等页面统一显示未开启提示，数据保留不删除</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">发布能力：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[publish_enabled]" value="1" title="允许" {if $info['publish_enabled']==1}checked{/if}>
+                <input type="radio" name="info[publish_enabled]" value="0" title="禁止" {if $info['publish_enabled']!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">P1 用于控制能否创建发布任务；P0 无发布链路，开关只做登记</div>
+            </div>
+
+            <div class="ga-sec">默认策略</div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">GEO 监测：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[geo_enabled]" value="1" title="开启" {if $info['geo_enabled']==1}checked{/if}>
+                <input type="radio" name="info[geo_enabled]" value="0" title="关闭" {if $info['geo_enabled']!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">开启后 P1 才会按计划采样 AI 引擎回答；采样按次计费，关闭即不产生成本</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">发布前审批：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[approval_required]" value="1" title="需要" {if $info['approval_required']==1}checked{/if}>
+                <input type="radio" name="info[approval_required]" value="0" title="免审" {if $info['approval_required']!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">默认需要审批：AI 生成内容直接外发风险高，免审仅建议单人运营的自有账号</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">AI 内容标识：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[ai_label_enabled]" value="1" title="强制" {if $info['ai_label_enabled']==1}checked{/if}>
+                <input type="radio" name="info[ai_label_enabled]" value="0" title="关闭" {if $info['ai_label_enabled']!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">强制时内容需带 AI 生成声明；关闭前请确认目标平台的标识要求</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">日发布上限：</label>
+              <div class="layui-input-inline" style="width:120px;">
+                <input type="text" name="info[daily_publish_limit]" value="{$info.daily_publish_limit}" autocomplete="off" class="layui-input" placeholder="3">
+              </div>
+              <div class="layui-form-mid layui-word-aux">条/天，0=不限，上限 100；防止单日刷量触发平台风控</div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">备注：</label>
+              <div class="layui-input-inline" style="width:640px;">
+                <textarea name="info[remark]" class="layui-textarea" style="height:80px;" placeholder="开启原因/灰度批次/负责人">{$info.remark}</textarea>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">保 存</button>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <div class="ga-tip">
+                  本页只写 ddwx_ga_setting（按 aid upsert 一行），不修改 custom.php、不改动任何既有表。<br>
+                  总闸关闭时，即使这里开启分闸也不会放行——两道闸是「与」关系，缺一不可。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	//整页表单：保存成功后刷新本页，让总闸状态与分闸回显保持一致
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('save')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){ location.reload(); },900);
+			}
+		});
+		return false;
+	});
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

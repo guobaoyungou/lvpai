@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "水卡明细",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "nodata": "/components/nodata/nodata",
+    "nomore": "/components/nomore/nomore",
+    "loading": "/components/loading/loading"
+  }
+}

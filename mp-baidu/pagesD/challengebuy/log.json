@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "闯关记录",
+  "enablePullDownRefresh": true,
+  "component": true,
+  "usingComponents": {
+    "nodata": "/components/nodata/nodata",
+    "parse": "/components/parse/parse"
+  }
+}

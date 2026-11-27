@@ -1,0 +1,6 @@
+{
+  "defaultTitle": "添加/编辑设备",
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

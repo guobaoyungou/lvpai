@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "添加好友",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

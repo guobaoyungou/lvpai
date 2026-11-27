@@ -1,0 +1,34 @@
+<div class="layui-form-item">
+	<div class="layui-form-label">组件背景</div>
+	<div class="layui-input-inline" >
+		<input class="radio" type="radio" name="{{Edit.id}}_bgtype" value="0" ng-model="Edit.params.bgtype" title="颜色"/>
+		<input class="radio" type="radio" name="{{Edit.id}}_bgtype" value="1" ng-model="Edit.params.bgtype" title="图片"/>
+	</div>
+</div>
+<div class="layui-form-item"  ng-show="Edit.params.bgtype==0">
+	<div class="flex">
+		<div class="layui-form-label">背景颜色</div>
+		<div class="layui-input-inline" style="width:180px">
+			<input class="layui-input" value="{{Edit.params.bgcolor}}" ng-model="Edit.params.bgcolor"/>
+		</div>
+		<span class="colorpicker" coloralpha="1" ng-model="Edit.params.bgcolor"></span>	
+	</div>
+</div>
+
+<div class="layui-form-item" ng-show="Edit.params.bgtype==1">
+	<div class="layui-form-label">背景图片</div>
+	<div class="layui-input-inline">
+		<input class="dsn-panel-editor-input3 hide"  value="" ng-model="Edit.params.bgimg" placeholder=""/>
+	</div>
+	<button class="layui-btn layui-btn-primary" ng-click="uploadImg(Edit.id,'bgimg')" style="float:left">上传图片</button>
+	<img ng-show="Edit.params.bgimg!=''" ng-src="{{Edit.params.bgimg}}" style="width:30px;height:30px;margin-top:4px;margin-left:10px">
+</div>	
+<div class="layui-form-item" ng-show="Edit.params.bgtype==1">
+    <div class="layui-form-label">背景图显示</div>
+    <div class="layui-input-inline">
+        <input class="radio" type="radio" name="{{Edit.id}}_pictype" title="重复平铺" value="2" ng-model="Edit.params.pictype" />
+        <input class="radio" type="radio" name="{{Edit.id}}_pictype" title="单张显示" value="1" ng-model="Edit.params.pictype" />
+    </div>
+	<span class="layui-form-mid layui-word-aux" style="float: left;">重复平铺：图片重复拼接并铺满整个背景；单张显示：背景只显示一张图片，不重复</span>
+</div>
+

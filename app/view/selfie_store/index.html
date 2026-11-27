@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>自拍抓拍库</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.layui-table-body .layui-table .layui-table-cell{height:auto;line-height:auto}
+	.cap-thumb{width:64px;height:80px;object-fit:cover;border-radius:4px;border:1px solid #eee;background:#f6f7f9}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">创作</span>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">自拍抓拍库</span>
+			</div>
+		 <div class="layui-card-body">
+			<form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+				<div class="layui-inline">
+					<select name="md">
+						<option value="">全部门店</option>
+						{foreach $stores as $id => $name}
+						<option value="{$id}">{$name}</option>
+						{/foreach}
+					</select>
+				</div>
+				<div class="layui-inline">
+					<select name="gender">
+						<option value="">全部性别</option>
+						{foreach $genderMap as $k => $v}
+						<option value="{$k}">{$v}</option>
+						{/foreach}
+					</select>
+				</div>
+				<div class="layui-inline">
+					<button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+				</div>
+			</form>
+			<div class="layui-col-md12 float-initial" style="margin-top:10px;">
+				<table id="tabledata" lay-filter="tabledata"></table>
+			</div>
+		</div>
+     	</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}"
+    ,page: true
+    ,limit: 20
+    ,cols: [[
+      {field: 'id', title: 'ID', width:70, sort:true},
+      {field: 'wm_url', title: '抓拍预览', width:90, templet: function(d){
+				if(d.wm_url) return '<a href="'+d.wm_url+'" target="_blank"><img class="cap-thumb" src="'+d.wm_url+'"></a>';
+				return '<span style="color:#bbb">文件已清理</span>';
+			}},
+      {field: 'store_name', title: '门店', minWidth:120},
+      {field: 'gender_text', title: '性别', width:70, templet: function(d){
+				return d.gender_text=='未知' ? '<span style="color:#999">未知</span>' : d.gender_text;
+			}},
+      {field: 'age_group_text', title: '年龄段', width:80},
+      {field: 'smile', title: '笑脸分', width:80, templet: function(d){ return Math.round(d.smile*100)+'%'; }},
+      {field: 'face_ok', title: '人脸索引', width:90, templet: function(d){
+				return d.face_ok==1?'<span class="status-btn status-green">已建</span>':'<span class="status-btn status-red">待重建</span>';
+			}},
+      {field: 'createtime', title: '抓拍时间', width:160, templet: function(d){ return date('Y-m-d H:i',d.createtime); }},
+      {field: 'operation', title: '操作', width:110, templet: function(d){
+				return '<div><button class="table-btn" onclick="delcap('+d.id+')">删除</button></div>';
+			}}
+    ]]
+  });
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		datawhere = obj.field;
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//删除（软删留痕+物理清理文件，预览即刻下线）
+	function delcap(id){
+		layer.confirm('确认删除该抓拍记录？私有原图与公开水印预览将立即物理删除，人脸特征索引同步失效（不可恢复）。',{icon:7,title:'操作确认'},function(index){
+			layer.close(index);
+			$.post("{:url('del')}",{id:id},function(data){
+				dialog(data.msg,data.status);
+				tableIns.reload();
+			});
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "工单进度",
+  "usingComponents": {
+    "parse": "/components/parse/parse",
+    "wxxieyi": "/components/wxxieyi/wxxieyi"
+  }
+}

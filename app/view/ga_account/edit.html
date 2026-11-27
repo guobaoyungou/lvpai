@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>平台账号设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-box{margin:0 0 14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	.ga-box b{color:#c46f00;font-weight:600}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          {if !$info['id']}<i class="fa fa-plus"></i> 添加平台账号{else}<i class="fa fa-pencil"></i> 编辑平台账号{/if}
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form" lay-filter="">
+            <div class="ga-box">
+              <b>仅登记，不授权。</b>本轮不接收 AppSecret / AccessToken 等明文凭据，因此没有密钥输入框；
+              <code>credential_ref</code> 由 P1 授权成功后写入引用键，令牌存放在独立密钥介质中。
+            </div>
+            <input type="hidden" name="info[id]" value="{$info.id}">
+            <div class="layui-form-item">
+              <label class="layui-form-label">平台：</label>
+              <div class="layui-input-inline">
+                <select name="info[platform]" lay-verify="required">
+                  {foreach $platformMap as $k => $v}
+                  <option value="{$k}" {if $info['platform']==$k}selected{/if}>{$v}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">同一平台可登记多个账号（如品牌号与个人号）</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">账号名称：</label>
+              <div class="layui-input-inline" style="width:400px;">
+                <input type="text" name="info[account_name]" value="{$info.account_name_html}" lay-verify="required" lay-verType="tips" autocomplete="off" class="layui-input" placeholder="如：艺为AI照相馆（公众号）">
+              </div>
+              <div class="layui-form-mid layui-word-aux">后台展示用，建议与平台侧昵称保持一致</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">外部账号ID：</label>
+              <div class="layui-input-inline" style="width:400px;">
+                <input type="text" name="info[external_account_id]" value="{$info.external_account_id_html}" autocomplete="off" class="layui-input" placeholder="平台侧的 openid / appid / uid 等唯一标识">
+              </div>
+              <div class="layui-form-mid layui-word-aux">同平台内不可重复；可留空，P1 授权成功后回填用于回调对账</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">授权状态：</label>
+              <div class="layui-input-inline">
+                <select name="info[auth_status]">
+                  {foreach $authMap as $k => $v}
+                  <option value="{$k}" {if intval($info['auth_status'])==$k}selected{/if}>{$v}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">手工标记，不代表真实令牌有效；真实状态由 P1 校验后回写</div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">备注：</label>
+              <div class="layui-input-inline" style="width:640px;">
+                <textarea name="info[remark]" class="layui-textarea" style="height:90px;" placeholder="如：定位/运营负责人/资质情况">{$info.remark_html}</textarea>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+                <span class="ga-note" style="margin-left:10px;">保存成功后回到列表并刷新</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('save')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.tableIns.reload()
+				},1000)
+			}
+		})
+		return false;
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

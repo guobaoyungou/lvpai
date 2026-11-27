@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "等级商户列表",
+  "enablePullDownRefresh": true,
+  "component": true,
+  "usingComponents": {}
+}

@@ -1,0 +1,223 @@
+/* ============================================================
+ * 艺为AI照相馆 · H5 样式（P1 MVP，移动端优先）
+ * 设计语言：靛蓝-紫渐变主色 / 卡片式布局 / 底部操作栏
+ * ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { background: #f4f5fa; color: #1f2937; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+
+/* ---------- 顶部头图 ---------- */
+.ph-hero {
+  background: #8b7bc7; color: #fff; padding: 26px 20px 34px;
+}
+.ph-hero .t1 { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+.ph-hero .t2 { margin-top: 6px; font-size: 12px; opacity: .85; }
+
+/* ---------- 分段切换 ---------- */
+.ph-seg {
+  display: flex; background: #fff; border-bottom: 1px solid #eef0f4;
+  position: sticky; top: 0; z-index: 10;
+}
+.ph-seg .item {
+  flex: 1; text-align: center; padding: 13px 0; font-size: 15px; color: #6b7280;
+  border-bottom: 2px solid transparent; transition: all .15s;
+}
+.ph-seg .item.on { color: #8b7bc7; font-weight: 600; border-bottom-color: #8b7bc7; }
+
+/* ---------- 卡片 ---------- */
+.ph-card {
+  background: #fff; border-radius: 14px; margin: 14px; padding: 16px;
+  box-shadow: 0 1px 4px rgba(31, 41, 55, .05);
+}
+.ph-card .ct { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.ph-card .ct .sub { font-weight: 400; font-size: 12px; color: #9ca3af; margin-left: 8px; }
+
+/* ---------- 上传区 ---------- */
+.ph-upload {
+  border: 2px dashed #d1d5db; border-radius: 12px; padding: 26px 12px;
+  text-align: center; color: #9ca3af; transition: border-color .15s;
+}
+.ph-upload.on { border-color: #8b7bc7; color: #8b7bc7; }
+.ph-upload .ico { font-size: 34px; line-height: 1; }
+.ph-upload .tip { margin-top: 8px; font-size: 13px; }
+.ph-upload .tip2 { margin-top: 4px; font-size: 11px; color: #c2c7d0; }
+.ph-upload-preview { position: relative; margin-top: 12px; }
+.ph-upload-preview img {
+  width: 100%; max-height: 340px; object-fit: contain; border-radius: 10px; background: #f3f4f6;
+}
+.ph-upload-preview .re {
+  position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.55); color: #fff;
+  padding: 5px 12px; border-radius: 16px; font-size: 12px;
+}
+
+/* ---------- 媒体类型分段（照片/视频） ---------- */
+.ph-media {
+  display: flex; background: #f1f2f6; border-radius: 10px; padding: 3px; margin-bottom: 14px;
+}
+.ph-media .mi {
+  flex: 1; text-align: center; padding: 8px 0; font-size: 14px; color: #6b7280;
+  border-radius: 8px; transition: color .15s, background .15s;
+}
+.ph-media .mi.on {
+  background: #fff; color: #1f2937; font-weight: 600;
+  box-shadow: 0 1px 3px rgba(31, 41, 55, .08);
+}
+
+/* ---------- 分类筛选 chips（横向滑动） ---------- */
+.ph-cats {
+  display: flex; gap: 8px; margin: 0 -16px 14px; padding: 0 16px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.ph-cats::-webkit-scrollbar { display: none; }
+.ph-cats .chip {
+  flex-shrink: 0; padding: 6px 14px; border-radius: 18px; font-size: 13px; color: #6b7280;
+  background: #f1f2f6; transition: background .15s, color .15s; white-space: nowrap;
+}
+.ph-cats .chip.on { background: #8b7bc7; color: #fff; font-weight: 500; }
+
+/* ---------- 模板瀑布流（自适应列数，卡片随图高） ---------- */
+.ph-tpl-grid { column-count: 2; column-gap: 12px; }
+@media (min-width: 640px) { .ph-tpl-grid { column-count: 3; } }
+@media (min-width: 960px) { .ph-tpl-grid { column-count: 4; } }
+.ph-tpl {
+  display: inline-block; width: 100%; break-inside: avoid; -webkit-column-break-inside: avoid;
+  margin: 0 0 12px;
+}
+.ph-tpl .inner {
+  border: 2px solid transparent; border-radius: 12px; background: #fff;
+  overflow: hidden; position: relative; transition: border-color .15s;
+}
+.ph-tpl.on .inner { border-color: #8b7bc7; }
+.ph-tpl .ck {
+  position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; line-height: 22px;
+  text-align: center; background: #8b7bc7; color: #fff; font-size: 13px; border-radius: 50%;
+  opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s;
+}
+.ph-tpl.on .ck { opacity: 1; transform: scale(1); }
+.ph-tpl .cover {
+  width: 100%; min-height: 110px; background: #f3f4f6;
+  display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 12px;
+}
+/* 原始宽高比等比缩放：宽撑满、高自适应，不裁切不拉伸 */
+.ph-tpl .cover img { width: 100%; height: auto; }
+.ph-tpl .cover span { padding: 26px 12px; text-align: center; line-height: 1.5; }
+.ph-tpl .nm { padding: 9px 10px 2px; font-size: 13px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-tpl .pr { padding: 2px 10px 10px; font-size: 14px; font-weight: 700; color: #f59e0b; }
+.ph-tpl .pr.free { color: #10b981; }
+
+/* ---------- 底部操作栏 ---------- */
+.ph-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: #fff; border-top: 1px solid #eef0f4; padding: 10px 16px calc(10px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px;
+}
+.ph-bar .info { flex: 1; font-size: 12px; color: #6b7280; }
+.ph-bar .btn {
+  flex-shrink: 0; min-width: 168px; text-align: center; padding: 13px 24px; border-radius: 40px;
+  background: #8b7bc7; color: #fff; font-size: 16px; font-weight: 600;
+  border: none; box-shadow: 0 2px 8px rgba(139, 123, 199, .25);
+}
+.ph-bar .btn.disabled { background: #d1d5db; box-shadow: none; }
+
+/* ---------- 作品列表 ---------- */
+.ph-ord { display: flex; align-items: center; padding: 13px 0; border-bottom: 1px solid #f3f4f6; }
+.ph-ord:last-child { border-bottom: none; }
+.ph-ord .thumb {
+  width: 64px; height: 80px; border-radius: 8px; background: #f3f4f6; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; color: #c2c7d0; font-size: 11px; overflow: hidden;
+}
+.ph-ord .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ph-ord .main { flex: 1; margin: 0 12px; min-width: 0; }
+.ph-ord .nm { font-size: 14px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-ord .st { margin-top: 4px; font-size: 12px; color: #9ca3af; }
+.ph-ord .st.ok { color: #10b981; }
+.ph-ord .st.fail { color: #ef4444; }
+.ph-ord .st.doing { color: #8b7bc7; }
+.ph-ord .ops { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.ph-ord .op {
+  font-size: 12px; color: #8b7bc7; border: 1px solid #8b7bc7; border-radius: 16px;
+  padding: 4px 12px; text-align: center; background: #fff;
+}
+.ph-ord .op.del { color: #9ca3af; border-color: #d1d5db; }
+.ph-empty { text-align: center; color: #c2c7d0; font-size: 13px; padding: 36px 0; }
+
+/* ---------- 详情页 ---------- */
+.ph-status { text-align: center; padding: 40px 20px 20px; }
+.ph-status .big { font-size: 17px; font-weight: 600; }
+.ph-status .sub { margin-top: 8px; font-size: 12px; color: #9ca3af; }
+.ph-status .spin {
+  width: 44px; height: 44px; margin: 22px auto 0;
+  border: 3px solid #e5e7eb; border-top-color: #8b7bc7; border-radius: 50%;
+  animation: phrot .9s linear infinite;
+}
+@keyframes phrot { to { transform: rotate(360deg); } }
+.ph-result img { width: 100%; max-height: 64vh; object-fit: contain; background: #f3f4f6; border-radius: 10px; }
+.ph-meta { margin-top: 10px; display: flex; justify-content: center; gap: 16px; font-size: 12px; color: #9ca3af; }
+
+/* AI 生成标识（合规：显著提示） */
+.ph-ailabel {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 12px;
+  background: rgba(124, 58, 237, .09); color: #7c3aed; font-size: 12px;
+  padding: 5px 13px; border-radius: 14px; font-weight: 500;
+}
+.ph-ailabel .dot { width: 6px; height: 6px; border-radius: 50%; background: #7c3aed; }
+
+/* ---------- 通用按钮 ---------- */
+.ph-btnrow { display: flex; gap: 12px; margin: 18px 14px; }
+/* 触摸强化：manipulation 消除移动端 300ms 双击缩放延迟，tap 即响应 */
+.ph-btn, .ph-dialog .btns .b1, .ph-seg .item, .ph-bar .btn {
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.ph-btn {
+  flex: 1; text-align: center; padding: 13px 0; border-radius: 40px; font-size: 15px; font-weight: 600;
+  border: none;
+}
+.ph-btn.main { background: #8b7bc7; color: #fff; box-shadow: 0 2px 8px rgba(139, 123, 199, .25); }
+.ph-btn.ghost { background: #fff; color: #8b7bc7; border: 1px solid #8b7bc7; }
+.ph-btn.plain { background: #fff; color: #6b7280; border: 1px solid #d1d5db; }
+
+/* ---------- 遮罩弹窗（登录卡/隐私弹窗共用） ---------- */
+/* 兼容性铁律：禁用 inset 简写（X5/QQ/UC 内核与 iOS<14.5 不支持，会导致 fixed 弹窗
+   定位塌掉、渲染与命中区错位 —— 真机"看得见点不了"），一律显式四边偏移 */
+.ph-mask {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(17, 24, 39, .62); z-index: 100;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.ph-dialog {
+  background: #fff; border-radius: 16px; width: 100%; max-width: 360px;
+  padding: 22px 18px 16px; max-height: 82vh; display: flex; flex-direction: column;
+}
+.ph-dialog .dt { text-align: center; font-size: 16px; font-weight: 700; }
+.ph-dialog .dc { margin-top: 12px; overflow-y: auto; font-size: 12.5px; color: #4b5563; line-height: 1.8; flex: 1; }
+.ph-dialog .dc b { color: #1f2937; }
+.ph-dialog .agree { margin-top: 12px; font-size: 12.5px; color: #4b5563; display: flex; align-items: center; }
+.ph-dialog .agree input { margin-right: 7px; width: 16px; height: 16px; accent-color: #8b7bc7; }
+.ph-dialog .agree a { color: #8b7bc7; }
+.ph-dialog .btns { display: flex; gap: 10px; margin-top: 14px; }
+.ph-dialog .btns .b1 { flex: 1; padding: 11px 0; text-align: center; border-radius: 30px; font-size: 14px; }
+.ph-dialog .refuse { background: #f3f4f6; color: #6b7280; }
+.ph-dialog .ok { background: #8b7bc7; color: #fff; font-weight: 600; }
+.ph-dialog .ok.na { background: #e5e7eb; color: #9ca3af; }
+
+/* ---------- 登录卡 ---------- */
+.ph-login input {
+  width: 100%; height: 44px; border: 1px solid #e5e7eb; border-radius: 10px;
+  padding: 0 14px; font-size: 14px; margin-bottom: 12px; outline: none; background: #fafbfc;
+}
+.ph-login input:focus { border-color: #8b7bc7; }
+.ph-login .hint { font-size: 11.5px; color: #c2c7d0; margin-top: 4px; text-align: center; }
+
+/* ---------- 页脚 ---------- */
+.ph-footer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  text-align: center; font-size: 10.5px; color: #9ca3af; padding: 5px 0 6px;
+  background: linear-gradient(to top, rgba(244,245,250,1), rgba(244,245,250,.86));
+  pointer-events: none;
+}
+.ph-footer .lnk { pointer-events: auto; color: #8b7bc7; }
+.ph-footer.hasbar { bottom: 74px; background: none; }
+
+.ph-page { padding-bottom: 148px; } /* 底部操作栏(~74px)+AI声明条(~22px)+呼吸留白，防卡片文字被固定层遮挡 */

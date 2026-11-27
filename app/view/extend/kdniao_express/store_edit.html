@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>快递鸟门店设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+    <style>
+        .map-search-res:hover{
+            background-color: gray;
+        }
+    </style>
+    <script type="text/javascript">
+		window._AMapSecurityConfig = {
+			securityJsCode:'{$sysset_webinfo["js_code_amap"]}',
+		}
+	</script>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+      <div class="layui-card">
+				<div class="layui-card-header">
+          <span class="breadcrumb_item">同城配送</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">	{if !$info['id']} 创建快递鸟门店{else}编辑快递鸟门店{/if}</span>
+				</div>
+      <div class="layui-card-body padt20" >
+        <div class="layui-form form-label-w10">
+
+          {if $set_error != ''}
+          <div class="layui-form-item">
+            <label class="layui-form-label"></label>
+            <div class="layui-input-inline" style="width: auto">
+              <div style="margin-top: 16px;font-size: 18px;">{$set_error}</div>
+            </div>
+            {if $pzan_button}
+            <div class="layui-form-mid"><div class="layui-btn layui-btn-primary" style="float:left" onclick="openmax('{:url('KdniaoExpress/set')}/ly/store')">去设置</div></div>
+            {/if}
+          </div>
+          {else/}
+          <div>
+            <input type="hidden" name="info[id]" value="{$info.id}"/>
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>快递鸟门店编码：</label>
+              <div class="layui-input-inline" style="width:200px">
+              </div>
+              <div class="layui-form-mid layui-word-aux" style="color: #1c1c1c !important;">{$info.kdn_store_code ? $info.kdn_store_code : '未创建'}
+                {if $info['kdn_store_code']}
+                  {if $info['kdn_store_status'] == 1}
+                  <text class="status" style="color: #009933;">已激活</text>
+                  {else/}
+                  <text class="status" style="color: #ff0000;">已失效</text>
+                  {/if}
+                {/if}
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店编码：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[store_code]" lay-verify="required" style="color: #1c1c1c !important;border: none !important;padding-left: 0 !important;" disabled lay-verType="tips" class="layui-input" value="{$info.store_code}">
+              </div>
+              <div class="layui-form-mid layui-word-aux"></div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店名称：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[store_name]" lay-verify="required" class="layui-input" value="{$info.store_name}" placeholder="请输入门店名称">
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店物品类型：</label>
+              <div class="layui-input-inline" style="width: 600px;">
+                {foreach $config.store_types as $k => $v}
+                  <input type="radio" name="info[store_goods_type]" value="{$k}" {if $info['store_goods_type']==$k}checked{/if} title="{$v}"/>
+                {/foreach}
+              </div>
+              <div class="layui-form-mid layui-word-aux layui-clear"></div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店所在地区：</label>
+              <div style="display: flex;flex-direction: column;">
+                <div class="areaDiv" style="margin-bottom: 8px">
+                  <div class="layui-input-inline" style="width: 150px"><select lay-verify="required" name="info[province_name]" id="province" {if $info['id']}disabled{/if} lay-filter="province"></select>   </div>
+                  <!-- 市 -->
+                  <div class="layui-input-inline" style="width: 150px"><select  lay-verify="required" name="info[city_name]" id="city" {if $info['id']}disabled{/if} lay-filter="city"></select> </div>
+                  <!-- 区 -->
+                  <div class="layui-input-inline" style="width: 150px"><select lay-verify="required" name="info[area_name]" id="district" lay-filter="district"></select> </div>
+                  <!-- 街道 -->
+                  {/*                    <div class="layui-input-inline" style="width: 150px"><select name="info[street]" id="street"></select> </div>*/}
+                  <div class="layui-form-mid layui-word-aux " style="">仅支持同省同市内的门店地址做修改，不同省市的只能重新新建店铺信息</div>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店详细地址：</label>
+              <div style="display: flex;flex-direction: column;">
+                <div class="adressDiv">
+                  <div class="layui-input-inline" style="width:500px">
+                    <input type="text" id="address" name="info[address]" lay-verify="required" class="layui-input layui-input-search" value="{$info.address}">
+                    <div style="position: absolute;width: 500px;z-index: 100;" class="search-keywords">
+                    </div>
+                  </div>
+                  <button class="layui-btn layui-btn-primary" id="searchbtn">搜索</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店坐标：</label>
+              <div id="l-map" style="width:600px;height:400px">地图加载中...</div>
+              <input type="hidden" id="map_type" value="{$map_type|default='qq'}"/>
+              <div style="margin-left: 190px;margin-top:10px;">
+                <div class="layui-input-inline" style="width:200px">
+                  <input type="text" name="info[longitude]" id="mapjd" class="layui-input" lay-verify="required" value="{$info.longitude|default='116.39782905578613'}"/>
+                </div>
+                <div class="layui-input-inline" style="width:200px">
+                  <input type="text" name="info[latitude]" id="mapwd" class="layui-input" lay-verify="required" value="{$info.latitude|default='39.90358020251377'}"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>联系人：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[contact_name]" lay-verify="required" class="layui-input" value="{$info.contact_name}" placeholder="请输入门店联系人">
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>手机号：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[mobile]" lay-verify="required" class="layui-input" value="{$info.mobile}" placeholder="请输入门店联系人手机号">
+              </div>
+            </div>
+
+            {/*            <div class="layui-form-item">*/}
+            {/*              <label class="layui-form-label"><span class="redstar">*</span>电话：</label>*/}
+            {/*              <div class="layui-input-inline" style="width:300px">*/}
+            {/*                <input type="text" name="info[store_name]" lay-verify="required" class="layui-input" value="{$info.store_name&cc;" placeholder="请输入门店名称">*/}
+            {/*              </div>*/}
+            {/*            </div>*/}
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>身份证人像面：</label>
+              <input type="hidden" name="info[id_card_front]" id="id_card_front" class="layui-input" value="{$info['id_card_front']}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="id_card_front" upload-preview="id_card_frontshow" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片大小≤1.2MB</div>
+              <div id="id_card_frontshow" class="picsList-class-padding" >
+                <div class="layui-imgbox" style="width:90px;height:90px">
+                  <div class="layui-imgbox-img">
+                    <a class="layui-imgbox-close" {if !$info['id_card_front']} style="display: none" {/if} href="javascript:void(0)" onclick="delpic('id_card_frontshow','id_card_front');" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                    <img id="id_card_front" src="{$info['id_card_front']}"/>
+                  </div>
+                </div>
+              </div>
+{/*                <div class="layui-form-mid layui-word-aux layui-clear" style="">使用蜂鸟运力必传</div>*/}
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>身份证国徽面：</label>
+              <input type="hidden" name="info[id_card_back]" id="id_card_back" class="layui-input" value="{$info['id_card_back']}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="id_card_back" upload-preview="id_card_backshow" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片大小≤1.2MB</div>
+              <div id="id_card_backshow" class="picsList-class-padding" >
+                <div class="layui-imgbox" style="width:90px;height:90px">
+                  <div class="layui-imgbox-img">
+                    <a class="layui-imgbox-close" {if !$info['id_card_back']} style="display: none" {/if} href="javascript:void(0)" onclick="delpic('id_card_backshow','id_card_back');" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                    <img id="id_card_back" src="{$info['id_card_back']}"/>
+                  </div>
+                </div>
+              </div>
+{/*                <div class="layui-form-mid layui-word-aux layui-clear" style="">使用蜂鸟运力必传</div>*/}
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>身份证号：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[id_card]" lay-verify="required" class="layui-input" value="{$info.id_card}" placeholder="请输入店主身份证号">
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>身份证姓名：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[id_card_name]" lay-verify="required" class="layui-input" value="{$info.id_card_name}" placeholder="请输入店主身份证姓名">
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>营业执照：</label>
+              <input type="hidden" name="info[license]" id="license" class="layui-input" value="{$info['license']}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="license" upload-preview="licenseshow" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片大小≤1.2MB</div>
+              <div id="licenseshow" class="picsList-class-padding" >
+                <div class="layui-imgbox" style="width:90px;height:90px">
+                  <div class="layui-imgbox-img">
+                    <a class="layui-imgbox-close" {if !$info['license']} style="display: none" {/if} href="javascript:void(0)" onclick="delpic('licenseshow','license');" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                    <img id="license" src="{$info['license']}"/>
+                  </div>
+                </div>
+              </div>
+{/*                <div class="layui-form-mid layui-word-aux layui-clear" style="">使用美团、蜂鸟必运力传</div>*/}
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>统一社会信用代码：</label>
+              <div class="layui-input-inline" style="width:300px">
+                <input type="text" name="info[credit_code]" lay-verify="required" class="layui-input" value="{$info.credit_code}" placeholder="请输入统一社会信用代码">
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>门店图片：</label>
+              <input type="hidden" name="info[shop_picture]" id="shop_picture" class="layui-input" value="{$info['shop_picture']}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="shop_picture" upload-preview="shop_pictureshow" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片大小≤1.2MB</div>
+              <div id="shop_pictureshow" class="picsList-class-padding" >
+                <div class="layui-imgbox" style="width:90px;height:90px">
+                  <div class="layui-imgbox-img">
+                    <a class="layui-imgbox-close" {if !$info['shop_picture']} style="display: none" {/if} href="javascript:void(0)" onclick="delpic('shop_pictureshow','shop_picture');" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                    <img id="shop_picture" src="{$info['shop_picture']}"/>
+                  </div>
+                </div>
+              </div>
+{/*                <div class="layui-form-mid layui-word-aux layui-clear" style="">使用美团、蜂鸟运力必传</div>*/}
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"><span class="redstar">*</span>店主手持证件照：</label>
+              <input type="hidden" name="info[handheld_licence_pic]" id="handheld_licence_pic" class="layui-input" value="{$info['handheld_licence_pic']}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="handheld_licence_pic" upload-preview="handheld_licence_picshow" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">图片大小≤1.2MB</div>
+              <div id="handheld_licence_picshow" class="picsList-class-padding" >
+                <div class="layui-imgbox" style="width:90px;height:90px">
+                  <div class="layui-imgbox-img">
+                    <a class="layui-imgbox-close" {if !$info['handheld_licence_pic']} style="display: none" {/if} href="javascript:void(0)" onclick="delpic('handheld_licence_picshow','handheld_licence_pic');" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+                    <img id="handheld_licence_pic" src="{$info['handheld_licence_pic']}"/>
+                  </div>
+                </div>
+              </div>
+              <div class="layui-form-mid layui-word-aux layui-clear" style="">手持身份证或者手持营业执照</div>
+            </div>
+
+
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+              </div>
+            </div>
+          </div>
+          {/if}
+        </div>
+      </div>
+      </div>
+		</div>
+  </div>
+
+  {if $set_error == ''}
+<!--  <div class="layui-fluid" style="margin-bottom: 10px">-->
+<!--    <div class="layui-row layui-col-space12">-->
+<!--      <div class="layui-card layui-col-md12" style="padding-bottom: 20px">-->
+<!--        <div class="layui-card-header">-->
+<!--          <i class="fa fa-list"></i>-->
+<!--          运力列表-->
+<!--          <button class="table-btn" onclick="shuaxin()">刷新</button>-->
+<!--        </div>-->
+<!--        <div class="layui-card-body" pad4>-->
+<!--          <div class="layui-col-md4" style="width: 29%">-->
+<!--            <table id="tabledata" lay-filter="tabledata"></table>-->
+<!--          </div>-->
+<!--        </div>-->
+<!--      </div>-->
+<!--    </div>-->
+<!--  </div>-->
+  {/if}
+
+	{include file="public/js"/}
+  {if $map_type == 'amap'}
+  <!-- 高德：先核心API(带回调)，再UI组件 -->
+  <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key={$sysset_webinfo.map_key_amap}"></script>
+  <script type="text/javascript" src="https://webapi.amap.com/ui/1.1/main.js?v=1.0.11"></script>
+  {else/}
+  <!-- 腾讯地图正常引入 -->
+  <script charset="utf-8" src="https://map.qq.com/api/js?v=2.exp&key={$sysset_webinfo.map_key_qq}"></script>
+  {/if}
+  <script src="__STATIC__/admin/js/address3.js"></script>
+  <script>
+    address3('province','city','district',"{$info.province}","{$info.city}","{$info.district}");
+  </script>
+		
+    <script src="__STATIC__/admin/js/searchaddress.js?v=202606"></script>
+
+	<script>
+
+    var table = layui.table;
+    var datawhere = {};
+    //数据表
+    var tableIns = table.render({
+      elem: '#tabledata'
+      ,url: "{$Request.url}" //数据接口
+      ,page: false//开启分页
+      ,cols: [[ //表头
+        {field: 'intraName', title: '运力'},
+        {field: 'storeStatusName', title: '状态',templet:function(d){
+            if(d.storeStatus==4){
+              return '<span style="color:green">'+d.storeStatusName+'</span>';
+            }else {
+              var sbyy = '';
+              if(d.operationFailReason && d.operationFailReason != null){
+                sbyy = '（'+d.operationFailReason+'）';
+              }
+
+              return '<span style="color:red">'+d.storeStatusName+ sbyy +'</span>';
+            }
+          }},
+      ]]
+    });
+
+    layui.form.on('select(order_pattern)',function(data){
+      console.log(data)
+      if(data.value == 2){
+        $('#service_trans').show();
+      }else {
+        $('#service_trans').hide();
+      }
+
+    })
+
+    layui.form.on('radio(liquidated_damages_status)', function(data){
+        if(data.value == '1'){
+            $('#liquidated_damages_type').show();
+
+        }else{
+            $('#liquidated_damages_type').hide();
+        }
+    })
+
+    layui.form.on('radio(select_delivery_time)', function(data){
+      if(data.value == '1'){
+        $('#auto_dispatch').hide();
+
+      }else{
+        $('#auto_dispatch').show();
+      }
+    })
+
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		// field['info[content]'] = ueditor.getContent();
+		//console.log(field);return;
+		var index = layer.load();
+		$.post("{:url('storeSave')}",field,function(data){
+			layer.close(index);
+      if(data.status == 0){
+        dialog(data.msg,data.status);
+        return false;
+      }
+
+			if(data.status == 1){
+
+        layer.open({
+          title: '提示', // 弹框标题
+          content: data.msg, // 弹框内容，可以是HTML代码
+          btn: [ '确定'], // 按钮
+          yes: function(index, layero){
+            layer.close(index); // 关闭弹框
+            window.location.reload();
+          }
+        });
+			}
+		})
+	})
+  function shuaxin(){
+    window.location.reload();
+  }
+  function delpic(ng,hidng){
+    $('#'+hidng).val('');
+
+    var inhtml = '<div class="layui-imgbox" style="width:100px;height:100px">'+
+      '<div class="layui-imgbox-img">'+
+      '<a class="layui-imgbox-close" style="display: none" href="javascript:void(0)" onclick="delpic(\''+ng+'\',\''+hidng+'\')" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>'+
+      '<img id="\''+ng+'\'" src=""/>'+
+      '</div>'+
+      '</div>';
+
+    $('#'+ng).html(inhtml);
+  }
+  </script>
+
+	{include file="public/copyright"/}
+</body>
+</html>

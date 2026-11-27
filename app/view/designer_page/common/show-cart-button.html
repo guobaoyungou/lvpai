@@ -1,0 +1,4 @@
+<div ng-if="['1','2'].includes(Item.params.showcart)" class="btn-cart" style="background:rgba({:t('color1rgb')},0.1);color:{:t('color1')}">
+    <span ng-if="Item.params.showcart==1" class="iconfont icon_gouwuche"></span>
+    <img ng-if="Item.params.showcart==2" ng-src="{{Item.params.cartimg}}" class="img"/>
+</div>

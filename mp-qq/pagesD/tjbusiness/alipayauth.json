@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "支付宝实名认证",
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

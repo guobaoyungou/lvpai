@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "商家入驻结果",
+  "component": true,
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

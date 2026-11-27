@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>内容编辑</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-box{margin:0 0 14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	.ga-box b{color:#c46f00;font-weight:600}
+	.ga-meta{margin:0 0 14px;padding:8px 14px;background:#f7fbff;border:1px solid #e6f0fa;border-radius:4px;font-size:12px;color:#5b6b7f;line-height:2}
+	.ga-meta span{margin-right:18px;white-space:nowrap}
+	.ga-meta b{color:#1f2733;font-weight:600}
+	.ga-gen{margin:0 0 14px;padding:12px 14px;background:#f6fffb;border:1px solid #d8f2e7;border-radius:4px}
+	.ga-gen .layui-btn{margin-right:10px}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          {if !$info['id']}<i class="fa fa-plus"></i> 新建内容{else}<i class="fa fa-pencil"></i> 编辑内容{/if}
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          {if $info['id']}
+          <!-- 只读事实行：模型/模板版本/字数是生成留痕，P1 的 GEO 评分与质检结果也在这里回显 -->
+          <div class="ga-meta">
+            <span>状态：<b>{$info.status_text}</b></span>
+            <span>模型：<b>{if $info['model_name']}{$info.model_name_html}{else}—{/if}</b></span>
+            <span>模板版本：<b>{if $info['prompt_version']}{$info.prompt_version_html}{else}—{/if}</b></span>
+            <span>字数：<b>{$info.word_count}</b></span>
+            <span>GEO 分：<b>{$info.geo_score}</b></span>
+          </div>
+          {/if}
+          <div class="layui-form" lay-filter="">
+            <div class="ga-box">
+              <b>「AI 生成」会新建一条草稿，不会覆盖当前正文。</b>生成走项目既有的百炼配置（AI 设置中的文本模型），
+              未配置密钥时只会给出提示、不会产生费用；生成结果需人工编辑后送审。
+              提示词模板为只读下拉，<b>模板管理留待 P1</b>（P1 提供提示词库页面）。
+            </div>
+            <input type="hidden" name="info[id]" value="{$info.id}">
+            <div class="layui-form-item">
+              <label class="layui-form-label">标题：</label>
+              <div class="layui-input-block">
+                <input type="text" name="info[title]" value="{$info.title_html}" lay-verify="required" lay-verType="tips" autocomplete="off" class="layui-input" placeholder="生成时作为主题词，建议 20 字以内">
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">内容类型：</label>
+              <div class="layui-input-inline">
+                <select name="info[content_type]">
+                  {foreach $typeMap as $k => $v}
+                  <option value="{$k}" {if $info['content_type']==$k}selected{/if}>{$v}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">短视频存的是脚本，成片素材走素材库（P1）</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">提示词模板：</label>
+              <div class="layui-input-inline" style="width:320px;">
+                <select name="info[prompt_id]">
+                  <option value="0" {if intval($info['prompt_id'])==0}selected{/if}>不使用模板（内置默认提示词）</option>
+                  {foreach $promptList as $pk => $pv}
+                  <option value="{$pv.id}" {if intval($info['prompt_id'])==$pv['id']}selected{/if}>{$pv.title_html}（{$pv.type_text_html} / {$pv.version_html}）</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">列表来自 ddwx_ga_prompt 中已启用的模板，已排除 GEO 问题集（geo_question）；模板管理留待 P1</div>
+            </div>
+            <div class="ga-gen">
+              <button class="layui-btn layui-btn-normal" type="button" onclick="dogenerate()">AI 生成正文</button>
+              <span class="ga-note">生成需 10-60 秒；成功后自动跳转到新生成的草稿（未保存的修改会丢失）</span>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">AI 标识：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[ai_label]" value="1" title="已标识" {if intval($info['ai_label'])==1}checked{/if}>
+                <input type="radio" name="info[ai_label]" value="0" title="未标识" {if intval($info['ai_label'])!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">模型直出的稿件强制标 1；纯人工改写后可自行调整，调整前请确认平台标识要求</div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">摘要：</label>
+              <div class="layui-input-block">
+                <textarea name="info[summary]" class="layui-textarea" style="height:70px;" placeholder="留空时不影响发布；P1 会作为平台描述文案的默认值">{$info.summary_html}</textarea>
+              </div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">正文：</label>
+              <div class="layui-input-block">
+                <textarea name="info[body]" class="layui-textarea" style="height:360px;" placeholder="支持 Markdown / 纯文本；保存时自动统计字数">{$info.body_html}</textarea>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">保 存</button>
+                <span class="ga-note" style="margin-left:10px;">保存后回到列表；送审请在列表操作列点「送审」</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	//生成：确认后调用后端，成功则由后端返回新草稿的编辑地址，直接跳过去接着改
+	function dogenerate(){
+		var title = $.trim($('input[name="info[title]"]').val());
+		if(!title){
+			layer.msg('请先填写标题：生成需要明确主题');
+			return;
+		}
+		layer.confirm('生成会新建一条草稿，并跳转到新草稿（当前未保存的修改将丢失），是否继续？',{icon:3, title:'AI 生成确认'}, function(index){
+			layer.close(index);
+			var load = layer.load(1);
+			$.post("{:url('generate')}",{
+				title: title,
+				content_type: $('select[name="info[content_type]"]').val(),
+				prompt_id: $('select[name="info[prompt_id]"]').val()
+			},function(data){
+				layer.close(load);
+				if(data.status == 1){
+					layer.msg(data.msg,{icon:1, time:800}, function(){
+						//先刷新底层列表，再在弹层内跳到新草稿
+						if(parent.tableIns) parent.tableIns.reload();
+						if(data.url) location.href = data.url;
+					});
+				}else{
+					//失败原因由后端给出中文说明，这里不做任何重试或伪装成功
+					layer.alert(data.msg,{icon:2, title:'生成失败'});
+				}
+			})
+		});
+	}
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('save')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.tableIns.reload()
+				},1000)
+			}
+		})
+		return false;
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "订单确认",
+  "usingComponents": {
+    "couponlist": "/components/couponlist/couponlist",
+    "yybuydialog": "/components/yybuydialog/yybuydialog",
+    "parse": "/components/parse/parse",
+    "loading": "/components/loading/loading",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

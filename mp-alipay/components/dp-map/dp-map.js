@@ -1,0 +1,10 @@
+;my.defineComponent || (my.defineComponent = Component);(my["webpackJsonp"]=my["webpackJsonp"]||[]).push([["components/dp-map/dp-map"],{"15b8":function(t,a,n){"use strict";var e=n("9a31"),u=n.n(e);u.a},"4c72":function(t,a,n){"use strict";n.r(a);var e=n("814c"),u=n.n(e);for(var r in e)"default"!==r&&function(t){n.d(a,t,(function(){return e[t]}))}(r);a["default"]=u.a},"79e6":function(t,a,n){"use strict";n.r(a);var e=n("aa5f"),u=n("4c72");for(var r in u)"default"!==r&&function(t){n.d(a,t,(function(){return u[t]}))}(r);n("15b8");var o,c=n("f0c5"),i=Object(c["a"])(u["default"],e["b"],e["c"],!1,null,null,null,!1,e["a"],o);a["default"]=i.exports},"814c":function(t,a,n){"use strict";(function(t){Object.defineProperty(a,"__esModule",{value:!0}),a.default=void 0;var e=function(){n.e("components/dp-map/dp-amap").then(function(){return resolve(n("b50a"))}.bind(null,n)).catch(n.oe)},u={components:{Amap:e},data:function(){return{pre_url:getApp().globalData.pre_url,useAmap:!1}},props:{params:{},data:{}},mounted:function(){},methods:{openLocation:function(a){var n=parseFloat(a.currentTarget.dataset.latitude),e=parseFloat(a.currentTarget.dataset.longitude),u=a.currentTarget.dataset.address;t.openLocation({latitude:n,longitude:e,name:u,scale:13})}}};a.default=u}).call(this,n("c11b")["default"])},"9a31":function(t,a,n){},aa5f:function(t,a,n){"use strict";var e;n.d(a,"b",(function(){return u})),n.d(a,"c",(function(){return r})),n.d(a,"a",(function(){return e}));var u=function(){var t=this,a=t.$createElement,n=(t._self._c,t.useAmap?{latitude:t.params.latitude,longitude:t.params.longitude,iconPath:"/static/img/marker.png"}:null);t.$mp.data=Object.assign({},{$root:{a0:n}})},r=[]}}]);
+;(my["webpackJsonp"] = my["webpackJsonp"] || []).push([
+    'components/dp-map/dp-map-create-component',
+    {
+        'components/dp-map/dp-map-create-component':(function(module, exports, __webpack_require__){
+            __webpack_require__('c11b')['createComponent'](__webpack_require__("79e6"))
+        })
+    },
+    [['components/dp-map/dp-map-create-component']]
+]);

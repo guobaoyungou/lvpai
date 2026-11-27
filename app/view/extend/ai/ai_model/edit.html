@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>编辑AI模型</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {include file="public/css"/}
+    <style>
+        .layui-form-item .layui-form-label {
+            width: 100px;
+        }
+        .layui-form-item .layui-clear {
+            margin-left: 130px;
+        }
+        .layui-input[disabled] {
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+<div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card layui-col-md12">
+            <div class="layui-card-header">
+                <i class="fa fa-pencil"></i> 编辑模型
+                <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer;float:right;" onclick="closeself()"></i>
+            </div>
+            <div class="layui-card-body" pad15>
+                <form class="layui-form" action="">
+
+                    <input type="hidden" name="info[id]" value="{$info['id']??''}">
+
+                    <fieldset class="layui-elem-field layui-field-title"><legend>模型信息（由配置文件导入，不可修改）</legend></fieldset>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">提供商：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" value="阿里百炼" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">模型类型：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" value="{if ($info['type']??'')=='text'}文本(text){elseif ($info['type']??'')=='image'}图片(image){elseif ($info['type']??'')=='video'}视频(video){elseif ($info['type']??'')=='audio'}音频(audio){/if}" disabled>
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">扣费方式由类型决定：文本→Token，图片/视频/音频→金额(元)</div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">模型标识：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" value="{$info['model_id']??''}" disabled>
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">API 调用时使用的模型 ID，不可修改</div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">API 请求地址：</label>
+                        <div class="layui-input-inline" style="width:500px">
+                            <input type="text" class="layui-input" value="{$info['url']??''}" disabled>
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">描述：</label>
+                        <div class="layui-input-inline" style="width:400px">
+                            <input type="text" class="layui-input" value="{$info['desc']??''}" disabled>
+                        </div>
+                    </div>
+
+
+                    <!-- ====== 模型能力（只读展示） ====== -->
+                    <div id="imageFields" {if !$info || $info['type']!='image'}style="display:none;"{/if}>
+                        <fieldset class="layui-elem-field layui-field-title"><legend>图片模型能力</legend></fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">协议：</label>
+                            <div class="layui-input-inline">
+                                <input type="text" class="layui-input" value="{if ($info['protocol']??'')=='multimodal'}multimodal（同步）{elseif ($info['protocol']??'')=='async'}async（异步）{/if}" disabled>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">图片尺寸：</label>
+                            <div class="layui-input-block">
+                                {foreach $imageSizeOptions as $sz}
+                                <input type="radio" name="info[sizes]" value="{$sz}" title="{$sz}"
+                                       {if ($info['sizes']??'')==$sz}checked{/if}>
+                                {/foreach}
+                            </div>
+                            <div class="layui-form-mid layui-word-aux layui-clear">勾选该模型支持的图片尺寸（参照官方文档），生成图片时按所选尺寸输出</div>
+                        </div>
+                    </div>
+
+                    <div id="videoFields" {if !$info || $info['type']!='video'}style="display:none;"{/if}>
+                        <fieldset class="layui-elem-field layui-field-title"><legend>视频模型能力（只读）</legend></fieldset>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">视频类型：</label>
+                            <div class="layui-input-inline">
+                                <input type="text" class="layui-input" value="{if ($info['video_type']??'')=='t2v'}T2V（文生视频）{elseif ($info['video_type']??'')=='i2v'}I2V（图生视频）{elseif ($info['video_type']??'')=='r2v'}R2V（参考生视频）{/if}" disabled>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">分辨率：</label>
+                            <div class="layui-input-inline" style="width:200px">
+                                <input type="text" class="layui-input" value="{$info['resolutions']??''}" disabled>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">视频比例：</label>
+                            <div class="layui-input-inline" style="width:200px">
+                                <input type="text" class="layui-input" value="{$info['ratios']??''}" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="refImagesFields" {if !$info || $info['type']=='text'}style="display:none;"{/if}>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">支持参考图：</label>
+                            <div class="layui-input-inline">
+                                <input type="text" class="layui-input" value="{if ($info['ref_images']??0)==1}支持{else}不支持{/if} / 最多 {$info['max_ref_images']} 张 / 必须传参考图：{if ($info['requires_ref_images']??0)==1}是{else}否{/if}" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ====== 可编辑字段 ====== -->
+                    <fieldset class="layui-elem-field layui-field-title"><legend>可编辑设置</legend></fieldset>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label"><span class="redstar">*</span>显示名称：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="info[name]" lay-verify="required" class="layui-input" value="{$info['name']??''}" placeholder="如 Qwen3.7 Max">
+                        </div>
+                    </div>
+                    <!-- 文本模型官方定价 -->
+                    <div id="textPricing" {if $info && $info['type']!='text'}style="display:none;"{/if}>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">输入单价：</label>
+                            <div class="layui-input-inline" style="width:200px">
+                                <input type="number" name="info[input_price]" class="layui-input" value="{$info['input_price']}" min="0" step="0.01">
+                            </div>
+                            <div class="layui-form-mid"> 元/百万Token</div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">输出单价：</label>
+                            <div class="layui-input-inline" style="width:200px">
+                                <input type="number" name="info[output_price]" class="layui-input" value="{$info['output_price']}" min="0" step="0.01">
+                            </div>
+                            <div class="layui-form-mid"> 元/百万Token</div>
+                            <div class="layui-form-mid layui-word-aux layui-clear">
+                                此处填写官方定价（<a target="_blank" href="https://bailian.console.aliyun.com/cn-beijing?tab=doc#/doc/?type=model&url=2987148">点击查看官方定价</a>）<br/>
+                                <span style="color: red;">谨慎修改，当前配置文件导入的价格已为官方定价，如果官方价格调整再跟随修改</span><br/>
+                                实际扣除商户费用计算为：<br/>
+                               （输入Token×输入单价+输出Token×输出单价)/100万 × 扣费倍数 × Token汇率
+                                <br/>
+                                Token汇率、扣费倍数在<a href="javascript:void(0);" onclick="openmax('{:url('AiSet/index')}/isopen/1')">Ai模型-参数设置</a>处统一设置
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item" {if !$info || $info['type']=='text'}style="display:none;"{/if}>
+                        <label class="layui-form-label">官方定价：</label>
+                        <div class="layui-input-inline" style="width:200px">
+                            <input type="number" name="info[charge_value]" class="layui-input" value="{$info['charge_value']??0}" min="0" step="0.01">
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">
+                            {if ($info['type']??'')=='image'}
+                            元/张
+                            {elseif ($info['type']??'')=='video'}
+                            元/秒
+                            {elseif ($info['type']??'')=='audio'}
+                            元/次
+                            {/if}
+                        </div>
+                        <div class="layui-form-mid layui-word-aux layui-clear">
+                            此处填写官方定价（<a target="_blank" href="https://bailian.console.aliyun.com/cn-beijing?tab=doc#/doc/?type=model&url=2987148">点击查看官方定价</a>）<br/>
+                            <span style="color: red;">谨慎修改，当前配置文件导入的价格已为官方定价，如果官方价格调整再跟随修改</span><br/>
+                            实际扣除商户费用计算为：<br/>
+                            {if ($info['type']??'')=='image'}
+                            官方定价(元) × 扣费倍数 × 张数 × Token汇率。
+                            {elseif ($info['type']??'')=='video'}
+                            官方定价(元) × 扣费倍数 × 秒数 × Token汇率。
+                            {elseif ($info['type']??'')=='audio'}
+                            官方定价(元) × 扣费倍数 × 次数 × Token汇率。
+                            {/if}
+                            <br/>
+                            Token汇率、扣费倍数在<a href="javascript:void(0);" onclick="openmax('{:url('AiSet/index')}/isopen/1')">Ai模型-参数设置</a>处统一设置
+                        </div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">排序：</label>
+                        <div class="layui-input-inline" style="width:100px">
+                            <input type="number" name="info[sort]" class="layui-input" value="{$info['sort']??0}">
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">数字越大越靠前</div>
+                    </div>
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态：</label>
+                        <div class="layui-input-block">
+                            <input type="radio" name="info[status]" value="1" title="开启" {if ($info['status']??1)==1}checked{/if}>
+                            <input type="radio" name="info[status]" value="0" title="关闭" {if ($info['status']??1)==0}checked{/if}>
+                        </div>
+                        <div class="layui-form-mid layui-word-aux layui-clear">关闭后商户不可选用该模型</div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <div class="layui-input-block" style="margin-left:130px;">
+                            <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{include file="public/js"/}
+<script>
+layui.use(['form', 'layer'], function() {
+    var form = layui.form;
+    var $ = layui.$;
+
+    form.on('submit(formsubmit)', function(obj){
+        var field = obj.field;
+        // 仅提交可编辑字段：显示名称/扣费数值/排序/状态/图片尺寸
+        var data = {
+            id: field['info[id]'],
+            name: field['info[name]'],
+            charge_value: field['info[charge_value]'],
+            input_price: field['info[input_price]'],
+            output_price: field['info[output_price]'],
+            sort: field['info[sort]'],
+            status: field['info[status]'],
+            sizes: field['info[sizes]'] || ''
+        };
+        var idx = layer.load();
+        $.post("{:url('save')}", {info: data}, function(res){
+            layer.close(idx);
+            dialog(res.msg, res.status);
+            if(res.status == 1){
+                setTimeout(function(){
+                    parent.layer.closeAll();
+                    parent.tableIns.reload();
+                }, 1000);
+            }
+        });
+        return false;
+    });
+});
+
+function closeself(){
+    parent.layer.closeAll();
+}
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

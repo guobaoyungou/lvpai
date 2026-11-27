@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>GEO 监测</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-tip{margin:0 0 12px;padding:9px 12px;border-left:3px solid #FA8C16;background:#fff8ef;color:#8a6116;font-size:12px;line-height:1.9;border-radius:0 4px 4px 0}
+	.ga-tip b{font-weight:600;color:#c46f00}
+	.ga-tip code{background:#fff;border:1px solid #f0dfc4;border-radius:3px;padding:0 4px}
+	.ga-warn{margin:0 0 12px;padding:8px 12px;border-left:3px solid #2F54EB;background:#f4f7ff;color:#41548f;font-size:12px;line-height:1.8;border-radius:0 4px 4px 0}
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-toolbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 10px}
+	.ga-toolbar .ga-note{line-height:1.6}
+	.ga-stat{position:relative;background:#fff;border:1px solid #eef0f4;border-radius:6px;padding:16px 18px 14px;overflow:hidden;height:100%;box-sizing:border-box}
+	.ga-cards{display:flex;flex-wrap:wrap;gap:15px;margin:0 0 4px}
+	.ga-stat-cell{flex:1 1 190px;min-width:180px}
+	.ga-stat:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,#2F54EB)}
+	.ga-stat-label{font-size:13px;color:#8a94a6}
+	.ga-stat-num{font-size:30px;line-height:1.15;font-weight:600;color:#1f2733;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+	.ga-stat-hint{font-size:12px;color:#a6afbd;line-height:1.6}
+	.ga-stat-icon{position:absolute;right:16px;top:16px;font-size:22px;color:var(--c,#2F54EB);opacity:.16}
+	.ga-blue{--c:#2F54EB}
+	.ga-green{--c:#0f9d58}
+	.ga-orange{--c:#FA8C16}
+	.ga-purple{--c:#722ED1}
+	.ga-cyan{--c:#13c2c2}
+	.ga-sec{font-size:14px;font-weight:600;color:#1f2733;margin:20px 0 4px}
+	.ga-sec-desc{font-size:12px;color:#9aa4b2;line-height:1.8;margin:0 0 10px}
+	.ga-grid{width:100%;border-collapse:collapse;font-size:13px;color:#4a5568;background:#fff}
+	.ga-grid th{background:#fafbfc;color:#8a94a6;font-weight:500;text-align:left;padding:9px 12px;border-bottom:1px solid #eef0f4;white-space:nowrap}
+	.ga-grid td{padding:9px 12px;border-bottom:1px solid #f4f6f9;line-height:1.7}
+	.ga-grid td.num{font-variant-numeric:tabular-nums}
+	.ga-empty{padding:26px 12px;text-align:center;color:#a6afbd;font-size:13px}
+	.ga-caveat{margin-top:18px;padding:12px 16px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.95}
+	.ga-caveat b{color:#4a5568;font-weight:600}
+	.ga-caveat ol{margin:6px 0 0 18px;padding:0}
+	.ga-caveat li{margin:2px 0}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">GEO 监测</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-tip">
+            <b>本轮口径：手工采样 + 引用解析，未接入引擎 API 探针。</b>
+            真实的多引擎自动采样要等 P1（API 侧探针）；现在这一版是运营把豆包 / DeepSeek / Kimi 等
+            App 或网页里的实际回答整段粘进来落库，再由系统从回答里抽取外链。
+            <b>指标仅作趋势参考</b>：API 侧结果不等于 App 侧真实回答，各引擎答案本身波动也大，
+            <b>不构成对外的绝对值承诺</b>。
+          </div>
+          {if !$geoEnabled}
+          <div class="ga-warn">
+            「GEO 监测」分闸当前为关闭（获客 → 模块设置）。本页的人工录入不受影响，
+            P1 的自动采样与定时任务才会被这个开关拦住。
+          </div>
+          {/if}
+
+          <div class="layui-tab layui-tab-brief" lay-filter="gatab">
+            <ul class="layui-tab-title">
+              <li class="layui-this" lay-id="1">问题集</li>
+              <li lay-id="2">采样记录</li>
+              <li lay-id="3">统计概览</li>
+            </ul>
+            <div class="layui-tab-content" style="padding-top:14px;">
+
+              <!-- ============ 一、问题集 ============ -->
+              <div class="layui-tab-item layui-show">
+                <form class="layui-form layui-form-pane" lay-filter="prompt-search" onsubmit="return false;">
+                  <div class="layui-inline">
+                    <input type="text" name="keyword" placeholder="问题关键词" autocomplete="off" class="layui-input">
+                  </div>
+                  <div class="layui-inline">
+                    <select name="platform">
+                      <option value="">全部平台</option>
+                      {foreach $engineMap as $k => $v}
+                      <option value="{$k}">{$v}</option>
+                      {/foreach}
+                    </select>
+                  </div>
+                  <div class="layui-inline">
+                    <select name="status">
+                      <option value="">全部状态</option>
+                      {foreach $statusMap as $k => $v}
+                      <option value="{$k}">{$v}</option>
+                      {/foreach}
+                    </select>
+                  </div>
+                  <div class="layui-inline">
+                    <button class="layui-btn layui-btn-sm" lay-submit lay-filter="prompt-search-btn">搜索</button>
+                  </div>
+                </form>
+                <div class="ga-toolbar">
+                  <span class="ga-note">问题存于 <code>ddwx_ga_prompt</code>（<code>prompt_type=geo_question</code>），删除问题不会删除其历史采样。</span>
+                  <a class="layui-btn layui-btn-sm" href="javascript:void(0)" onclick="openPrompt(0)">新增问题</a>
+                </div>
+                <table id="tabledata" lay-filter="tabledata"></table>
+              </div>
+
+              <!-- ============ 二、采样记录 ============ -->
+              <div class="layui-tab-item">
+                <form class="layui-form layui-form-pane" lay-filter="sample-search" onsubmit="return false;">
+                  <div class="layui-inline">
+                    <input type="text" name="keyword" placeholder="问题 / 回答关键词" autocomplete="off" class="layui-input">
+                  </div>
+                  <div class="layui-inline">
+                    <select name="engine">
+                      <option value="">全部引擎</option>
+                      {foreach $engineMap as $k => $v}
+                      <option value="{$k}">{$v}</option>
+                      {/foreach}
+                    </select>
+                  </div>
+                  <div class="layui-inline">
+                    <button class="layui-btn layui-btn-sm" lay-submit lay-filter="sample-search-btn">搜索</button>
+                  </div>
+                </form>
+                <div class="ga-toolbar">
+                  <span class="ga-note">同问题 + 同引擎 + 回答完全相同的记录会被拒绝重复录入（<code>answer_hash</code> 去重）。</span>
+                  <a class="layui-btn layui-btn-sm" href="javascript:void(0)" onclick="openSample(0)">录入采样</a>
+                </div>
+                <table id="sampledata" lay-filter="sampledata"></table>
+              </div>
+
+              <!-- ============ 三、统计 ============ -->
+              <div class="layui-tab-item">
+                <div id="statBox">
+                  <div class="ga-empty">正在加载统计…</div>
+                </div>
+                <div class="ga-caveat">
+                  <b>统计口径与时间范围</b>
+                  <ol>
+                    <li><b>样本总数</b>：本商户 <code>ddwx_ga_sample</code> 全量条数。</li>
+                    <li><b>近 30 天样本数</b>：按 <code>sample_time</code>（采样发生时间，不是录入时间）落在「当前时间往前 30 天」区间内的条数。</li>
+                    <li><b>引用总数</b>：本商户 <code>ddwx_ga_citation</code> 全量条数；只统计从手工粘贴的回答正文里抽出的 <code>http/https</code> 链接。</li>
+                    <li><b>自有域名占比</b>：<code>is_self=1</code> 的引用条数 ÷ 引用总数，<b>按条数</b>而非按域名去重（同一域名在一条回答里出现 5 次算 5 次曝光）。</li>
+                    <li><b>覆盖引擎数</b>：出现过样本的不同 <code>engine</code> 个数。</li>
+                    <li><b>TOP 域名</b>：按引用条数倒序取前 10；「首次出现时间」取该域名最早一条引用的入库时间，不等于它在互联网上的首次出现时间。</li>
+                    <li><b>按引擎平均引用数</b>：该引擎引用条数 ÷ 该引擎样本数（分母含 0 引用的样本，避免「答案变干净」被误读成引用变多）。</li>
+                  </ol>
+                  <br>
+                  <b>时间范围</b>：除「近 30 天样本数」外，其余指标均为全量历史（该商户入库至今），不做窗口裁剪。<br>
+                  <b>自有域名判定</b>：仅当链接 host 与当前后台访问域名<b>严格一致</b>时记为自有；一个租户若有多个对外域名（www / 裸域、H5 域名、小程序来源域名），会被判为站外——多域名归属留待 P1 用域名白名单解决。<br>
+                  <b>数据来源</b>：全部为人工录入，本轮不调用任何引擎接口、不抓取网页结果，因此这些数字只能看趋势，不能对外引用为绝对值。
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	var table = layui.table;
+	var promptUrl = "{$Request.url}";            //问题集列表（本 action 的 ajax 分支）
+	var promptEditUrl = "{:url('prompt')}";
+	var promptDelUrl = "{:url('promptDel')}";
+	var sampleUrl = "{:url('samples')}";         //采样列表
+	var sampleEditUrl = "{:url('sample')}";
+	var sampleDelUrl = "{:url('sampleDel')}";
+	var detailUrl = "{:url('detail')}";
+	var statsUrl = "{:url('stats')}";
+	var tableIns = null;        //问题集表格实例（约定名，弹层里按 parent.tableIns 回刷）
+	var sampleTableIns = null;  //采样表格实例（切到该分区时才渲染）
+
+	//问题集表格
+	tableIns = table.render({
+		elem: '#tabledata'
+		,url: promptUrl
+		,page: true
+		,limit: 20
+		,cols: [[
+			{field: 'id', title: 'ID', width: 70}
+			,{field: 'title_html', title: '问题', minWidth: 300, templet: function(d){
+				//title_html 已在服务端转义：templet 是拼 HTML 字符串，不转义会把问题里的标签当结构执行
+				return '<a href="javascript:;" style="color:#1e9fff" onclick="openPrompt('+d.id+')">'+(d.title_html||'（空）')+'</a>';
+			}}
+			,{field: 'platform_text_html', title: '平台', width: 100}
+			,{field: 'lang_html', title: '语言', width: 80}
+			,{field: 'version_html', title: '版本', width: 80}
+			,{field: 'status_text', title: '状态', width: 90, templet: function(d){
+				return '<span class="status-btn '+(d.status_text=='启用'?'status-green':'status-gray')+'">'+d.status_text+'</span>';
+			}}
+			,{field: 'update_time_text', title: '更新时间', width: 150, templet: function(d){
+				return d.update_time_text || '<span style="color:#bbb">—</span>';
+			}}
+			,{field: 'operation', title: '操作', width: 160, templet: function(d){
+				return '<div>'
+					+'<button class="table-btn" onclick="openPrompt('+d.id+')">编辑</button>'
+					+'<button class="table-btn" onclick="delPrompt('+d.id+')">删除</button>'
+					+'</div>';
+			}}
+		]]
+	});
+
+	//采样表格：延迟到切分区时再渲染。
+	//原因：layui table 在 display:none 的容器里渲染会按 0 宽度算列宽，切回来时列全挤在一起。
+	function ensureSampleTable(){
+		if(sampleTableIns){
+			if(table.resize) table.resize('sampledata');
+			return;
+		}
+		sampleTableIns = table.render({
+			elem: '#sampledata'
+			,url: sampleUrl
+			,page: true
+			,limit: 20
+			,cols: [[
+				{field: 'id', title: 'ID', width: 70}
+				,{field: 'question_html', title: '问题', minWidth: 220, templet: function(d){
+					return d.question_html || '<span style="color:#bbb">—</span>';
+				}}
+				,{field: 'engine_text', title: '引擎', width: 96, templet: function(d){
+					//engine_text_html 已在服务端转义（engine 非白名单时可能是历史脏值）
+					return d.engine_text_html || '<span style="color:#bbb">—</span>';
+				}}
+				,{field: 'model_name', title: '模型', width: 140, templet: function(d){
+					//model_name_html 已在服务端转义：模型名是人工输入，直接拼 innerHTML 会形成存储型 XSS
+					return d.model_name_html || '<span style="color:#bbb">—</span>';
+				}}
+				,{field: 'answer_brief_html', title: '回答摘要', minWidth: 280, templet: function(d){
+					return d.answer_brief_html || '<span style="color:#bbb">（空）</span>';
+				}}
+				,{field: 'cite_count', title: '引用数', width: 90, templet: function(d){
+					return '<span style="color:'+(d.cite_count>0?'#333':'#bbb')+'">'+d.cite_count+'</span>';
+				}}
+				,{field: 'sample_time_text', title: '采样时间', width: 150, templet: function(d){
+					return d.sample_time_text || '<span style="color:#bbb">—</span>';
+				}}
+				,{field: 'operation', title: '操作', width: 170, templet: function(d){
+					return '<div>'
+						+'<button class="table-btn" onclick="openDetail('+d.id+')">详情</button>'
+						+'<button class="table-btn" onclick="delSample('+d.id+')">删除</button>'
+						+'</div>';
+				}}
+			]]
+		});
+	}
+
+	//分区切换：采样表按需渲染，统计按需拉取（避免首屏三个请求一起打）
+	layui.element.on('tab(gatab)', function(data){
+		if(data.index === 1) ensureSampleTable();
+		if(data.index === 2) loadStats();
+	});
+
+	//问题集检索
+	layui.form.on('submit(prompt-search-btn)', function(obj){
+		tableIns.reload({where: obj.field, page: {curr: 1}});
+		return false;
+	});
+	//采样检索
+	layui.form.on('submit(sample-search-btn)', function(obj){
+		if(!sampleTableIns) return false;
+		sampleTableIns.reload({where: obj.field, page: {curr: 1}});
+		return false;
+	});
+
+	//新增/编辑问题（弹层 iframe）
+	function openPrompt(id){
+		var url = id > 0 ? promptEditUrl + '/id/' + id : promptEditUrl;
+		openframe(url, id > 0 ? '编辑问题' : '新增问题', '820px', '660px');
+	}
+	//录入采样：带上 prompt_id 后表单会自动预填问题文本
+	function openSample(promptId){
+		var url = sampleEditUrl + (promptId > 0 ? '/prompt_id/' + promptId : '');
+		openframe(url, '录入采样', '960px', '88%');
+	}
+	//采样详情（回答全文 + 引用明细）
+	function openDetail(id){
+		openframe(detailUrl + '/id/' + id, '采样详情', '980px', '88%');
+	}
+
+	//删除问题：先让后端数一下有没有采样引用，有则用 need_confirm 回一个二次确认
+	function delPrompt(id){
+		layer.confirm('确定删除该问题吗？删除问题不会删除它的历史采样记录。', {icon: 7, title: '操作确认'}, function(index){
+			layer.close(index);
+			postDelete(promptDelUrl, {ids: [id]});
+		});
+	}
+	//删除采样：回答与引用明细会一并删除
+	function delSample(id){
+		layer.confirm('确定删除该采样吗？该样本的引用明细会一并删除，且不可恢复。', {icon: 7, title: '操作确认'}, function(index){
+			layer.close(index);
+			postDelete(sampleDelUrl, {ids: [id]});
+		});
+	}
+	//统一的删除提交：处理普通失败、need_confirm 二次确认、成功后回刷列表与统计
+	function postDelete(url, data){
+		var load = layer.load();
+		$.post(url, data, function(res){
+			layer.close(load);
+			if(res.status == 1){
+				dialog(res.msg, res.status);
+				refreshLists();
+				return;
+			}
+			if(res.need_confirm){
+				layer.confirm(res.msg, {icon: 3, title: '删除确认'}, function(i){
+					layer.close(i);
+					var load2 = layer.load();
+					data.force = 1;
+					$.post(url, data, function(r2){
+						layer.close(load2);
+						dialog(r2.msg, r2.status);
+						if(r2.status == 1) refreshLists();
+					});
+				});
+				return;
+			}
+			dialog(res.msg, res.status);
+		});
+	}
+	//写入后的统一回刷：列表局部刷新，统计重新拉一次（统计是服务端聚合，必须重算）
+	function refreshLists(){
+		if(tableIns) tableIns.reload({page: {curr: 1}});
+		if(sampleTableIns) sampleTableIns.reload({page: {curr: 1}});
+		loadStats();
+	}
+
+	//统计：不引第三方图表库，概览用卡片、明细用原生表格，服务端算好直接渲染
+	function esc(s){
+		return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
+			return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+		});
+	}
+	function statCard(label, num, hint, color, icon){
+		return '<div class="ga-stat-cell">'
+			+'<div class="ga-stat '+color+'">'
+			+'<i class="fa '+icon+' ga-stat-icon"></i>'
+			+'<div class="ga-stat-label">'+label+'</div>'
+			+'<div class="ga-stat-num">'+num+'</div>'
+			+'<div class="ga-stat-hint">'+hint+'</div>'
+			+'</div></div>';
+	}
+	function loadStats(){
+		var box = document.getElementById('statBox');
+		if(!box) return;
+		$.get(statsUrl, function(res){
+			if(!res || res.code != 0 || !res.data){
+				box.innerHTML = '<div class="ga-empty">统计加载失败，请刷新页面重试</div>';
+				return;
+			}
+			var d = res.data;
+			var ratio = (d.self_ratio === null || d.self_ratio === undefined) ? '—' : (d.self_ratio + '%');
+			var html = '<div class="ga-cards">'
+				+ statCard('样本总数', d.sample_total, '手工录入并成功落库的采样条数', 'ga-blue', 'fa-database')
+				+ statCard('近 30 天样本', d.sample_30d, '按采样时间统计，不含更早的补录', 'ga-green', 'fa-calendar-check-o')
+				+ statCard('引用总数', d.citation_total, '回答正文里抽出的 http/https 链接', 'ga-orange', 'fa-link')
+				+ statCard('自有域名占比', ratio, '按引用条数计算，非按域名去重', 'ga-purple', 'fa-home')
+				+ statCard('覆盖引擎数', d.engine_count, '出现过样本的不同引擎个数', 'ga-cyan', 'fa-cubes')
+				+ '</div>';
+
+			//TOP 域名
+			html += '<p class="ga-sec">TOP 域名（按引用次数，前 10）</p>'
+				+'<p class="ga-sec-desc">同一域名按 host 聚合；「首次出现时间」为该域名最早一条引用的入库时间。</p>'
+				+'<table class="ga-grid"><thead><tr>'
+				+'<th style="width:60px;">#</th><th>域名</th><th style="width:110px;">被引次数</th>'
+				+'<th style="width:110px;">归属</th><th style="width:170px;">首次出现时间</th></tr></thead><tbody>';
+			if(!d.top || d.top.length === 0){
+				html += '<tr><td colspan="5" class="ga-empty">暂无引用数据（录入采样后自动解析）</td></tr>';
+			}else{
+				for(var i=0;i<d.top.length;i++){
+					var t = d.top[i];
+					html += '<tr>'
+						+'<td class="num">'+(i+1)+'</td>'
+						+'<td>'+esc(t.domain)+'</td>'
+						+'<td class="num">'+t.cnt+'</td>'
+						+'<td><span class="status-btn '+(t.is_self==1?'status-green':'status-gray')+'">'+(t.is_self==1?'自有':'站外')+'</span></td>'
+						+'<td>'+esc(t.first_time_text || '—')+'</td>'
+						+'</tr>';
+				}
+			}
+			html += '</tbody></table>';
+
+			//按引擎统计
+			html += '<p class="ga-sec">按引擎统计</p>'
+				+'<p class="ga-sec-desc">平均引用数 = 该引擎引用条数 ÷ 该引擎样本数（分母含 0 引用的样本）。</p>'
+				+'<table class="ga-grid"><thead><tr>'
+				+'<th>引擎</th><th style="width:130px;">样本数</th><th style="width:130px;">引用数</th>'
+				+'<th style="width:150px;">平均引用数</th></tr></thead><tbody>';
+			if(!d.engines || d.engines.length === 0){
+				html += '<tr><td colspan="4" class="ga-empty">暂无采样数据</td></tr>';
+			}else{
+				for(var j=0;j<d.engines.length;j++){
+					var e = d.engines[j];
+					html += '<tr>'
+						+'<td>'+esc(e.engine_text)+'</td>'
+						+'<td class="num">'+e.sample_cnt+'</td>'
+						+'<td class="num">'+e.cite_cnt+'</td>'
+						+'<td class="num">'+e.avg_cite+'</td>'
+						+'</tr>';
+				}
+			}
+			html += '</tbody></table>';
+			box.innerHTML = html;
+		}, 'json').fail(function(){
+			box.innerHTML = '<div class="ga-empty">统计加载失败，请刷新页面重试</div>';
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

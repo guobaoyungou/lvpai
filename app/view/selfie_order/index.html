@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>自拍订单</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.layui-table-body .layui-table .layui-table-cell{height:auto;line-height:auto}
+	.ord-thumb{width:56px;height:70px;object-fit:cover;border-radius:4px;border:1px solid #eee;background:#f6f7f9}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">创作</span>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">自拍订单</span>
+			</div>
+		 <div class="layui-card-body">
+			<form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+				<div class="layui-inline">
+					<input type="text" name="keyword" placeholder="订单号/模板名称" autocomplete="off" class="layui-input">
+				</div>
+				<div class="layui-inline">
+					<select name="status">
+						<option value="">全部状态</option>
+						{foreach $statusMap as $k => $v}
+						<option value="{$k}">{$v}</option>
+						{/foreach}
+					</select>
+				</div>
+				<div class="layui-inline">
+					<select name="refund_status">
+						<option value="">全部退款状态</option>
+						<option value="0">未退款</option>
+						<option value="1">已退款</option>
+						<option value="2">退款失败</option>
+					</select>
+				</div>
+				<div class="layui-inline">
+					<button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+				</div>
+			</form>
+			<div class="layui-col-md12 float-initial" style="margin-top:10px;">
+				<table id="tabledata" lay-filter="tabledata"></table>
+			</div>
+		</div>
+     	</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}"
+    ,page: true
+    ,limit: 20
+    ,cols: [[
+      {field: 'id', title: 'ID', width:70, sort:true},
+      {field: 'ordernum', title: '订单号', minWidth:140},
+      {field: 'nickname', title: '会员', width:110},
+      {field: 'store_name', title: '门店', minWidth:110},
+      {field: 'template_name', title: '模板', minWidth:130},
+      {field: 'output_url', title: '成品', width:80, templet: function(d){
+				if(d.output_url) return '<a href="'+d.output_url+'" target="_blank"><img class="ord-thumb" src="'+d.output_url+'"></a>';
+				return '<span style="color:#bbb">—</span>';
+			}},
+      {field: 'pay_text', title: '金额', width:80},
+      {field: 'status_text', title: '状态', width:90, templet: function(d){
+				var cls = {'生成完成':'status-green','生成失败':'status-red','已退款':'status-blue'};
+				return '<span class="status-btn '+(cls[d.status_text]||'')+'">'+d.status_text+'</span>';
+			}},
+      {field: 'refund_status', title: '退款', width:90, templet: function(d){
+				return d.refund_status==1?'<span class="status-btn status-blue">已退款</span>':(d.refund_status==2?'<span class="status-btn status-red">退款失败</span>':'<span style="color:#999">—</span>');
+			}},
+      {field: 'createtime', title: '下单时间', width:160, templet: function(d){ return date('Y-m-d H:i',d.createtime); }},
+      {field: 'operation', title: '操作', width:200, templet: function(d){
+				var html = '';
+				if(d.can_refund==1) html += '<button class="table-btn" onclick="dorefund('+d.id+',\''+d.ordernum+'\',\''+d.price+'\')">退款</button>';
+				if(d.refund_status==2) html += '<button class="table-btn" onclick="resetrefund('+d.id+')">重置退款</button>';
+				if(d.error_msg) html += '<button class="table-btn" onclick="showerr('+d.id+')">日志</button>';
+				if(!html) html = '<span style="color:#bbb">—</span>';
+				return '<div>'+html+'</div>';
+			}}
+    ]]
+  });
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		datawhere = obj.field;
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//手动退款（灰度期人工兜底入口）
+	function dorefund(id,ordernum,price){
+		layer.prompt({title:'退款确认：订单 '+ordernum+'，金额 ¥'+price+'<br>可填写退款备注（留空默认「管理员手动退款」）', formType:2, value:''}, function(reason, index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('refund')}",{id:id,reason:reason},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				tableIns.reload();
+			});
+		});
+	}
+	//退款失败重置
+	function resetrefund(id){
+		layer.confirm('确认重置该订单的退款状态？（线下已处理完毕后归位）',{icon:7,title:'操作确认'},function(index){
+			layer.close(index);
+			$.post("{:url('resetrefund')}",{id:id},function(data){
+				dialog(data.msg,data.status);
+				tableIns.reload();
+			});
+		});
+	}
+	//错误日志查看（点击行时已缓存该行 error_msg）
+	table.on('row(tabledata)', function(obj){
+		window._orderr = (obj.data && obj.data.error_msg) ? obj.data.error_msg : '';
+	});
+	function showerr(id){
+		layer.open({
+			type: 1, title: '订单 ' + id + ' 异常/退款日志', area: ['440px','280px'],
+			content: '<div style="padding:14px;font-size:12.5px;line-height:1.8;word-break:break-all;color:#555;">' + (window._orderr || '（无异常记录）') + '</div>',
+			btn: ['关闭'], shadeClose: true
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

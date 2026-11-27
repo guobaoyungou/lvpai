@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "表单详情",
+  "usingComponents": {
+    "dp-form": "/components/dp-form/dp-form",
+    "popmsg": "/components/popmsg/popmsg",
+    "loading": "/components/loading/loading",
+    "wxxieyi": "/components/wxxieyi/wxxieyi"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "参数设置",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

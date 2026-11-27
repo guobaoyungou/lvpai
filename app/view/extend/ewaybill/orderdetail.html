@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>创建运单</title>
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	{include file="public/css"/}
+	<script src="__STATIC__/admin/js/address3.js?v=1"></script>
+	<style>
+        .layui-form-label{width:110px}
+        .layui-form-item .layui-word-aux.layui-clear {margin-left: 140px;}
+	</style>
+</head>
+<body>
+<div class="layui-fluid">
+	<div class="layui-row layui-col-space15">
+		<div class="layui-card layui-col-md12">
+			<div class="layui-card-body" pad15>
+				<div class="layui-form">
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>订单号：</label>
+						<div class="layui-form-mid" style="color:#333">{$order.ordernum}</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>面单订单号：</label>
+						<div class="layui-form-mid" style="color:#333">{$order.order_code}</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>运单号：</label>
+						<div class="layui-form-mid" style="color:#333">{$order.express_no}</div>
+					</div>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>快递公司：</label>
+						<div class="layui-form-mid">{$order.express_com}</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>通知快递员：</label>
+						<div class="layui-input-inline" style="width:70px">
+							<input type="checkbox" name="info[is_notice]" value="{$order.is_notice}" {if $order.is_notice==1}checked{/if} lay-text="是|否" lay-skin="switch" disabled>
+						</div>
+						<div class="layui-form-mid layui-word-aux">通知快递员上门揽件</div>
+					</div>
+					<div class="expect-time"  style="{if $order['is_notice']==0}display:none{/if}">
+						<div class="layui-form-item">
+							<label class="layui-form-label"><span class="redstar"></span>上门揽件开始时间：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" autocomplete="off" id="expect_start_time" name="info[expect_start_time]" value="{$order.expect_start_time}" class="layui-input" disabled>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">不填写表示已事先约定取件时间；如果是下跨越速运、京东快运，则必填，否则不会有收件员上门揽件</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label"><span class="redstar"></span>上门揽件结束时间：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" autocomplete="off" id="expect_end_time" name="info[expect_end_time]" value="{$order.expect_end_time}" class="layui-input" disabled>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">不填写表示已事先约定取件时间；如果是下跨越速运、京东快运，则必填，否则不会有收件员上门揽件</div>
+						</div>
+					</div>
+					<span style="color:#333">包裹信息</span><hr/>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>包裹信息：</label>
+						<div class="layui-form-mid" style="margin-right:0;background:#e6e6e6;padding: 9px 9px !important">包裹数量</div>
+						<div class="layui-input-inline" style="width:70px"><input type="text" name="info[quantity]" lay-verify="required" value="{$order.quantity}" class="layui-input" disabled></div>
+						<div class="layui-form-mid" style="margin-right:0;background:#e6e6e6;padding: 9px 9px !important">包裹总重量(kg)</div>
+						<div class="layui-input-inline" style="width:70px"><input type="text" name="info[weight]" lay-verify="required" value="{$order.weight}" class="layui-input" disabled></div>
+						<div class="layui-form-mid" style="margin-right:0;background:#e6e6e6;padding: 9px 9px !important">包裹总体积(m³)</div>
+						<div class="layui-input-inline" style="width:70px"><input type="text" name="info[volume]" value="{$order.volume}" lay-verify="required" class="layui-input" disabled></div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">一个包裹对应一个运单号，数量>1，则按照子母件的方式返回母运单号和子运单号</div>
+					</div>
+					<div class="layui-form-item" id="pstype02_div" style="{if $info['pstype']==1 ||  $info['pstype']==3}display:none{/if}">
+						<label class="layui-form-label">是否保价：</label>
+						<div class="layui-input-inline" style="width:70px">
+							<input type="checkbox" name="info[insure]" value="{$order.insure}" {if $order.insure==1}checked{/if} lay-text="是|否" lay-skin="switch" disabled>
+						</div>
+						<div style="float:left;{if !$info['id'] || $info['use_insured']==0}display:none{/if}" id="insuredsetdiv">
+							<div class="layui-form-mid">保价金额</div>
+							<div class="layui-input-inline" style="width:70px"><input type="text" name="info[insure_value]" value="{$order.insure_value}" class="layui-input" disabled></div>
+							<div class="layui-form-mid">元</div>
+						</div>
+					</div>
+					<div class="layui-form-item warmLayer" style="{if empty($order['warm_layer'])}display: none{/if}">
+						<label class="layui-form-label"><span class="redstar">*</span>温层：</label>
+						<div class="layui-input-inline" style="width:600px">
+							{foreach $warmLayer as $k=>$v}
+							<input type="radio" name="info[warm_layer]" value="{$k}" title="{$v}" {if $order['warm_layer'] == $k}checked{/if} lay-skin="primary" >
+							{/foreach}
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>备注信息：</label>
+						<div class="layui-input-inline" style="width:530px">
+							<textarea class="layui-textarea" name="info[remark]" rows="8" disabled>{$order.remark}</textarea>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">快递备注信息，比如"易碎物品"，不超过200字符，超过部分则不显示。</div>
+					</div>
+
+					<span style="color:#333">收件人信息</span><hr/>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>姓名：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[receiver_name]" class="layui-input" lay-verify="required" value="{$order.receiver_name}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">收件人姓名</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>手机号码：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[receiver_mobile]" class="layui-input"  lay-verify="required" value="{$order.receiver_mobile}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">座机号码和手机号不能同时为空</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>地区：</label>
+						<div class="layui-input-inline">
+							<select name="info[receiver_province]" id="receiver_province" lay-verify="required" lay-filter="receiver_province" disabled></select>
+						</div>
+						<div class="layui-input-inline">
+							<select name="info[receiver_city]" id="receiver_city" lay-verify="required" lay-filter="receiver_city" disabled></select>
+						</div>
+						<div class="layui-input-inline">
+							<select name="info[receiver_area]" id="receiver_area" lay-verify="required" disabled></select>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>详细地址：</label>
+						<div class="layui-input-inline" style="width:400px">
+							<input type="text" name="info[receiver_address]" lay-verify="required"  class="layui-input" value="{$order.receiver_address}" disabled>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;"> 不填省市区</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>座机号码：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[receiver_tel]" value="{$order.receiver_tel}" class="layui-input" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">座机号码和手机号不能同时为空</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>公司名称：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[receiver_company]" value="{$order.receiver_company}" class="layui-input" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">收件人公司名称</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>邮编：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[receiver_post_code]" value="{$order.receiver_post_code}" class="layui-input" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">收件人邮编 邮政/EMS 必填 可填000000</div>
+					</div>
+
+
+					<span style="color:#333">发件人信息</span><hr/>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>姓名：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[sender_name]" class="layui-input" lay-verify="required" value="{$order.sender_name}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">发件人姓名</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>手机号码：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[sender_mobile]" class="layui-input" lay-verify="required" value="{$order.sender_mobile}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">座机号码和手机号不能同时为空</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>地区：</label>
+						<div class="layui-input-inline">
+							<select name="info[sender_province]" id="sender_province"lay-verify="required"  lay-filter="sender_province" disabled></select>
+						</div>
+						<div class="layui-input-inline">
+							<select name="info[sender_city]" id="sender_city" lay-verify="required" lay-filter="sender_city" disabled></select>
+						</div>
+						<div class="layui-input-inline">
+							<select name="info[sender_area]" id="sender_area" lay-verify="required" disabled></select>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>详细地址：</label>
+						<div class="layui-input-inline" style="width:400px">
+							<input type="text" name="info[sender_address]" lay-verify="required" class="layui-input" value="{$order.sender_address}" disabled>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;"> 不填省市区</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>座机号码：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[sender_tel]" class="layui-input" value="{$order.sender_tel}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">座机号码和手机号不能同时为空</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>公司名称：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[sender_company]" class="layui-input" value="{$order.sender_company}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">发件人公司名称</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar"></span>邮编：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[sender_post_code]" class="layui-input" value="{$order.sender_post_code}" disabled/>
+						</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">发件人邮编 邮政/EMS 必填 可填000000</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{include file="public/js"/}
+<script>
+    address3('sender_province','sender_city','sender_area',"{$order.sender_province}","{$order.sender_city}","{$order.sender_area}");
+    address3('receiver_province','receiver_city','receiver_area',"{$order.receiver_province}","{$order.receiver_city}","{$order.receiver_area}");
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

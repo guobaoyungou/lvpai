@@ -1,0 +1,10 @@
+;my.defineComponent || (my.defineComponent = Component);(my["webpackJsonp"]=my["webpackJsonp"]||[]).push([["components/dp-cover/dp-cover"],{"1e4c6":function(t,n,e){"use strict";var i=e("497c"),r=e.n(i);r.a},"29f6":function(t,n,e){"use strict";(function(t){Object.defineProperty(n,"__esModule",{value:!0}),n.default=void 0;var e={props:{params:{},data:{}},computed:{posLeft:function(){var t=this.params.left||0,n=2.2*(this.params.width||0)/7.5,e=100-n,i=Math.max(0,Math.min(t,e)),r=this.getSysInfo();if(r.windowWidth>750){var a=(r.windowWidth-750)/2,o=i/100*750,c=a+o;return c/r.windowWidth*100}return i},posTop:function(){var t=this.params.top||0,n=this.getSysInfo(),e=2.2*(this.params.height||0),i=n.windowWidth/n.windowHeight,r=e/7.5*i,a=100-r;return Math.max(0,Math.min(t,a))}},methods:{getSysInfo:function(){return this._sysInfo||(this._sysInfo=t.getSystemInfoSync()),this._sysInfo}}};n.default=e}).call(this,e("c11b")["default"])},3666:function(t,n,e){"use strict";e.r(n);var i=e("29f6"),r=e.n(i);for(var a in i)"default"!==a&&function(t){e.d(n,t,(function(){return i[t]}))}(a);n["default"]=r.a},"497c":function(t,n,e){},"4fa2c":function(t,n,e){"use strict";e.r(n);var i=e("c4fc"),r=e("3666");for(var a in r)"default"!==a&&function(t){e.d(n,t,(function(){return r[t]}))}(a);e("1e4c6");var o,c=e("f0c5"),s=Object(c["a"])(r["default"],i["b"],i["c"],!1,null,null,null,!1,i["a"],o);n["default"]=s.exports},c4fc:function(t,n,e){"use strict";var i;e.d(n,"b",(function(){return r})),e.d(n,"c",(function(){return a})),e.d(n,"a",(function(){return i}));var r=function(){var t=this,n=t.$createElement;t._self._c},a=[]}}]);
+;(my["webpackJsonp"] = my["webpackJsonp"] || []).push([
+    'components/dp-cover/dp-cover-create-component',
+    {
+        'components/dp-cover/dp-cover-create-component':(function(module, exports, __webpack_require__){
+            __webpack_require__('c11b')['createComponent'](__webpack_require__("4fa2c"))
+        })
+    },
+    [['components/dp-cover/dp-cover-create-component']]
+]);

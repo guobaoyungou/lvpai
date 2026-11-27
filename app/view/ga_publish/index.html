@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>发布任务</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-tip{margin:0 0 12px;padding:9px 12px;border-left:3px solid #FA8C16;background:#fff8ef;color:#8a6116;font-size:12px;line-height:1.8;border-radius:0 4px 4px 0}
+	.ga-tip b{font-weight:600;color:#c46f00}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">发布任务</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-tip">
+            <b>本期不调用任何平台接口。</b>L3 / L4 任务通过「就绪包」把内容搬成可复制的成品，人工发布后回填回执；
+            L1 / L2 在新建时会被直接拦截，不会出现“排队中”却没有执行器的假象。
+            <div style="margin-top:4px;">审批强制开关（approval_required）当前仅记录，未在发布链路强制生效（P1）。</div>
+          </div>
+          <form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+            <div class="layui-inline">
+              <select name="status">
+                <option value="">全部状态</option>
+                {foreach $statusMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <select name="platform">
+                <option value="">全部平台</option>
+                {foreach $platformMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+            </div>
+          </form>
+          <div class="flex-between" style="margin-top:10px;">
+            <div class="layui-col-md8 layui-option-but">
+              <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="tableIns.reload()">刷新</button>
+            </div>
+            <a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">新建任务</a>
+          </div>
+          <div class="layui-col-md12 float-initial">
+            <table id="tabledata" lay-filter="tabledata"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	//地址预先拼好：避免在 templet 字符串里嵌套引号导致模板解析歧义
+	var packUrl = "{:url('pack')}";
+	var retryUrl = "{:url('retry')}";
+	var cancelUrl = "{:url('cancel')}";
+	var tableIns = table.render({
+		elem: '#tabledata'
+		,url: "{$Request.url}" //数据接口
+		,page: true
+		,limit: 20
+		,cols: [[ //表头
+			{field: 'id', title: 'ID', width:70},
+			{field: 'content_title', title: '内容标题', minWidth:220, templet: function(d){
+				if(!d.content_title){
+					return '<span style="color:#bbb">'+(d.content_id > 0 ? '内容已删除' : '—')+'</span>';
+				}
+				return d.content_title;
+			}},
+			{field: 'account_name', title: '平台账号', minWidth:170, templet: function(d){
+				var name = d.account_name || '<span style="color:#bbb">账号已删除</span>';
+				return '<div>'+name+'</div><div style="color:#9aa4b2;font-size:12px;">'+d.platform_text+'</div>';
+			}},
+			{field: 'mode_text', title: '发布模式', width:140},
+			{field: 'status_text', title: '状态', width:120, templet: function(d){
+				var cls = {'待发布':'status-orange','发布中':'status-blue','成功':'status-green','失败':'status-red','已取消':'status-gray'};
+				var html = '<span class="status-btn '+(cls[d.status_text]||'status-gray')+'">'+d.status_text+'</span>';
+				//失败原因直接挂在状态下方，运营不必点进就绪包才看到
+				if(d.status == 3 && d.last_error){
+					var err = d.last_error.length > 18 ? d.last_error.slice(0,18)+'…' : d.last_error;
+					html += '<div class="wait-time text-red" title="'+d.last_error+'">'+err+'</div>';
+				}
+				return html;
+			}},
+			{field: 'scheduled_time_text', title: '计划时间', width:150},
+			{field: 'receipt_text', title: '发布回执', minWidth:150, templet: function(d){
+				if(!d.receipt_text) return '<span style="color:#bbb">—</span>';
+				var txt = d.receipt_text.length > 26 ? d.receipt_text.slice(0,26)+'…' : d.receipt_text;
+				return '<span title="'+d.receipt_text+'">'+txt+'</span>';
+			}},
+			{field: 'retry_count', title: '重试次数', width:90},
+			{field: 'operation', title: '操作', width:220, templet: function(d){
+				var html = '<button class="table-btn" lay-event="pack">就绪包</button>';
+				if(d.status == 3) html += '<button class="table-btn" lay-event="retry">重试</button>';
+				if(d.status == 0 || d.status == 3) html += '<button class="table-btn" lay-event="cancel">取消</button>';
+				return html;
+			}}
+		]]
+	});
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		tableIns.reload({
+			where: obj.field,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	table.on('tool(tabledata)', function(obj){
+		var d = obj.data;
+		if(obj.event === 'pack') openpack(d);
+		else if(obj.event === 'retry') doretry(d);
+		else if(obj.event === 'cancel') docancel(d);
+	});
+	//就绪包用 iframe 打开：正文长，全屏弹层便于复制与对照平台后台
+	function openpack(d){
+		openframe(packUrl + '/id/' + d.id, '发布就绪包', '1080px', '92%');
+	}
+	function doretry(d){
+		layer.confirm('确定重试任务 #'+d.id+'？重试会清空上次失败原因，并把任务重置为「待发布」，历史日志会保留。',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			postaction(retryUrl, {id:d.id});
+		});
+	}
+	function docancel(d){
+		layer.confirm('确定取消任务 #'+d.id+'？取消后不可恢复，内容不会被标记为已发布。',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			postaction(cancelUrl, {id:d.id});
+		});
+	}
+	function postaction(url, data){
+		var load = layer.load();
+		$.post(url, data, function(res){
+			layer.close(load);
+			dialog(res.msg, res.status);
+			if(res.status == 1) tableIns.reload();
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

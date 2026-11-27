@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="api.eivie.cn v1 开放接口文档">
+  <title>api.eivie.cn v1 · 接口文档</title>
+  <link rel="icon" href="data:,"><!-- 抑制 favicon 404；内网环境零外链 -->
+  <link rel="stylesheet" href="assets/vendor/vue.css">
+  <style>
+    /* 品牌微调：接口文档标识色 */
+    :root { --theme-color: #1e6fbf; }
+    .sidebar { font-size: 14px; }
+    /* 接口方法徽章 */
+    .method { display:inline-block; padding:1px 7px; border-radius:3px; font-size:12px;
+              font-family:Consolas,monospace; color:#fff; margin-right:6px; }
+    .m-get   { background:#3fa34d; }
+    .m-post  { background:#e69138; }
+    .m-put   { background:#1e6fbf; }
+    .m-del   { background:#d84a4a; }
+    /* 变更类型徽章（changelog 用） */
+    .chg { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; margin-right:6px; }
+    .chg-add  { background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7; }
+    .chg-mod  { background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; }
+    .chg-dep  { background:#fbe9e7; color:#c62828; border:1px solid #ffab91; }
+    .chg-fix  { background:#fff8e1; color:#b28704; border:1px solid #ffe082; }
+  </style>
+</head>
+<body>
+  <div id="app">加载中……（若长时间空白，请确认通过 HTTP 服务访问而非 file:// 协议，见 maintain.md）</div>
+
+  <script>
+    window.$docsify = {
+      name: 'api.eivie.cn v1',
+      nameLink: '#/',
+      repo: '',                       // 内部系统，不外链仓库
+      loadSidebar: true,              // _sidebar.md 模块化导航
+      alias: {
+        // 任意路由层级（如 #/api/auth）都复用根 _sidebar.md，避免逐级查找 404
+        '/.*/_sidebar.md': '/_sidebar.md'
+      },
+      loadNavbar: false,
+      subMaxLevel: 3,                 // 右侧目录自动收录到 h3（接口级标题）
+      autoHeader: false,
+      maxLevel: 4,
+      homepage: 'home.md',           /* 不用 README.md——该文件名被服务器 WAF 精确拦截（信息泄露类规则） */
+      search: {
+        placeholder: { '/zh-cn/': '搜索接口、参数、错误码…', '/': '搜索接口、参数、错误码…' },
+        noData: { '/zh-cn/': '没有匹配结果', '/': '没有匹配结果' },
+        depth: 4,
+        hideOtherSidebarContent: false,
+        namespace: 'apiv1-docs'
+      },
+      copyCode: { buttonText: '复制', errorText: '复制失败', successText: '已复制' },
+      zoomImage: { background: '#fff' },
+      // 注：勿开启 relativePath——实测会引发 //readme.md 协议相对URL 误请求；默认 hash 路由已正确处理 .md 互链
+      externalLinkTarget: '_blank',
+      corner: { text: 'v1', link: '#/changelog' }
+    };
+  </script>
+  <script src="assets/vendor/docsify.min.js"></script>
+  <script src="assets/vendor/search.min.js"></script>
+  <script src="assets/vendor/copy-code.min.js"></script>
+  <script src="assets/vendor/zoom-image.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "amap": "/components/dp-map/dp-amap"
+  }
+}

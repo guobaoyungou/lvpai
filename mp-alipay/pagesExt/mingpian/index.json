@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "名片详情",
+  "usingComponents": {
+    "dp": "/components/dp/dp",
+    "wxxieyi": "/components/wxxieyi/wxxieyi"
+  }
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI服务商管理</title>
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    {include file="public/css"/}
+    <style>
+    .pv-head{background:#fff;border-radius:8px;padding:18px 22px;margin-bottom:14px;border-left:4px solid #1e9fff;}
+    .pv-head h2{font-size:17px;font-weight:700;margin-bottom:6px;}
+    .pv-head p{color:#888;font-size:12.5px;}
+    .pv-sec{margin:18px 0 10px;font-size:14px;font-weight:700;color:#333;}
+    .pv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+    @media (max-width:1200px){.pv-grid{grid-template-columns:repeat(2,1fr);}}
+    @media (max-width:760px){.pv-grid{grid-template-columns:1fr;}}
+    .pv-card{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:16px;cursor:pointer;transition:border-color .15s,box-shadow .15s;position:relative;}
+    .pv-card:hover{border-color:#1e9fff;box-shadow:0 4px 14px rgba(30,159,255,.12);}
+    .pv-card.configured{border-color:#b7eb8f;}
+    .pv-icon{flex:0 0 40px;width:40px;height:40px;border-radius:9px;background:#f5f6f8;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    .pv-icon img{width:26px;height:26px;object-fit:contain;}
+    .pv-icon .mono{filter:invert(0);}
+    .pv-body{flex:1;min-width:0;}
+    .pv-name{font-size:14px;font-weight:700;color:#222;display:flex;align-items:center;gap:6px;}
+    .pv-desc{margin-top:5px;font-size:12px;color:#888;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .pv-state{position:absolute;top:12px;right:12px;font-size:11px;border-radius:999px;padding:2px 9px;}
+    .pv-state.on{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f;}
+    .pv-state.off{background:#fff7e6;color:#fa8c16;border:1px solid #ffd591;}
+    .pv-state.none{background:#f5f5f5;color:#999;border:1px solid #e8e8e8;}
+    .pv-mask{margin-top:6px;font-size:11px;color:#52c41a;}
+    .pv-empty{color:#999;text-align:center;padding:60px 0;}
+    /* 密钥配置弹窗 */
+    .key-modal{padding:20px 24px;}
+    .key-modal .km-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
+    .key-modal .km-head img{width:38px;height:38px;object-fit:contain;background:#f5f6f8;border-radius:8px;padding:5px;}
+    .key-modal .km-head b{font-size:15px;}
+    .key-modal .km-desc{color:#888;font-size:12px;margin-top:3px;}
+    .key-modal label{display:block;font-size:12.5px;color:#555;margin:12px 0 5px;}
+    .key-modal input[type=text],.key-modal input[type=password]{width:100%;height:38px;border:1px solid #ddd;border-radius:6px;padding:0 10px;font-size:13px;outline:none;}
+    .key-modal input:focus{border-color:#1e9fff;}
+    .key-modal .km-tip{font-size:11.5px;color:#999;margin-top:5px;}
+    .key-modal .km-err{color:#f5222d;font-size:12px;min-height:18px;margin-top:8px;}
+    .key-modal .km-btns{margin-top:14px;display:flex;gap:8px;}
+    </style>
+</head>
+<body>
+<div class="layui-fluid">
+    <div class="pv-head">
+        <h2>模型与服务商 · 密钥配置</h2>
+        <p>清单与 NodeTool 引擎「模型与服务商」同源（分类/名称/图标/中文介绍）。点击卡片即可配置该服务商的 API 密钥；密钥仅保存于本租户，页面掩码显示。</p>
+    </div>
+    <div id="pvWrap"><div class="pv-empty">加载中…</div></div>
+</div>
+{include file="public/js"/}
+<script>
+var layer = layui.layer, $ = layui.$;
+var CATALOG = [], SECTIONS = {};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function loadCatalog(){
+    fetch("{:url('catalog')}", {credentials:'same-origin'}).then(function(r){return r.json()}).then(function(res){
+        if(res.status!=1){ $('#pvWrap').html('<div class="pv-empty">'+esc(res.msg||'加载失败')+'</div>'); return; }
+        CATALOG = res.data; SECTIONS = res.sections;
+        render();
+    }).catch(function(){ $('#pvWrap').html('<div class="pv-empty">网络错误</div>'); });
+}
+function fetchRow(code){
+    var row = null;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', "{:url('index')}", false);
+    xhr.send();
+    try{ var r = JSON.parse(xhr.responseText); (r.data||[]).forEach(function(x){ if(x.code===code) row=x; }); }catch(e){}
+    return row;
+}
+function render(){
+    var html = '';
+    var seen = {};
+    for(var key in SECTIONS){
+        var items = CATALOG.filter(function(p){ return p.section===key; });
+        if(!items.length) continue;
+        html += '<div class="pv-sec">'+esc(SECTIONS[key])+'</div><div class="pv-grid">';
+        items.forEach(function(p){ seen[p.code]=1; html += card(p); });
+        html += '</div>';
+    }
+    var rest = CATALOG.filter(function(p){ return !seen[p.code]; });
+    if(rest.length){
+        html += '<div class="pv-sec">其他</div><div class="pv-grid">';
+        rest.forEach(function(p){ html += card(p); });
+        html += '</div>';
+    }
+    $('#pvWrap').html(html || '<div class="pv-empty">引擎清单为空</div>');
+    $('.pv-card').on('click', function(){ openKey($(this).data('code')); });
+}
+function card(p){
+    var st = p.configured ? (p.status==1?'<span class="pv-state on">已配置</span>':'<span class="pv-state off">已停用</span>') : '<span class="pv-state none">未配置</span>';
+    var icon = p.icon ? '<img src="'+esc(p.icon)+'" alt="">' : '<span style="font-size:16px;font-weight:700;color:#aaa">'+esc(p.name.charAt(0))+'</span>';
+    return '<div class="pv-card'+(p.configured?' configured':'')+'" data-code="'+esc(p.code)+'">'+st
+        + '<div class="pv-icon">'+icon+'</div><div class="pv-body"><div class="pv-name">'+esc(p.name)+'</div>'
+        + '<div class="pv-desc">'+esc(p.description)+'</div>'
+        + (p.configured?'<div class="pv-mask">'+esc(p.key_mask)+'</div>':'')
+        + '</div></div>';
+}
+function findP(code){ for(var i=0;i<CATALOG.length;i++) if(CATALOG[i].code===code) return CATALOG[i]; return null; }
+function openKey(code){
+    var p = findP(code); if(!p) return;
+    var row = fetchRow(code);
+    var rid = row ? row.id : 0;
+    var curStatus = row ? row.status : 1;
+    var curBase = row ? (row.base_url||'') : '';
+    var html = '<div class="key-modal">'
+        + '<div class="km-head">'+(p.icon?'<img src="'+esc(p.icon)+'">':'')+'<div><b>'+esc(p.name)+'</b><div class="km-desc">'+esc(p.description)+'</div></div></div>'
+        + '<label>API 密钥'+(p.configured?'（当前 '+esc(p.key_mask)+'，留空=不修改）':'')+'</label>'
+        + '<input type="password" id="kmKey" autocomplete="new-password" placeholder="'+esc(p.env_key||'API Key')+'">'
+        + '<label>接口地址（选填）</label><input type="text" id="kmBase" placeholder="留空=官方默认端点" value="'+esc(curBase)+'">'
+        + '<div class="km-tip">密钥仅保存于本租户；保存后工作台调用优先使用租户密钥。</div>'
+        + '<div class="km-err" id="kmErr"></div>'
+        + '<div class="km-btns"><button class="layui-btn" id="kmSave">保存</button><button class="layui-btn layui-btn-primary" id="kmTest">连接测试</button>'
+        + (p.configured?'<button class="layui-btn layui-btn-danger" id="kmToggle">'+(curStatus==1?'停用':'启用')+'</button>':'')
+        + (p.docs?'<a class="layui-btn layui-btn-primary" href="'+esc(p.docs)+'" target="_blank">文档</a>':'')
+        + '</div></div>';
+    var idx = layer.open({type:1, title:false, area:['480px','480px'], content:html, shadeClose:true});
+    $('#kmSave').on('click', function(){
+        var post = {'info[id]':rid, 'info[code]':code, 'info[api_key]':$('#kmKey').val(), 'info[base_url]':$('#kmBase').val(), 'info[status]':1};
+        var ld = layer.load();
+        $.post("{:url('save')}", post, function(res){
+            layer.close(ld);
+            if(res.status==1){ layer.close(idx); layer.msg('保存成功'); loadCatalog(); }
+            else $('#kmErr').text(res.msg||'保存失败');
+        });
+    });
+    $('#kmTest').on('click', function(){
+        // 先保存（含新密钥）再测试；未配置且未填密钥则提示
+        if(!p.configured && !$('#kmKey').val()){ $('#kmErr').text('请先填写密钥'); return; }
+        var post = {'info[id]':rid, 'info[code]':code, 'info[api_key]':$('#kmKey').val(), 'info[base_url]':$('#kmBase').val(), 'info[status]':1};
+        var ld = layer.load();
+        $.post("{:url('save')}", post, function(res){
+            if(res.status!=1){ layer.close(ld); $('#kmErr').text(res.msg||'保存失败'); return; }
+            $.post("{:url('test')}", {code:code}, function(r2){
+                layer.close(ld);
+                $('#kmErr').css('color', r2.status==1?'#52c41a':'#f5222d').text(r2.msg||'');
+                loadCatalog();
+            });
+        });
+    });
+    $('#kmToggle').on('click', function(){
+        var post = {'info[id]':rid, 'info[code]':code, 'info[status]': curStatus==1?0:1};
+        $.post("{:url('save')}", post, function(res){
+            if(res.status==1){ layer.close(idx); layer.msg('已更新'); loadCatalog(); }
+            else $('#kmErr').text(res.msg||'操作失败');
+        });
+    });
+}
+loadCatalog();
+</script>
+{include file="public/copyright"/}
+<div id="NewsToolBox"></div>
+</body>
+</html>

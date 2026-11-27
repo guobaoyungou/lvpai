@@ -1,0 +1,89 @@
+<div class="dsn-panel-editor-title">页面信息设置<span style="font-size: 12px; margin-left: 10px;"></span></div>
+<div class="dsn-panel-editor-content">
+
+
+
+	<div class="layui-form-item">
+    <div class="layui-form-label">页面标题</div>
+    <div class="layui-input-inline">
+        <input class="layui-input" placeholder="页面标题，手机端的页面标题" ng-model="Edit.params.title" />
+    </div>
+	</div>
+
+	<div class="layui-form-item">
+		<div class="layui-form-label">导航背景颜色</div>
+		<!--<div class="layui-input-inline">
+			<input type="text" class="layui-input custom-placeholder" disabled placeholder="前往设置  :  系统 - 系统设置 - 主色调">
+		</div>
+		{if in_array('mp',$platform)}
+		<div class="layui-form-mid layui-word-aux" style="float:left;">微信公众号：固定颜色，不支持修改</div>
+		{/if}
+		{if in_array('wx',$platform) || in_array('alipay',$platform) || in_array('baidu',$platform) || in_array('toutiao',$platform) || in_array('qq',$platform)}
+		<div class="layui-form-mid layui-word-aux" style="float:left;">各平台小程序：小程序发布时设置颜色</div>
+		{/if}-->
+		<div class="layui-input-inline" style="width:180px">
+			<input class="radio" type="radio" name="{{Edit.id}}_NavColorType" value="0" ng-model="Edit.params.NavColorType" title="跟随系统设置"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_NavColorType" value="1" ng-model="Edit.params.NavColorType" title="自定义颜色"/>
+		</div>
+		<div class="layui-form-mid layui-word-aux" style="float:left;">仅支持小程序设置背景色</div>
+	</div>
+	<div class="layui-form-item flex" ng-show="Edit.params.NavColorType == '1'">
+		<div class="layui-form-label">设置颜色</div>
+		<div class="layui-input-inline" style="width:180px">
+			<input class="layui-input" value="{{Edit.params.NavBgColor}}" ng-model="Edit.params.NavBgColor"/>
+		</div>
+		<span class="colorpicker" coloralpha="0" ng-model="Edit.params.NavBgColor"></span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">导航文字颜色</div>
+		<div class="layui-input-inline" style="width:180px">
+			<input class="radio" type="radio" name="{{Edit.id}}_NavFontColor" value="0" ng-model="Edit.params.NavFontColor" title="跟随系统设置"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_NavFontColor" value="white" ng-model="Edit.params.NavFontColor" title="白色"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_NavFontColor" value="black" ng-model="Edit.params.NavFontColor" title="黑色"/>
+		</div>
+		<div class="layui-form-mid layui-word-aux" style="float:left;">仅支持小程序设置文字颜色</div>
+	</div>
+
+
+	<div class="layui-form-item">
+		<div class="layui-form-label">背景颜色</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_bgmode" title="纯色" value="0" ng-model="Edit.params.bgmode" />
+			<input class="radio" type="radio" name="{{Edit.id}}_bgmode" title="渐变色" value="3" ng-model="Edit.params.bgmode" />
+		</div>
+	</div>
+
+	<div class="layui-form-item" ng-show="Edit.params.bgmode==0">
+		<div class="layui-form-label">背景颜色</div>
+		<div class="layui-input-inline" style="width:180px">
+			<input class="layui-input" value="{{Edit.params.bgcolor}}" ng-model="Edit.params.bgcolor"/>
+		</div>
+		<div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgcolor"></div>
+	</div>
+	<div ng-show="Edit.params.bgmode==3">
+		<div class="layui-form-item" >
+			<div class="layui-form-label">渐变方向</div>
+			<div class="layui-input-inline">
+				<input class="radio" type="radio" name="{{Edit.id}}_bgdirection" title="从上到下" value="0" ng-model="Edit.params.bgdirection" />
+				<input class="radio" type="radio" name="{{Edit.id}}_bgdirection" title="从左到右" value="1" ng-model="Edit.params.bgdirection" />
+			</div>
+		</div>
+		<div class="layui-form-item" >
+			<div class="layui-form-label">起始色</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="layui-input" value="{{Edit.params.bgtopcolor}}" ng-model="Edit.params.bgtopcolor"/>
+			</div>
+			<div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgtopcolor"></div>
+		</div>
+		<div class="layui-form-item" >
+			<div class="layui-form-label">结束色</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="layui-input" value="{{Edit.params.bgbottomcolor}}" ng-model="Edit.params.bgbottomcolor"/>
+			</div>
+			<div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgbottomcolor"></div>
+		</div>
+	</div>
+
+
+	
+</div>

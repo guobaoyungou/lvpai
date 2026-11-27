@@ -1,0 +1,10 @@
+(global["webpackJsonp"]=global["webpackJsonp"]||[]).push([["components/dp-banner/dp-banner"],{"0caf":function(n,a,t){"use strict";Object.defineProperty(a,"__esModule",{value:!0}),a.default=void 0;var r={data:function(){return{bannerindex:0,bannerbg:""}},props:{params:{},data:{}},created:function(){this.params.navigation_bg&&this.data&&this.data.length>0&&(this.bannerbg=this.data[0].imgurl,this.bannerindex=0)},computed:{bannerStyle:function(){var n=this.params,a="";return n.background?a+="background: ".concat(n.background,";"):a+="background-color: #fff;",a+="margin: ".concat(2.2*n.margin_y,"rpx ").concat(2.2*n.margin_x,"rpx 0;"),a+="padding: ".concat(2.2*n.padding_y,"rpx ").concat(2.2*n.padding_x,"rpx;"),a},swiperStyle:function(){var n=this.params,a="";return a+="height: ".concat(2.2*n.height,"rpx;"),a}},methods:{bannerchange:function(n){var a=this,t=n.detail.current;a.bannerindex=t}}};a.default=r},1482:function(n,a,t){"use strict";var r;t.d(a,"b",(function(){return e})),t.d(a,"c",(function(){return c})),t.d(a,"a",(function(){return r}));var e=function(){var n=this,a=n.$createElement;n._self._c},c=[]},2839:function(n,a,t){"use strict";t.r(a);var r=t("0caf"),e=t.n(r);for(var c in r)"default"!==c&&function(n){t.d(a,n,(function(){return r[n]}))}(c);a["default"]=e.a},"319a":function(n,a,t){},eed1:function(n,a,t){"use strict";t.r(a);var r=t("1482"),e=t("2839");for(var c in e)"default"!==c&&function(n){t.d(a,n,(function(){return e[n]}))}(c);t("f55c6");var i,u=t("f0c5"),o=Object(u["a"])(e["default"],r["b"],r["c"],!1,null,null,null,!1,r["a"],i);a["default"]=o.exports},f55c6:function(n,a,t){"use strict";var r=t("319a"),e=t.n(r);e.a}}]);
+;(global["webpackJsonp"] = global["webpackJsonp"] || []).push([
+    'components/dp-banner/dp-banner-create-component',
+    {
+        'components/dp-banner/dp-banner-create-component':(function(module, exports, __webpack_require__){
+            __webpack_require__('a821')['createComponent'](__webpack_require__("eed1"))
+        })
+    },
+    [['components/dp-banner/dp-banner-create-component']]
+]);

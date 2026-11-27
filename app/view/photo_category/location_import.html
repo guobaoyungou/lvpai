@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>地域批量导入</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.imp-tip{color:#6b7280;font-size:12px;line-height:1.9}
+	.imp-tip code{background:#f1f2f6;padding:1px 5px;border-radius:3px;color:#1e6fff}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					<i class="fa fa-upload"></i> 地域批量导入
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="imp-tip" style="margin-bottom:10px;">
+						每行一条，用 <code>/</code> 分隔层级，自动按名称挂到对应层级（同名同父复用，缺层级自动逐级创建）。<br/>
+						支持 1～4 段：只有省份就写一段；到县区写三段；含景点写四段。单次最多 500 行，<code>#</code> 开头的行忽略。<br/>
+						示例：<code>湖南省/湘西土家族苗族自治州/凤凰县/凤凰古城</code>　<code>云南省</code>　<code>云南省/大理白族自治州/大理市/洱海</code>
+					</div>
+					<div class="layui-form-item layui-form-text">
+						<textarea id="imp-text" class="layui-textarea" style="height:280px;font-family:monospace;" placeholder="# 每行一条：省/市/县区/景点
+湖南省/湘西土家族苗族自治州/凤凰县/凤凰古城
+湖南省/张家界市/武陵源区/张家界国家森林公园
+云南省/大理白族自治州/大理市/洱海"></textarea>
+					</div>
+					<div class="layui-form-item">
+						<button class="layui-btn" id="imp-submit" type="button">开始导入</button>
+					</div>
+				</div>
+			</div>
+		</div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	document.getElementById('imp-submit').onclick = function(){
+		var text = document.getElementById('imp-text').value;
+		if(!text.trim()) return dialog('请粘贴要导入的地域数据', 0);
+		var index = layer.load();
+		$.post("{:url('import_save')}", { text: text }, function(data){
+			layer.close(index);
+			dialog(data.msg, data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.renderLocTable();
+				}, 800);
+			}
+		});
+	};
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

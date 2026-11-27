@@ -1,0 +1,10 @@
+# 自拍功能 · 人脸识别 sidecar 依赖（Python 3.10+）
+# 安装：pip3 install -r requirements.txt
+# CPU 推理（无 GPU 依赖）；insightface 首次运行自动下载 buffalo_l 模型到 ~/.insightface/models
+fastapi==0.110.0
+uvicorn==0.29.0
+pydantic==2.6.4
+numpy<2.0
+opencv-python-headless==4.9.0.80
+insightface==0.7.3
+onnxruntime==1.17.1

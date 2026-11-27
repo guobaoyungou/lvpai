@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>平台账号</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.layui-table-body .layui-table .layui-table-cell{height:auto;line-height:auto}
+	.ga-tip{margin:0 0 12px;padding:9px 12px;border-left:3px solid #FA8C16;background:#fff8ef;color:#8a6116;font-size:12px;line-height:1.8;border-radius:0 4px 4px 0}
+	.ga-tip b{font-weight:600;color:#c46f00}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">平台账号</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-tip">
+            <b>本轮不做真实 OAuth 授权。</b>此页只登记平台账号信息，「授权」按钮为占位（点击后弹层说明），不会跳转任何平台、不会写入令牌；
+            真实授权链路在 P1 接入各平台官方 API 后开放，届时凭据只落 <code>credential_ref</code> 引用键，不存明文。
+          </div>
+          <form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+            <div class="layui-inline">
+              <input type="text" name="keyword" placeholder="账号名称 / 外部账号ID" autocomplete="off" class="layui-input">
+            </div>
+            <div class="layui-inline">
+              <select name="platform">
+                <option value="">全部平台</option>
+                {foreach $platformMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <select name="auth_status">
+                <option value="">全部授权状态</option>
+                {foreach $authMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+            </div>
+          </form>
+          <div class="flex-between" style="margin-top:10px;">
+            <div class="layui-col-md8 layui-option-but">
+              <button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-del" type="button" onclick="datadel(0)">批量删除</button>
+            </div>
+            <a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">添加账号</a>
+          </div>
+          <div class="layui-col-md12 float-initial">
+            <table id="tabledata" lay-filter="tabledata"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	//行内编辑地址预先拼好：避免在 templet 字符串里嵌套引号导致模板解析歧义
+	var editUrl = "{:url('edit')}";
+	//数据表
+	var tableIns = table.render({
+		elem: '#tabledata'
+		,url: "{$Request.url}" //数据接口
+		,page: true
+		,limit: 20
+		,cols: [[ //表头
+			{type:"checkbox"},
+			{field: 'id', title: 'ID', width:70},
+			{field: 'platform_text', title: '平台', width:100},
+			{field: 'account_name', title: '账号名称', minWidth:150, templet: function(d){ return d.account_name_html || ''; }},
+			{field: 'external_account_id', title: '外部账号ID', minWidth:170, templet: function(d){
+				return d.external_account_id_html || '<span style="color:#bbb">—</span>';
+			}},
+			{field: 'auth_text', title: '授权状态', width:100, templet: function(d){
+				var cls = {'已授权':'status-green','已过期':'status-orange','未授权':'status-gray'};
+				return '<span class="status-btn '+(cls[d.auth_text]||'status-gray')+'">'+d.auth_text+'</span>';
+			}},
+			{field: 'last_check_text', title: '最近校验时间', width:150, templet: function(d){
+				return d.last_check_text || '<span style="color:#bbb">未校验</span>';
+			}},
+			{field: 'remark', title: '备注', minWidth:140, templet: function(d){
+				return d.remark_html || '<span style="color:#bbb">—</span>';
+			}},
+			{field: 'operation', title: '操作', width:200, templet: function(d){
+				return '<div>'
+					+ '<button class="table-btn" onclick="openmax(\''+editUrl+'/id/'+d.id+'\')">编辑</button>'
+					+ '<button class="table-btn" onclick="authorizePlaceholder()">授权</button>'
+					+ '<button class="table-btn" onclick="datadel('+d.id+')">删除</button>'
+					+ '</div>';
+			}}
+		]]
+	});
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		datawhere = obj.field;
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//授权按钮占位：只说明边界，不伪造任何授权流程与成功回调
+	function authorizePlaceholder(){
+		layer.alert('本轮（P0）不做真实授权，按钮仅为占位。<br><br>原因：各平台授权需先在开放平台完成应用备案与资质审核，且令牌需加密存储。<br>P1 将接入官方 API 的授权链路，届时此按钮才会跳转平台授权页。',{
+			icon: 0, title: '授权能力说明', area: '480px'
+		});
+	}
+	//删除（二次确认；后端按 aid + bid 限权，不会跨租户误删）
+	function datadel(id){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data;
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要删除选中的账号吗？删除后该账号的历史发布任务不再显示账号名称，且不可恢复！',{icon: 7, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('del')}",{ids:ids},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

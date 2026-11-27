@@ -1,0 +1,50 @@
+
+<div class="layui-form-itembox">
+	<div class="layui-form-item">
+		<div class="layui-item flex">
+			<div class="layui-form-label">商品销量</div>
+			<div class="layui-input-inline" style="padding: 3px 0px;">
+				<input class="radio" type="radio" name="{{Edit.id}}_showsales" value="0" ng-model="Edit.params.showsales" title="不显示"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_showsales" value="1" ng-model="Edit.params.showsales" title="显示"/>
+			</div>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">提示：显示销量时，销量大于0才会显示</span>
+	</div>
+	<div ng-show="Edit.params.showsales == '1'">
+		<div class="layui-form-item flex">
+			<div class="layui-form-label">字体颜色</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="layui-input" value="{{Edit.params.salescolor}}" ng-model="Edit.params.salescolor"/>
+			</div>
+			<span class="colorpicker" coloralpha="1" ng-model="Edit.params.salescolor"></span>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">字体粗细</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="radio" type="radio" name="{{Edit.id}}_salesbold" value="1" ng-model="Edit.params.salesbold" title="加粗"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_salesbold" value="0" ng-model="Edit.params.salesbold" title="正常"/>
+			</div>
+		</div>
+	</div>
+</div>
+<div class="layui-form-itembox">
+	<div class="layui-form-item">
+		<div class="flex">
+			<div class="layui-form-label">图片圆角</div>
+			<div class="slider" min="0" max="50" ng-model="Edit.params.proradius" style="width:120px"></div>
+			<span class="slider-span"><input ng-model="Edit.params.proradius"/> px</span>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">提示：仅商品图片圆角，0表示不圆角</span>
+	</div>
+
+	<div class="layui-form-item flex" >
+		<div class="layui-form-label">左右外边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.picpadding_x"  style="width:120px"></div>
+		<span class="slider-span"><input ng-model="Edit.params.picpadding_x"/> px</span>
+	</div>
+	<div class="layui-form-item flex" >
+		<div class="layui-form-label">上下外边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.picpadding_y" style="width:120px"></div>
+		<span class="slider-span"><input ng-model="Edit.params.picpadding_y"/> px</span>
+	</div>
+</div>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>安全限流</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">安全限流</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form form-label-w8" lay-filter="">
+						<blockquote class="layui-elem-quote" style="color:#333">
+							该功能用于防止系统被恶意攻击，对系统进行限流，保护系统安全。
+							<a class="layui-btn" href="javascript:;" onclick="openmax('{:url("web_system/rateLimitLog")}/isopen/1')">查看限流封禁记录</a>
+						</blockquote>
+						<fieldset class="layui-elem-field" style="margin-top:30px">
+							<legend>前端页面图形验证码</legend>
+							<div class="layui-form-item" style="margin-top:10px">
+								<label class="layui-form-label">图形验证码</label>
+								<div class="layui-input-inline" style="width:260px">
+									<input type="radio" name="ratelimit[showcaptcha]" value="1" title="开启" {if $ratelimit['showcaptcha'] == 1}checked{/if}>
+									<input type="radio" name="ratelimit[showcaptcha]" value="0" title="关闭" {if $ratelimit['showcaptcha'] == 0}checked{/if}>
+								</div>
+								<div class="layui-form-mid layui-word-aux">是否验证前端注册、登录、发送短信等图形验证码</div>
+							</div>
+						</fieldset>
+						<fieldset class="layui-elem-field" style="margin-top:30px">
+							<legend>限流场景配置</legend>
+							<div class="layui-form-item" style="margin-top:20px;border-bottom:1px solid #eee">
+								<label class="layui-form-label" style="font-weight:bold">{$group}</label>
+								<div class="layui-form-mid layui-word-aux">次/1分钟 · 次/10分钟 · 封禁秒数</div>
+								<div class="layui-form-mid layui-word-aux">关闭后不做限流检测</div>
+							</div>
+							{foreach $sceneList as $scene}
+							<div class="layui-form-item">
+								<label class="layui-form-label">{$scene['title']}</label>
+								<div class="layui-input-inline layui-module-itemL" style="width:100px">
+									<div>1分钟</div>
+									<input type="number" min="1" name="ratelimit[{$scene['name']}][per_min]" value="{$ratelimit[$scene['name']]['per_min']?:$ratelimit_floor[$scene['name']]['per_min']}" placeholder="{$ratelimit_floor[$scene['name']]['per_min']}" class="layui-input">
+									次
+								</div>
+								<div class="layui-input-inline layui-module-itemL" style="width:100px">
+									<div>10分钟</div>
+									<input type="number" min="1" name="ratelimit[{$scene['name']}][per_10min]" value="{$ratelimit[$scene['name']]['per_10min']?:$ratelimit_floor[$scene['name']]['per_10min']}" placeholder="{$ratelimit_floor[$scene['name']]['per_10min']}" class="layui-input">
+									次
+								</div>
+								<div class="layui-input-inline layui-module-itemL" style="width:100px">
+									<div>封禁秒数</div>
+									<input type="number" min="1" name="ratelimit[{$scene['name']}][ban_sec]" value="{$ratelimit[$scene['name']]['ban_sec']?:$ratelimit_floor[$scene['name']]['ban_sec']}" placeholder="{$ratelimit_floor[$scene['name']]['ban_sec']}" class="layui-input">
+									秒
+								</div>
+								<div class="layui-input-inline" style="width:260px">
+									<input type="radio" name="ratelimit[{$scene['name']}][status]" value="1" title="开启" {if $ratelimit[$scene['name']]['status'] == 1}checked{/if}>
+									<input type="radio" name="ratelimit[{$scene['name']}][status]" value="0" title="关闭" {if $ratelimit[$scene['name']]['status'] == 0}checked{/if}>
+								</div>
+<!--								<div class="layui-form-mid layui-word-aux layui-clear">系统底线：{$ratelimit_floor[$scene['name']]['per_min']}/分 · {$ratelimit_floor[$scene['name']]['per_10min']}/10分 · 封{$ratelimit_floor[$scene['name']]['ban_sec']}秒</div>-->
+								<div class="layui-form-mid layui-word-aux layui-clear" >
+									{$scene.desc}
+								</div>
+							</div>
+							{/foreach}
+						</fieldset>
+						
+						<div class="layui-form-item" style="margin-top:30px">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-block">
+								<button class="layui-btn" lay-submit lay-filter="setratelimit">保 存</button>
+							</div>
+						</div>
+					</div>
+				</div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('submit(setratelimit)', function(obj){
+		$.post("",obj.field,function(data){
+			dialog(data.msg,data.status,data.url);
+		})
+	})
+	</script>
+</body>
+</html>

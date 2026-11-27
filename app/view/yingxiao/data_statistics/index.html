@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>数据统计 - 营销数据</title>
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	{include file="public/css"/}
+{/*	<link rel="stylesheet" href="https://www.layuicdn.com/layui/css/layui.css">*/}
+	<style>
+		.layui-card{ margin-bottom: 0px; box-shadow:none}
+		.layui-card-header {
+			font-weight: bold;
+		}
+		.layui-col-space15 >*{ padding : 4px ; }
+		.chart-container {
+			height: 300px;
+			margin: 20px 0;
+		}
+		.summary-card {
+			text-align: center;
+			padding: 20px;
+			background: #fff;
+			min-height: 70px;
+		}
+		.summary-card .value {
+			font-size: 24px;
+			font-weight: bold;
+			color: #1E9FFF;
+			margin-bottom: 5px;
+		}
+		.summary-card .label {
+			color: #666;
+		}
+		.time-range-btn {
+			margin-right: 5px;
+			margin-bottom: 3px;
+		}
+		.time-range-btn.active {
+			background-color: #1E9FFF;
+			color: white;
+		}
+		.time-range-container {
+			margin-bottom: 15px;
+			/* 新增：flex 布局 + 垂直居中 */
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+		.filter-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			margin-bottom: 10px;
+			margin-top: 10px;
+			justify-content: space-between;
+		}
+		.filter-row .time-range-container {
+			margin-bottom: 0;
+			margin-right: 20px;
+		}
+		.filter-row .time-label {
+			margin-right: 10px;
+			white-space: nowrap;
+		}
+		.filter-row .right-filter-group {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+		.filter-row .filter-item {
+			margin-right: 20px;
+			margin-bottom: 0;
+		}
+		.filter-row .filter-item:last-child {
+			margin-right: 0;
+		}
+		.filter-row .filter-item .layui-form-label {
+			padding: 9px 5px;
+			width: auto;
+		}
+		.filter-row .filter-item .layui-input-inline {
+			width: 120px;
+		}
+		.filter-btns {
+			margin-left: 20px;
+			display: flex;
+			align-items: center;
+		}
+		.layui-form-item{
+			margin-bottom: 0;
+		}
+		/* 自定义日期框样式 */
+		.timezdy {
+			display: inline-block;
+			vertical-align: middle;
+		}
+		.timezdy .layui-form-item {
+			margin-bottom: 0;
+			margin-top: 0;
+		}
+
+	</style>
+</head>
+<body>
+<div class="layui-fluid">
+	<div class="layui-row" >
+		<div class="layui-card" style="padding: 4px;">
+{/*				<div class="layui-card-header">
+	<span class="breadcrumb_item">营销活动</span>
+	<span class="margin-5">/</span>
+	<span class="breadcrumb_item2">数据统计</span>
+</div>*/}
+				<div class="layui-card-body" >
+					<!-- 第一行：时间范围 + 其他筛选 -->
+					<div class="filter-row layui-form" style="display: flex; ">
+						<div class="time-range-container">
+							<span class="time-label">时间范围：</span>
+							<button type="button" class="layui-btn layui-btn-primary layui-btn-sm time-range-btn active" data-range="today">本日</button>
+							<button type="button" class="layui-btn layui-btn-primary layui-btn-sm time-range-btn" data-range="7days">近7天</button>
+							<button type="button" class="layui-btn layui-btn-primary layui-btn-sm time-range-btn" data-range="30days">近30天</button>
+							<button type="button" class="layui-btn layui-btn-primary layui-btn-sm time-range-btn" data-range="month">本月</button>
+							<button type="button" class="layui-btn layui-btn-primary layui-btn-sm time-range-btn" data-range="custom">自定义</button>
+
+							<!-- 第二行：自定义日期范围选择（默认隐藏） -->
+							<div class="filter-item" class="timezdy" id="customDateRange" style="display: none; margin-left: 10px;">
+								<div class="layui-form-item">
+									<label class="layui-form-label">选择日期范围</label>
+									<div class="layui-input-inline" style="width: 180px;">
+										<input type="text" class="layui-input" id="dateRange" placeholder="请选择日期范围">
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="right-filter-group">
+							<div class="filter-item" id="merchantFilter">
+								<div class="layui-form-item" style="margin-bottom: 0;">
+									<label class="layui-form-label">商家</label>
+									<div class="layui-input-inline" style="width: 180px;">
+										<select name="b_name" id="b_name" lay-search="" lay-filter="b_name">
+											<option value="-1">全部</option>
+											<option value="0">平台</option>
+											{foreach $business as $item}
+												<option value="{$item.id}" {if input('param.id')==$item.id}selected{/if}>{$item.name}</option>
+											{/foreach}
+										</select>
+									</div>
+								</div>
+							</div>
+
+							<div class="filter-item layui-form-item">
+								<label class="layui-form-label">配送方式</label>
+								<div class="layui-input-inline" style="width: 180px;">
+									<select name="freight_id" id="freight_id" lay-search="">
+										<option value="">全部</option>
+										{foreach $freight as $item}
+											<option value="{$item.id}" {if input('param.freight_id')==$item.id}selected{/if}>{$item.name}</option>
+										{/foreach}
+									</select>
+								</div>
+							</div>
+
+							<!-- 搜索按钮 -->
+							<div class="filter-btns">
+								<button class="layui-btn layui-btn-normal" lay-submit lay-filter="search">查询</button>
+								{/*					<button type="reset" class="layui-btn layui-btn-primary" id="resetBtn">重置</button>*/}
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 销售数据概览 -->
+			<div class="layui-row layui-col-space15">
+				<div class="layui-col-md3">
+					<div class="layui-card summary-card">
+						<div class="value" id="totalSales">0</div>
+						<div class="label">累计销售额</div>
+					</div>
+				</div>
+				<div class="layui-col-md3">
+					<div class="layui-card summary-card">
+						<div class="value" id="totalOrders">0</div>
+						<div class="label">累计订单数</div>
+					</div>
+				</div>
+				<div class="layui-col-md3">
+					<div class="layui-card summary-card">
+						<div class="value" id="totalMembers">0</div>
+						<div class="label">累计支付会员</div>
+					</div>
+				</div>
+				<div class="layui-col-md3">
+					<div class="layui-card summary-card">
+						<div class="value" id="avgPrice">0</div>
+						<div class="label">客单价</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 图表区域 -->
+			<div class="layui-card layui-col-space15">
+				<!-- 商品类型销售占比 -->
+				<div class="layui-col-md6">
+					<div class="layui-card">
+						<div class="layui-card-header">商品类型销售占比</div>
+						<div class="layui-card-body">
+							<div id="typeChart" class="chart-container"></div>
+						</div>
+					</div>
+				</div>
+
+				<!-- 销售趋势对比图 -->
+				<div class="layui-card layui-col-md6">
+					<div class="layui-card-header layui-form" >
+						销售趋势对比图
+						<div class="layui-inline layui-form-item" style="float: right;width: 120px; margin-top: 4px;">
+							<select id="trendMetric" lay-filter="trendMetric">
+								<option value="sales">销售额</option>
+								<option value="orders">订单量</option>
+								<option value="members">支付人数</option>
+							</select>
+						</div>
+					</div>
+					<div class="layui-card-body">
+						<div id="trendChart" class="chart-container"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- 会员消费数据 -->
+			<div class="layui-card layui-col-md12" style="padding: 4px;">
+				<div class="layui-card-header">会员消费数据</div>
+				<div class="layui-card-body">
+					<div id="memberChart" class="chart-container"></div>
+				</div>
+			</div>
+
+			<!-- 详细数据列表 -->
+			<div class="layui-card layui-col-md12 " style="padding: 4px;">
+				<div class="layui-card-header">详细数据列表</div>
+				<div class="layui-card-body">
+					<table class="layui-table" lay-filter="dataTable" id="dataTable">
+						<thead>
+						<tr>
+							<th>类型</th>
+							<th>销售额(元)</th>
+							<th>订单量(单)</th>
+							<th>支付会员(人)</th>
+							<th>客单价(元)</th>
+							<th>退款金额(元)</th>
+							<th>退款率(%)</th>
+						</tr>
+						</thead>
+						<tbody id="dataTable_data">
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+	<!-- 筛选条件 -->
+</div>
+{include file="public/js"/}
+{/*<script src="https://www.layuicdn.com/layui/layui.js"></script>*/}
+<script src="__STATIC__/admin/js/echarts5.5.1.min.js"></script>
+<script>
+	layui.use(['form', 'table', 'laydate', 'jquery'], function(){
+		var form = layui.form;
+		var table = layui.table;
+		var laydate = layui.laydate;
+		var $ = layui.$; // 使用layui内置的jquery
+
+		var res_data = [];
+		var qj_params = [];
+		var bid = '{$bid}';
+		var qus = 'sales';
+
+		// 当前选中的时间范围
+		var currentTimeRange = 'today';
+		var sousData = [];
+
+		fetchDataByTimeRange(currentTimeRange);
+
+		// 初始化日期范围选择
+		laydate.render({
+			elem: '#dateRange',
+			type: 'date',
+			range: '~',
+			done: function(value, date, endDate) {
+				if (value) {
+					console.log('自定义日期范围选择:', value);
+					// 可以在这里触发数据请求
+					var b_name = $('#b_name').val();
+					var freight_id = $('#freight_id').val();
+					fetchDataByTimeRange('custom', value, {b_name:b_name,freight_id:freight_id});
+				}
+			}
+		});
+
+		// 时间范围按钮点击事件
+		$('.time-range-btn').on('click', function() {
+			var range = $(this).data('range');
+
+			// 更新按钮状态
+			$('.time-range-btn').removeClass('active');
+			$(this).addClass('active');
+
+			// 显示/隐藏自定义日期选择器
+			if (range === 'custom') {
+				$('#customDateRange').show();
+				currentTimeRange = range;
+			} else {
+				$('#customDateRange').hide();
+				currentTimeRange = range;
+				var b_name = $('#b_name').val();
+				var freight_id = $('#freight_id').val();
+
+				// 触发数据请求
+				fetchDataByTimeRange(range,'', {b_name:b_name,freight_id:freight_id});
+			}
+		});
+
+		// 重置按钮点击事件
+		$('#resetBtn').on('click', function() {
+			// 重置表单
+			$('form')[0].reset();
+			form.render('select');
+
+			// 重置时间范围按钮
+			$('.time-range-btn').removeClass('active');
+			$('.time-range-btn[data-range="today"]').addClass('active');
+			currentTimeRange = 'today';
+
+			// 隐藏自定义日期选择器
+			$('#customDateRange').hide();
+
+			// 触发数据请求（重置为默认状态）
+			fetchDataByTimeRange('today');
+		});
+
+		// 配送方式选择变化事件
+		form.on('select(deliveryType)', function(data){
+			console.log('配送方式选择:', data.value);
+			// 可以在这里触发数据请求
+			fetchDataByTimeRange(currentTimeRange);
+		});
+
+		// 商家选择变化事件
+		form.on('select(merchant)', function(data){
+			console.log('商家选择:', data.value);
+			// 可以在这里触发数据请求
+			fetchDataByTimeRange(currentTimeRange);
+		});
+
+		// 数据请求函数
+		function fetchDataByTimeRange(range, customDate = null,sousData = []) {
+			var params = {
+				timeRange: range,
+				sousData: sousData,
+			};
+
+			// 如果是自定义范围，添加日期参数
+			if (range === 'custom' && customDate) {
+				params.customDate = customDate;
+			}
+
+			// 添加其他筛选条件
+			var filterData = form.val('filterForm');
+			Object.assign(params, filterData);
+
+			console.log('请求参数:', params);
+
+			qj_params = params;
+			qj_params['qus'] = qus;
+
+			// 显示加载层
+			// var loading = layer.load(1, {
+			// 	shade: [0.1, '#fff']
+			// });
+			var loading = layer.load();
+
+			$.post("{:url('index')}",{params:params},function(res){
+				// 关闭加载层
+				layer.close(loading);
+
+				if(res.status == 1){
+					// 这里模拟数据更新
+					updateDataByRange(res.data);
+					updateIndeList(res.data);
+					res_data = res.data;
+					table.reload();
+				}else {
+					dialog(res.msg,res.status);
+				}
+			})
+		}
+
+		//详细数据列表
+		function updateIndeList(range){
+
+			// 使用 layui table 重新渲染
+			table.render({
+				elem: '#dataTable',
+				data: range.type_date_arr || [],
+				cols: [[
+					{field: 'name', title: '类型', },
+					{field: 'total_money', title: '销售额(元)',  templet: function(d) {
+							return '￥' + (parseFloat(d.total_money) || 0).toFixed(2);
+						}},
+					{field: 'order_num', title: '订单量(单)', },
+					{field: 'member_num', title: '支付会员(人)', },
+					{field: 'type_kdj', title: '客单价(元)'},
+					{field: 'z_refund_money', title: '退款金额(元)',  templet: function(d) {
+							return '￥' + (parseFloat(d.z_refund_money) || 0).toFixed(2);
+						}},
+					{field: 'tkl', title: '退款率(%)',  templet: function(d) {
+							return (parseFloat(d.tkl) || 0).toFixed(2)+"%" ;
+						}}
+				]],
+				page: false, // 不需要分页（数据量少）
+				done: function() {
+					console.log('表格渲染完成');
+				}
+			});
+		}
+
+		// 根据时间范围更新数据（模拟）
+		function updateDataByRange(range) {
+			var data = range;
+
+			// 更新概览数据
+			$('#totalSales').text(data.total_money ?? 0);
+			$('#totalOrders').text(data.total_order_num ?? 0);
+			$('#totalMembers').text(data.total_member_num ?? 0);
+			$('#avgPrice').text(data.total_kdj ?? 0);
+
+			// 更新图表数据 - 这里可以根据实际数据更新图表
+			updateChartsByRange(range);
+		}
+
+		// 更新图表数据（模拟）
+		function updateChartsByRange(range) {
+			// 这里可以添加根据时间范围更新图表数据的逻辑
+			console.log('更新图表数据，时间范围:', range);
+			console.log(range.date_arr);
+
+			// 1. 更新商品类型销售占比图
+			if (typeChart && range.xszb) {
+				typeChart.setOption({
+					yAxis: {
+						data: range.xszb.map(item => item.name)
+					},
+					series: [{
+						data: range.xszb.map(item => ({
+							value: item.value,
+							percent: item.percent,
+							name: item.name
+						}))
+					}]
+				});
+				typeChart.resize();
+			}
+
+			// 2. 更新销售趋势对比图
+			if (trendChart && range) {
+				// 定义颜色列表
+				var colorList = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272'];
+				var seriesData = [];
+				range.sxqsdb.forEach(function(item, index) {
+					var seriesItem = {
+						name: item.name || item,
+						type: 'line',
+						data: item.data || [],
+						itemStyle: {
+							color: colorList[index % colorList.length]
+						}
+					};
+					seriesData.push(seriesItem);
+				});
+
+				trendChart.setOption({
+					xAxis: {
+						data: range.date_arr || []
+					},
+					legend: {
+						data: range.sxqsdb ? range.sxqsdb.map(item => item.name || item) : []
+					},
+					series: seriesData
+				});
+				trendChart.resize();
+			}
+
+			// 3. 更新会员消费数据图
+			if (memberChart && range.member_data) {
+				// 构建包含详细信息的数据
+				var memberSeriesData = range.member_data.map(function(item, index) {
+					return {
+						//range: item.range,
+						value: item.value,
+						zb: item.zb,
+						totalConsumption: item.totalConsumption,
+						rjxf: item.rjxf,
+					};
+				});
+				memberChart.setOption({
+					//动态的赋值区间，格式：'range' => '0-100',
+					// xAxis: {
+					// 	data: range.member_data.map(function(item) {
+					// 		return item.range;
+					// 	})
+					// },
+					series: [{
+						// data: range.member_data.map(item => item.value)
+						data: memberSeriesData,
+						itemStyle: {
+							color: '#1E9FFF'
+						}
+					}],
+					tooltip: {
+						trigger: 'axis',
+						axisPointer: {
+							type: 'shadow'
+						},
+						formatter: function(params) {
+							if (!params || params.length === 0) return '';
+
+							var data = params[0].data;
+							return '人数：' + data.value + '<br/>' +
+								'占比：' + data.zb + '%<br/>' +
+								'累计消费：￥' + parseFloat(data.totalConsumption) + '<br/>' +
+								'人均消费：￥' + parseFloat(data.rjxf);
+						}
+					},
+				});
+				memberChart.resize();
+			}
+		}
+
+		// 初始化ECharts图表
+		// 商品类型销售占比图 - 改为横向条状图
+		var typeChart = echarts.init(document.getElementById('typeChart'));
+		var typeOption = {
+			tooltip: {
+				trigger: 'axis',
+				axisPointer: {
+					type: 'shadow'
+				},
+				formatter: function(params) {
+					var value = params[0].value;
+					var percent = params[0].data.percent + '%';
+					return params[0].name + '<br/>销售额: ￥' + parseFloat(value).toFixed(2) + '<br/>占比: ' + percent;
+				}
+			},
+			grid: {
+				left: '3%',
+				right: '10%',
+				bottom: '3%',
+				top: '10%',
+				containLabel: true
+			},
+			xAxis: {
+				type: 'value',
+				axisLabel: {
+					formatter: function(value) {
+						return '￥' + parseFloat(value).toFixed(2);
+					}
+				},
+				// 添加自动适应最大值
+				max: function(value) {
+					return value.max * 1.1; // 适当增加上限
+				}
+			},
+			yAxis: {
+				type: 'category',
+				//data: ['商城', '拼团', '砍价', '秒杀', '团购', '服务商品'],
+				data: {:json_encode($type_name)},
+				axisLabel: {
+					fontWeight: 'bold',
+					margin: 25 // 增加右边距，确保标签有足够空间
+				}
+			},
+			series: [
+				{
+					name: '销售额',
+					type: 'bar',
+					data: [],
+					itemStyle: {
+						color: function(params) {
+							// 不同颜色显示不同商品类型
+							var colorList = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272'];
+							return colorList[params.dataIndex];
+						}
+					},
+					label: {
+						show: true,
+						position: 'right',
+						// 修复：使用函数形式的 formatter
+						formatter: function(params) {
+							return '￥'+params.value + ' (' + params.data.percent + '%)';
+						},
+						distance: 10, // 增加标签距离，避免被截断
+						// 添加文字溢出处理
+						overflow: 'break',
+					},
+					barWidth: 30
+				}
+			]
+		};
+		typeChart.setOption(typeOption);
+
+		// 销售趋势对比图
+		var trendChart = echarts.init(document.getElementById('trendChart'));
+		var trendOption = {
+			tooltip: {
+				trigger: 'axis',
+				axisPointer: {
+					type: 'cross',
+					label: {
+						backgroundColor: '#6a7985'
+					}
+				}
+			},
+			legend: {
+				//data: ['商城', '拼团', '砍价', '秒杀', '团购', '服务商品']
+				data: {:json_encode($type_name)},
+				textStyle: {
+					fontSize: 12
+				}
+			},
+			grid: {
+				left: '3%',
+				right: '4%',
+				bottom: '3%',
+				containLabel: true
+			},
+			xAxis: {
+				type: 'category',
+				boundaryGap: false,
+				data: []
+			},
+			yAxis: {
+				type: 'value',
+				axisLabel: {
+					formatter: function(value) {
+						// 根据当前指标切换格式化
+						return value;
+					}
+				},
+				// 可选：强制Y轴刻度为整数
+				minInterval: 1
+			},
+			series: []
+		};
+		trendChart.setOption(trendOption);
+
+		// 会员消费数据图
+		var memberChart = echarts.init(document.getElementById('memberChart'));
+		var memberOption = {
+			tooltip: {
+				trigger: 'axis',
+				axisPointer: {
+					type: 'shadow'
+				},
+				formatter: function(params) {
+					var value = params[0].value;
+					var percent = params[0].zb + '%';
+					return '人数：'+params[0].value + '<br/>占比：'+percent +'<br/>累计消费：￥'+params[0].totalConsumption +'<br/>人均消费: ￥' + params[0].rjxf ;
+				}
+			},
+			grid: {
+				left: '3%',
+				right: '4%',
+				bottom: '3%',
+				containLabel: true
+			},
+			xAxis: {
+				type: 'category',
+				data: {:json_encode($money_arr)},
+			},
+			yAxis: {
+				type: 'value'
+			},
+			series: [
+				{
+					name: '人数',
+					type: 'bar',
+					//data: [120, 200, 150, 80, 70, 110, 130, 100],
+					itemStyle: {
+						color: '#1E9FFF'
+					}
+				}
+			]
+		};
+		memberChart.setOption(memberOption);
+
+		// 窗口大小变化时重置图表大小
+		window.onresize = function() {
+			typeChart.resize();
+			trendChart.resize();
+			memberChart.resize();
+		};
+
+		// 表格初始化
+		table.init('dataTable', {
+			// limit: 10,
+			// page: true
+		});
+
+		// 搜索按钮点击事件
+		form.on('submit(search)', function(data){
+			console.log('搜索条件:', data.field);
+
+			// 获取当前选中的时间范围
+			var timeRange = currentTimeRange;
+
+			// 如果是自定义范围且已选择日期
+			if (timeRange === 'custom') {
+				var customDate = $('#dateRange').val();
+				if (!customDate) {
+					layer.msg('请选择自定义日期范围', {icon: 2});
+					return false;
+				}
+				fetchDataByTimeRange('custom', customDate,data.field);
+			} else {
+				fetchDataByTimeRange(timeRange,'',data.field);
+			}
+
+			return false;
+		});
+
+		// 销售趋势指标切换
+		form.on('select(trendMetric)', function(data){
+			console.log('切换指标:', data.value);
+			// 这里可以根据选择的指标更新趋势图数据
+
+			qus = data.value;
+			qj_params['qus'] = qus;
+
+			console.log(qj_params);
+			var loading = layer.load();
+			$.post("{:url('index')}",{params:qj_params},function(res){
+				// 关闭加载层
+				layer.close(loading);
+
+				if(res.status == 1){
+					// 这里模拟数据更新
+					updateDataByRange(res.data);
+					res_data = res.data;
+					table.reload();
+				}else {
+					dialog(res.msg,res.status);
+				}
+			})
+		});
+
+		// 根据商户类型隐藏商家筛选
+		// 如果是商户页面，可以取消下面这行注释
+		if(bid > 0){
+			$('#merchantFilter').hide();
+		}
+	});
+
+	layui.form.on('select(b_name)',function(data){
+		var bid = data.value; // 获取选中的商家ID
+
+		// 发送请求获取该商家的配送方式列表
+		$.post("{:url('getFreightList')}", {bid: bid}, function(res) {
+
+			if (res.status === 1 && res.data && res.data.length > 0) {
+				var freightSelect = $('#freight_id');
+				// 清空原有选项（保留"全部"选项）
+				freightSelect.html('<option value="">全部</option>');
+
+				// 遍历配送方式列表，添加新选项
+				$.each(res.data, function(index, item) {
+					var option = $('<option></option>')
+						.val(item.id)
+						.text(item.name);
+					freightSelect.append(option);
+				});
+			} else {
+				// 无数据时仅保留"全部"选项
+				$('#freight_id').html('<option value="">全部</option>');
+				layer.msg(res.msg || '该商家暂无配送方式', {icon: 2, time: 1500});
+			}
+
+			// 重新渲染layui表单，使下拉框生效
+			layui.form.render('select');
+		}, 'json').error(function() {
+			layer.msg('获取配送方式失败，请重试', {icon: 2, time: 1500});
+			// 重置配送方式下拉框
+			$('#freight_id').html('<option value="">全部</option>');
+			layui.form.render('select');
+		});
+	});
+</script>
+</body>
+</html>

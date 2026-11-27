@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "土地详情",
+  "usingComponents": {
+    "parse": "/components/parse/parse",
+    "loading": "/components/loading/loading"
+  }
+}

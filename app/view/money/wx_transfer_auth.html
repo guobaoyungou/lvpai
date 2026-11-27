@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>微信转账免确认授权记录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+			<div class="layui-card-header">
+				<span class="breadcrumb_item">财务管理</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">微信转账免确认授权记录</span>
+				{if input('param.isopen')==1}<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}	
+			</div>
+			<div class="form-search-box">	
+				<div class="layui-form layui-col-md10 layui-form-search" >		
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">{:t('会员')}ID</label>
+						<div class="layui-input-inline">
+							<input type="text" name="mid" autocomplete="off" class="layui-input" value="{$Request.param.mid}">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">状态</label>
+						<div class="layui-input-inline">
+							<select name="state">
+								<option value="">全部</option>
+								{foreach $state_arr as $state_code=>$state_name}
+								<option value="{$state_code}" {if input('param.state')===$state_code}selected{/if}>{$state_name}</option>
+								{/foreach}
+							</select>
+						</div>
+					</div>
+
+					<div class="layui-inline">
+						<label class="search-label">时间</label>
+						<div class="layui-input-inline" style="width:180px">
+							<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-button-btn " lay-submit="" lay-filter="LAY-app-forumreply-search">
+							 查询
+						</button>
+					</div>
+				</div>
+				<div class="button-box">
+					<button class="layui-btn layui-btn-primary layuiadmin-btn-list" onclick="query_all(0)">一键查询</button>
+				</div>
+			</div>
+		<div class="layui-card-body" >
+			<table id="tabledata" lay-filter="tabledata"></table>
+		</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.laydate.render({ 
+		elem: '#ctime',
+		trigger: 'click',
+		range: '~', //或 range: '~' 来自定义分割字符
+		type:'datetime'
+	});
+  var table = layui.table;
+	var datawhere = {};
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true //开启分页
+    ,cols: [[ //表头
+			{type:"checkbox"},
+      {field: 'id', title: 'ID',sort:true,width:80},
+      {field: 'mid', title: '{:t('会员')}ID',width:80},
+      {field: 'nickname', title: '{:t('会员')}信息',templet: function(d) {
+		var html = '';
+		if (d.nickname) {
+			return orderUserCellHtml(d, "{:t('会员')}",false);
+		}
+		return html;
+	  }},
+	  {field: 'appid', title: 'APPID',width:80},
+	  {field: 'platform_name', title: '授权平台',width:80},
+	  {field: 'out_authorization_no', title: '平台订单号'},
+	  {field: 'createtime', title: '创建时间',sort:true,templet:function(d){ return date('Y-m-d H:i:s',d.createtime)}},
+	  {field: 'authorize_time', title: '授权时间',sort:true,templet:function(d){ return date('Y-m-d H:i:s',d.authorize_time)}},
+	  {field: 'state_str', title: '状态',templet:function(d){
+		if(d.state=='TAKING_EFFECT') return '<span class="status-btn status-green">'+d.state_str+'</span>';
+		if(d.state=='CLOSED') return '<span class="status-btn status-red">'+d.state_str+'</span>';
+		if(d.state=='WAIT_USER_CONFIRM') return '<span class="status-btn status-orange">'+d.state_str+'</span>';
+		return '<span class="status-btn status-orange">'+d.state_str+'</span>';
+	  }},
+      {field: 'authorization_id', title: '微信授权单号'},
+	  {field: 'close_info', title: '错误信息'},
+      {field: 'op', title: '操作',templet:function(d){
+		var html = '';
+		if(d.state=='WAIT_USER_CONFIRM' || d.state=='TAKING_EFFECT'){
+			html+= '<button class="table-btn" onclick="query('+d.id+')">查询</button>';
+		}
+		return html;
+      },width:100}
+    ]]
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+	//删除
+	function datadel(id){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data; //得到选中的数据
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			var ids = [];
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要删除吗？删除后无法恢复！',{icon: 7, title:'操作确认'}, function(index){
+			//do something
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('wxauthlogdel')}",{ids:ids},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	function query(id){
+		layer.confirm('确定要查询ID：'+id+'的免确认授权记录吗？',{icon: 7, title:'操作确认'}, function(index){
+			//do something
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('wx_auth_query')}",{id:id},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	function query_all(id){
+		layer.confirm('确定所有会员的免确认授权记录吗？',{icon: 7, title:'操作确认'}, function(index){
+			//do something
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('wx_auth_query')}",{id:0},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

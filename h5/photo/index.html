@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>猫头音AI照相馆</title>
+<!-- ============================================================
+  猫头音AI照相馆 · H5 创作页（多模板批量创作）
+  流程：隐私弹窗（单独同意+留证）→ 上传人像 → 多选模板 → 一次提交多任务 → 跳支付/详情
+  ============================================================ -->
+<link rel="stylesheet" href="photo.css?v=20261127.4">
+</head>
+<body>
+
+<!-- 顶部头图 -->
+<div class="ph-hero">
+  <div class="t1">猫头音AI照相馆</div>
+  <div class="t2">AI 证件照 · 民族风写真 · 一次上传 · 秒级成片</div>
+</div>
+
+<!-- 分段切换：创作 / 我的作品 -->
+<div class="ph-seg">
+  <div class="item on" id="seg-create" data-v="create">开始创作</div>
+  <div class="item" id="seg-mine" data-v="mine">我的作品</div>
+</div>
+
+<!-- 视图：创作 -->
+<div id="view-create" class="ph-page">
+  <div class="ph-card">
+    <div class="ct">第一步 · 上传人像照片<span class="sub">正面免冠 · 光线充足 · 五官无遮挡</span></div>
+    <div class="ph-upload" id="upload-zone">
+      <div class="ico">📷</div>
+      <div class="tip" id="upload-tip">点击上传你的照片</div>
+      <div class="tip2">仅用于本次 AI 生成，可在「我的作品」中随时删除</div>
+    </div>
+    <div class="ph-upload-preview" id="upload-preview" style="display:none">
+      <img id="preview-img" src="" alt="人像预览">
+      <div class="re" id="upload-remove">更换照片</div>
+    </div>
+    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp" style="display:none">
+  </div>
+
+  <div class="ph-card">
+    <div class="ct">第二步 · 选择模板<span class="sub">可多选，一次生成多种风格</span></div>
+    <!-- 媒体类型分段：先选照片或视频，再按分类筛选 -->
+    <div class="ph-media" id="media-seg">
+      <div class="mi on" data-v="photo">照片</div>
+      <div class="mi" data-v="video">视频</div>
+    </div>
+    <!-- 分类筛选（随媒体类型动态渲染，横向滑动） -->
+    <div class="ph-cats" id="tpl-cats"></div>
+    <!-- 模板瀑布流：卡片按预览图原始宽高比等比缩放 -->
+    <div class="ph-tpl-grid" id="tpl-grid"><div class="ph-empty">模板加载中…</div></div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="ph-bar">
+    <div class="info" id="bar-info">请先上传照片并选择模板</div>
+    <button class="btn disabled" id="btn-go">立即生成</button>
+  </div>
+</div>
+
+<!-- 视图：我的作品 -->
+<div id="view-mine" style="display:none">
+  <div class="ph-card" id="mine-card">
+    <div class="ct">我的作品<span class="sub" id="mine-sub"></span></div>
+    <div id="mine-list"><div class="ph-empty">加载中…</div></div>
+  </div>
+  <div class="ph-btnrow">
+    <button class="ph-btn ghost" id="btn-refresh-mine">刷新列表</button>
+    <button class="ph-btn plain" id="btn-back-create">继续创作</button>
+  </div>
+</div>
+
+<!-- AI 标识页脚（合规：显著提示） -->
+<div class="ph-footer hasbar" id="ph-footer">
+  本服务生成内容由人工智能（AI）产生 · <a class="lnk" href="privacy.html">隐私协议</a>
+</div>
+
+<!-- 隐私弹窗（首次进入强制，单独同意+版本留证） -->
+<div class="ph-mask" id="privacy-mask" style="display:none">
+  <div class="ph-dialog">
+    <div class="dt">人像信息处理告知</div>
+    <div class="dc">
+      在使用「猫头音AI照相馆」前，请仔细阅读并理解以下内容：<br><br>
+      <b>1. 人像属于生物识别相关敏感个人信息。</b>你上传的人像照片将仅用于本次 AI 生成服务：<br>
+      · 发送至生成引擎完成 AI 换装/证件照转换；<br>
+      · 生成完成后原图与成品默认保留，用于你随时重新下载；<br>
+      · 我们不会将你的人像用于模型训练，也不会向无关第三方提供。<br><br>
+      <b>2. 保存期限：</b>成品与原图在你主动删除前持续保留；你也可以随时在「我的作品」中删除，删除后服务器上的图片文件将一并清除。<br><br>
+      <b>3. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能。<br><br>
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《猫头音AI照相馆隐私协议》</a>（当前版本：2026-11-12-v1）。
+    </div>
+    <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人像信息处理告知</label>
+    <div class="btns">
+      <div class="b1 refuse" id="privacy-refuse">不同意</div>
+      <div class="b1 ok na" id="privacy-ok">同意并继续</div>
+    </div>
+  </div>
+</div>
+
+<!-- 登录引导卡（会话失效时出现：复用平台统一登录页，非本页自绘表单） -->
+<div class="ph-mask" id="login-mask" style="display:none">
+  <div class="ph-dialog">
+    <div class="dt">请先登录</div>
+    <div class="ph-login" style="margin-top:14px">
+      <button type="button" class="ph-btn main" id="btn-login" style="width:100%">去 登 录</button>
+      <div class="hint">跳转平台统一登录/注册页（手机验证码、账号密码、微信授权均可），账号与 App / 小程序通用；登录成功后自动返回本页</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=20261127.1"></script>
+<script>
+(function () {
+  var P = window.PHOTO;
+  var state = {
+    uploaded: '',       // 已上传人像 URL
+    sel: [],            // 已选模板集合（多选）：[{id, name, price, chargeMode, pointPrice}]
+    loginChecked: false,
+    mediaType: 'photo', // 当前媒体类型 photo/video
+    category: '',       // 当前分类筛选（空=全部；分类树模式为 t{id}，老模式为 category 字符串）
+    catTree: null,      // 创作分类树（ApiPhoto/categories 动态读取；null/空数组时回落老 category chips）
+    allList: []         // 当前媒体类型的全量模板缓存（分类切换纯前端过滤，即时反馈）
+  };
+
+  /* ================= 引导流程 ================= */
+  // 1) 隐私弹窗（未同意过当前版本则强制）
+  if (!P.privacyAgreed()) {
+    P.$('#privacy-mask').style.display = 'flex';
+  }
+  var chk = P.$('#privacy-check');
+  chk.addEventListener('change', function () {
+    P.$('#privacy-ok').classList.toggle('na', !chk.checked);
+  });
+  P.$('#privacy-ok').addEventListener('click', function () {
+    if (!chk.checked) { P.toast('请先勾选同意'); return; }
+    P.agreePrivacy();
+    P.$('#privacy-mask').style.display = 'none';
+    boot();
+  });
+  P.$('#privacy-refuse').addEventListener('click', function () {
+    P.toast('不同意将无法使用 AI 照相馆服务', 2600);
+  });
+
+  // 2) 登录态探测：拉模板即验证 session
+  function boot() {
+    // 首页深链：?media=video 切换初始媒体分段（配合 ?tpl= 视频模板预选）
+    if (new URLSearchParams(location.search).get('media') == 'video') {
+      state.mediaType = 'video';
+      P.$all('#media-seg .mi').forEach(function (x) { x.classList.toggle('on', x.dataset.v == 'video'); });
+    }
+    loadTemplates();
+    loadCats();
+    loadMine();
+    // 支付完成回跳带 ?tab=mine 时直达「我的作品」查看批量进度
+    if (new URLSearchParams(location.search).get('tab') == 'mine') {
+      switchView('mine');
+    }
+  }
+  if (P.privacyAgreed()) boot();
+
+  /* ================= 登录（复用平台统一登录页） ================= */
+  // 复用位置：uniapp 编译版登录页 /h5/index.html#/pagesM/index/login（pages.json pagesM 分包）
+  // 登录页自带 frompage 回跳机制（login.vue onLoad 读 opt.frompage，登录成功 app.goto(frompage,'redirect')，
+  // H5 平台 goto 对 http(s) 外链走 location.href），登录态经 localStorage 裸键 session_id 双向互通（已实测）。
+  // 本页不重新实现登录表单/校验/接口调用，仅负责唤起与回跳后重新探测会话。
+  function showLogin() { P.$('#login-mask').style.display = 'flex'; }
+  P.$('#btn-login').addEventListener('click', function () {
+    P.gotoLogin(location.origin + location.pathname);
+  });
+
+  /* ================= 上传 ================= */
+  var fileInput = P.$('#file-input');
+  P.$('#upload-zone').addEventListener('click', function () { fileInput.click(); });
+  P.$('#upload-remove').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { P.toast('请选择图片文件'); return; }
+    if (file.size > 10 * 1024 * 1024) { P.toast('图片不能超过 10MB'); return; }
+    // 本地预览
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      P.$('#preview-img').src = e.target.result;
+      P.$('#upload-preview').style.display = 'block';
+      P.$('#upload-zone').classList.add('on');
+      P.$('#upload-tip').textContent = '重新上传';
+    };
+    reader.readAsDataURL(file);
+    // 上传
+    P.loading(true, '照片上传中…');
+    state.uploaded = '';
+    refreshBar();
+    P.upload(file, function (res) {
+      P.loading(false);
+      if (res.status == 1 && res.url) {
+        state.uploaded = res.url;
+        P.toast('照片已就绪');
+        refreshBar();
+      } else {
+        P.toast(res.msg || '上传失败，请重试');
+      }
+    });
+  });
+
+  /* ================= 模板（媒体类型 → 分类筛选 → 瀑布流） ================= */
+  // 分类中文名（老分类回落：分类树不可用/为空时与后端 photo_template.category 取值对齐，未知值原样展示）
+  var CAT_NAMES = { idphoto: '证件照', portrait: '形象照', xiezhen: '写真', guofeng: '国风' };
+
+  // 创作分类树动态读取（后台「创作→创作分类」维护；静默失败则回落老 category chips）
+  function loadCats() {
+    P.api('ApiPhoto/categories', {}, function (res) {
+      if (res.status == 1 && res.data && res.data.categories && res.data.categories.length) {
+        state.catTree = res.data.categories;
+        if (state.allList.length) renderCats(); // 模板已先到：重渲染为新分类 chips
+      }
+    });
+  }
+
+  // 模板是否命中当前分类（树模式 t{id}：cate_id 落在该一级分类子树内；老模式：category 字符串）
+  function tplMatchCat(t, v) {
+    if (v.charAt(0) === 't') {
+      var c = (state.catTree || []).filter(function (x) { return 't' + x.id == v; })[0];
+      if (!c) return false;
+      var cid = parseInt(t.cate_id || 0, 10);
+      return cid > 0 && (cid == c.id || (c.child_ids || []).indexOf(cid) != -1);
+    }
+    return t.category == v;
+  }
+
+  // 媒体类型切换：重拉该媒体全量模板，清空选中
+  P.$all('#media-seg .mi').forEach(function (mi) {
+    mi.addEventListener('click', function () {
+      if (state.mediaType == mi.dataset.v) return;
+      state.mediaType = mi.dataset.v;
+      P.$all('#media-seg .mi').forEach(function (x) { x.classList.toggle('on', x == mi); });
+      clearTplSelection();
+      loadTemplates();
+    });
+  });
+
+  // 拉取当前媒体类型的全量模板（一次拉全，分类切换纯前端过滤保证即时反馈）
+  function loadTemplates() {
+    var grid = P.$('#tpl-grid');
+    grid.innerHTML = '<div class="ph-empty">模板加载中…</div>';
+    P.api('ApiPhoto/templates', { page: 1, media_type: state.mediaType }, function (res) {
+      if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
+      if (res.status != 1) {
+        grid.innerHTML = '<div class="ph-empty">' + (res.msg || '模板加载失败') + '</div>';
+        P.toast(res.msg || '模板加载失败');
+        return;
+      }
+      state.allList = res.data.list || [];
+      state.category = '';
+      renderCats();
+      // 首页深链：?tpl=id 自动选中该模板（不在当前列表时静默忽略）
+      var wantTpl = parseInt(new URLSearchParams(location.search).get('tpl') || '0', 10);
+      if (wantTpl && !isTplSelected(wantTpl)) {
+        var t0 = state.allList.filter(function (x) { return x.id == wantTpl; })[0];
+        if (t0) toggleTpl(t0, null);
+      }
+      renderGrid();
+    });
+  }
+
+  // 渲染分类筛选 chips（优先分类树一级节点；树不可用时回落老 category）
+  function renderCats() {
+    var box = P.$('#tpl-cats');
+    var html = '<div class="chip' + (state.category == '' ? ' on' : '') + '" data-v="">全部</div>';
+    if (state.catTree && state.catTree.length) {
+      state.catTree.forEach(function (c) {
+        html += '<div class="chip' + (state.category == 't' + c.id ? ' on' : '') + '" data-v="t' + c.id + '">'
+          + c.name + '</div>';
+      });
+    } else {
+      var cats = [];
+      state.allList.forEach(function (t) {
+        if (t.category && cats.indexOf(t.category) == -1) cats.push(t.category);
+      });
+      if (!cats.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+      cats.forEach(function (c) {
+        html += '<div class="chip' + (state.category == c ? ' on' : '') + '" data-v="' + c + '">'
+          + (CAT_NAMES[c] || c) + '</div>';
+      });
+    }
+    box.style.display = 'flex';
+    box.innerHTML = html;
+    P.$all('#tpl-cats .chip').forEach(function (chip) {
+      chip.addEventListener('click', function () { applyCat(chip.dataset.v); });
+    });
+  }
+
+  // 分类切换：纯前端过滤重渲染（即时反馈）
+  function applyCat(cat) {
+    if (state.category == cat) return;
+    state.category = cat;
+    P.$all('#tpl-cats .chip').forEach(function (x) { x.classList.toggle('on', x.dataset.v == cat); });
+    renderGrid();
+  }
+
+  // 瀑布流渲染（预览图按原始宽高比等比缩放，height:auto 不裁不拉）
+  function renderGrid() {
+    var grid = P.$('#tpl-grid');
+    var list = state.category == ''
+      ? state.allList
+      : state.allList.filter(function (t) { return tplMatchCat(t, state.category); });
+    if (!list.length) {
+      grid.innerHTML = '<div class="ph-empty">'
+        + (state.mediaType == 'video' ? '视频模板即将上线，敬请期待' : '该分类暂无模板') + '</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    list.forEach(function (t) {
+      var el = document.createElement('div');
+      el.className = 'ph-tpl' + (isTplSelected(t.id) ? ' on' : '');
+      el.innerHTML =
+        '<div class="inner">' +
+        '<div class="cover">' + (t.cover ? '<img src="' + t.cover + '" alt="' + t.name + '">' : '<span>' + t.name + '</span>') + '</div>' +
+        '<div class="nm">' + t.name + '</div>' +
+        '<div class="pr' + (parseFloat(t.price) > 0 ? '' : ' free') + '">' + P.money(t.price) + '</div>' +
+        '<div class="ck">✓</div>' +
+        '</div>';
+      // 封面加载失败兜底：退回模板名文字占位，避免破图
+      var img = el.querySelector('.cover img');
+      if (img) {
+        var fb = function () {
+          var sp = document.createElement('span');
+          sp.textContent = t.name;
+          img.replaceWith(sp);
+        };
+        img.addEventListener('error', fb);
+        if (img.complete && img.naturalWidth === 0) fb();
+      }
+      el.addEventListener('click', function () {
+        toggleTpl(t, el);
+      });
+      grid.appendChild(el);
+    });
+  }
+
+  /* 多选：已选集合判断 / 加入 / 移除 */
+  function isTplSelected(id) {
+    return state.sel.some(function (s) { return s.id == id; });
+  }
+  function toggleTpl(t, el) {
+    var idx = -1;
+    for (var k = 0; k < state.sel.length; k++) { if (state.sel[k].id == t.id) { idx = k; break; } }
+    if (idx >= 0) {
+      state.sel.splice(idx, 1);
+    } else {
+      state.sel.push({
+        id: t.id, name: t.name, price: parseFloat(t.price) || 0,
+        chargeMode: t.charge_mode || 'money', pointPrice: parseInt(t.point_price, 10) || 0
+      });
+    }
+    if (el) el.classList.toggle('on', idx < 0);
+    refreshBar();
+  }
+
+  // 清空已选模板（媒体类型切换时模板集合变化，旧选择不再可靠）
+  function clearTplSelection() {
+    state.sel = [];
+    refreshBar();
+  }
+
+  function refreshBar() {
+    var btn = P.$('#btn-go'), info = P.$('#bar-info');
+    var n = state.sel.length;
+    if (state.uploaded && n > 0) {
+      btn.classList.remove('disabled');
+      info.textContent = '已选 ' + n + ' 个模板 · 合计 ' + selTotalText();
+    } else {
+      btn.classList.add('disabled');
+      // 分步提示：已选模板缺照片 / 已传照片缺模板 / 两者皆缺
+      info.textContent = n > 0
+        ? '已选 ' + n + ' 个模板，请上传照片'
+        : (state.uploaded ? '请选择模板（可多选）' : '请先上传照片');
+    }
+  }
+  // 已选集合合计文案：金额单算钱、点数单算点、全免费显示免费
+  function selTotalText() {
+    var money = 0, points = 0;
+    state.sel.forEach(function (s) {
+      if (s.chargeMode == 'point') points += s.pointPrice;
+      else money += s.price;
+    });
+    var parts = [];
+    if (money > 0) parts.push('¥' + money.toFixed(2));
+    if (points > 0) parts.push(points + ' 点');
+    return parts.length ? parts.join(' + ') : '免费';
+  }
+
+  /* ================= 下单（多模板：一次提交多个生成任务） ================= */
+  P.$('#btn-go').addEventListener('click', function () {
+    if (btnLocked(this)) return;
+    if (!state.uploaded) { P.toast('请先上传照片'); return; }
+    if (!state.sel.length) { P.toast('请选择模板'); return; }
+    if (!P.privacyAgreed()) { P.$('#privacy-mask').style.display = 'flex'; return; }
+    P.loading(true, '订单提交中…');
+    P.api('ApiPhoto/createOrder', {
+      template_ids: state.sel.map(function (s) { return s.id; }).join(','),
+      photo: state.uploaded,
+      privacy_version: P.CFG.privacyVersion
+    }, function (res) {
+      P.loading(false);
+      if (res.status != 1) { P.toast(res.msg || '下单失败'); return; }
+      var d = res.data || {};
+      var okList = (d.orders || []).filter(function (o) { return !o.fail; });
+      if (d.payorderid) {
+        // 付费（多模板合并为一个支付单）：唤起编译版 app 支付页（hash 路由）
+        if (okList.length < (d.orders || []).length) P.toast('部分模板下单失败，其余正常提交');
+        P.gotoPay(d.payorderid);
+      } else if (okList.length == 1) {
+        // 免费单模板：直接进详情页轮询生成
+        P.gotoDetail(okList[0].orderid);
+      } else if (okList.length > 1) {
+        // 多任务已提交：跳「我的作品」统一查看进度
+        P.toast('已提交 ' + okList.length + ' 个生成任务');
+        setTimeout(function () { switchView('mine'); loadMine(); }, 700);
+      }
+    });
+  });
+  function btnLocked(btn) { return btn.classList.contains('disabled'); }
+
+  /* ================= 分段切换 ================= */
+  P.$('#seg-create').addEventListener('click', function () { switchView('create'); });
+  P.$('#seg-mine').addEventListener('click', function () { switchView('mine'); loadMine(); });
+  P.$('#btn-back-create').addEventListener('click', function () { switchView('create'); });
+  P.$('#btn-refresh-mine').addEventListener('click', function () { loadMine(); });
+  function switchView(v) {
+    P.$('#seg-create').classList.toggle('on', v == 'create');
+    P.$('#seg-mine').classList.toggle('on', v == 'mine');
+    P.$('#view-create').style.display = v == 'create' ? 'block' : 'none';
+    P.$('#view-mine').style.display = v == 'mine' ? 'block' : 'none';
+    P.$('#ph-footer').classList.toggle('hasbar', v == 'create');
+    P.$('#ph-footer').style.position = v == 'create' ? 'fixed' : 'static';
+    if (v == 'mine') P.$('#ph-footer').style.padding = '10px 0 14px';
+    else P.$('#ph-footer').style.padding = '';
+  }
+
+  /* ================= 我的作品 ================= */
+  function loadMine() {
+    var box = P.$('#mine-list');
+    box.innerHTML = '<div class="ph-empty">加载中…</div>';
+    P.api('ApiPhoto/orders', { page: 1 }, function (res) {
+      if (res.status != 1) {
+        box.innerHTML = '<div class="ph-empty">' + (P.looksLikeNeedLogin(res) ? '请先登录' : (res.msg || '加载失败')) + '</div>';
+        if (P.looksLikeNeedLogin(res)) showLogin();
+        return;
+      }
+      var list = res.data.list || [];
+      P.$('#mine-sub').textContent = list.length ? '共 ' + list.length + ' 条' : '';
+      if (!list.length) { box.innerHTML = '<div class="ph-empty">还没有作品，去创作一张吧</div>'; return; }
+      box.innerHTML = '';
+      list.forEach(function (o) {
+        var st = parseInt(o.status);
+        var stCls = st == 3 ? 'ok' : (st == 4 ? 'fail' : (st == 1 || st == 2 ? 'doing' : ''));
+        var el = document.createElement('div');
+        el.className = 'ph-ord';
+        el.innerHTML =
+          '<div class="thumb">' + (st == 3 && o.output_url ? '<img src="' + o.output_url + '" loading="lazy">' : '待成片') + '</div>' +
+          '<div class="main">' +
+          '<div class="nm">' + o.template_name + '</div>' +
+          '<div class="st ' + stCls + '">' + o.status_text + (st == 0 ? ' · ' + P.moneyRaw(o.price) : '') + '</div>' +
+          '</div>' +
+          '<div class="ops"></div>';
+        var ops = el.querySelector('.ops');
+        if (st == 3 || st == 1 || st == 2 || st == 5) {
+          var op = document.createElement('div');
+          op.className = 'op';
+          op.textContent = st == 3 ? '查看' : '查看进度';
+          op.addEventListener('click', function () { P.gotoDetail(o.id); });
+          ops.appendChild(op);
+        }
+        if (st == 0) {
+          var pay = document.createElement('div');
+          pay.className = 'op';
+          pay.textContent = '去支付';
+          pay.addEventListener('click', function () { P.gotoPay(o.payorderid || 0); });
+          ops.appendChild(pay);
+        }
+        if (st != 2) { // 生成中不可删
+          var del = document.createElement('div');
+          del.className = 'op del';
+          del.textContent = '删除';
+          del.addEventListener('click', function () {
+            if (confirm('删除后原图与成品将一并清除，无法恢复，确定删除？')) {
+              P.api('ApiPhoto/delete', { orderid: o.id }, function (r) {
+                if (r.status == 1) { P.toast('已删除'); loadMine(); }
+                else P.toast(r.msg || '删除失败');
+              });
+            }
+          });
+          ops.appendChild(del);
+        }
+        box.appendChild(el);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

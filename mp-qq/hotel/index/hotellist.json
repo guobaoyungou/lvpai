@@ -1,0 +1,8 @@
+{
+  "custom_file": "hotel",
+  "usingComponents": {
+    "nodata": "/components/nodata/nodata",
+    "nomore": "/components/nomore/nomore",
+    "loading": "/components/loading/loading"
+  }
+}

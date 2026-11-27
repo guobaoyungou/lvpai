@@ -1,0 +1,1 @@
+<?php return ['wx_channels','photo_module','photo_gen_retry','photo_studio_retry','selfie_module','acquisition'];

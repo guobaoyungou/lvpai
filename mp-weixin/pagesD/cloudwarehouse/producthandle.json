@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "nomore": "/components/nomore/nomore",
+    "loading": "/components/loading/loading",
+    "nodata": "/components/nodata/nodata",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

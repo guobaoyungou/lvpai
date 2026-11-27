@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "查看图片",
+  "usingComponents": {
+    "nodata": "/components/nodata/nodata",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar"
+  }
+}

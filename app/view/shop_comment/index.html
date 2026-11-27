@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>商品评价</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.commentinfo{ max-height:62vh;overflow-y:auto;padding:0 20px 20px;background:#fff;color:#333;font-size:14px;box-sizing:border-box;}
+	.commentinfo *{box-sizing:border-box;}
+	.commentinfo .cmt-user{display:flex;align-items:center;padding:16px 0;border-bottom:1px solid #f0f0f0;}
+	.commentinfo .headimg{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#f2f3f5;flex:none;display:block;}
+	.commentinfo .cmt-user .info{flex:1;min-width:0;margin-left:12px;}
+	.commentinfo .cmt-user .nickname{color:#333;line-height:20px;word-break:break-all;}
+	.commentinfo .cmt-user .nickname .mid{color:#999;font-size:12px;}
+	.commentinfo .cmt-user .extra{color:#999;font-size:12px;line-height:18px;margin-top:2px;}
+	.commentinfo .cmt-user .time{flex:none;margin-left:12px;color:#999;font-size:12px;}
+	.commentinfo .cmt-block{margin-top:16px;}
+	.commentinfo .cmt-label{color:#999;font-size:12px;line-height:20px;margin-bottom:8px;}
+	.commentinfo .cmt-card{background:#f7f8fa;border-radius:6px;padding:12px 14px;}
+	.commentinfo .cmt-body{line-height:22px;color:#333;word-break:break-all;white-space:pre-wrap;}
+	.commentinfo .cmt-imgs{display:flex;flex-wrap:wrap;margin:0 -4px -4px;}
+	.commentinfo .cmt-imgs img{width:72px;height:72px;margin:4px;border-radius:4px;border:1px solid #ececec;object-fit:cover;cursor:pointer;display:block;}
+	.commentinfo .cmt-reply{background:#f0f5ff;border-radius:6px;padding:12px 14px;line-height:22px;color:#333;word-break:break-all;white-space:pre-wrap;}
+	.commentinfo .cmt-card:focus-within{background:#fff;box-shadow:inset 0 0 0 1px #c6d9ff;}
+	.commentinfo .cmt-textarea{display:block;width:100%;min-height:90px;padding:0;border:0;background:transparent;color:#333;font-size:14px;line-height:22px;font-family:inherit;resize:vertical;outline:none;}
+	.layui-table-view .layui-table td .table-imgbox{width:50px;height:50px;float:left;display: flex;align-items: center;justify-content: center}
+	.layui-table-view .layui-table td .table-imgbox img{max-width:50px;max-height:50px;float:left;}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card ">
+			<div class="layui-card-header">
+				<span class="breadcrumb_item">商城管理</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">商品评价</span>
+				{if input('param.isopen')==1}
+				<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}	
+			</div>
+			<div class="form-search-box">
+				<div class="layui-form layui-form-search layui-col-md8">
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">评价内容</label>
+						<div class="layui-input-inline">
+							<input type="text" name="content" autocomplete="off" class="layui-input" value="">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">评价时间</label>
+						<div class="layui-input-inline">
+							<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search" >查询</button>
+					</div>
+				</div>
+				<div class="button-box">
+					
+				</div>
+			</div>
+		<div class="layui-tab layui-tab-brief tab-status">
+			<ul class="layui-tab-title">
+				<li {if !input('?param.status') || input('param.status')===''}class="layui-this"{/if} onclick="location.href='{:url('index')}'">全部</li>
+				<li {if input('param.status')==='0'}class="layui-this"{/if} onclick="location.href='{:url('index')}/status/0'">待审核<span style="color:#ff8c16">({$daishenhe_count})</span></li>
+				<li {if input('param.status')==='1'}class="layui-this"{/if} onclick="location.href='{:url('index')}/status/1'">已审核</li>
+			</ul>
+		</div>
+		<div class="layui-card-body" >
+			<div class="layui-col-md12 layui-option-but float-initial">
+				<button class="layui-btn layui-btn-sm layui-btn-primary" onclick="datadel(0)">批量删除</button>
+				<button class="layui-btn layui-btn-sm layui-btn-primary" onclick="setst(0,1)">已审</button>
+				<button class="layui-btn layui-btn-sm layui-btn-primary" onclick="setst(0,0)">未审</button>
+			</div>
+			<div class="layui-col-md12 float-initial">
+				<table id="tabledata" lay-filter="tabledata"></table>
+			</div>
+		</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	{if input('?param.status') && input('param.status')!==''}
+	datawhere['status'] = "{$Request.param.status}";
+	{/if}
+	layui.use('flow', function(){
+		var flow = layui.flow;
+		flow.lazyimg();
+	});
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: '{$Request.url}' //数据接口
+    ,page: true //开启分页
+    ,cols: [[ //表头
+			{type:"checkbox"},
+      {field: 'id', title: 'ID',  width:60},
+      {field: 'name', title: '商品信息',width:320,templet:function(d){
+				var html = '';
+				html+='<div class="table-imgbox"><img lay-src="'+d.propic+'" src="__STATIC__/admin/layui/css/modules/layer/default/loading-2.gif"/></div>';
+				html+='<div style="float: left;width:200px;margin-left: 10px;white-space:normal;line-height:20px;">';
+				html+='<div class="proname">'+d.proname+'</div><div style="padding-top:5px;color:#f60"><span style="color:#888">'+d.ggname+'</span></div>';
+				html+='</div>';
+				return html;
+			}},
+      {field: 'nickname', title: '评价人信息',templet:function(d){ return orderUserCellHtml(d, "{:t('会员')}"); },width:150},
+      {field: 'score', title: '评分',width:80,sort: true,templet:'<div>{{d.score}}星</div>'},
+			{field: 'content', title: '评价内容'},
+      {field: 'createtime', title: '评价时间',sort: true,templet:function(d){ return date('Y-m-d H:i',d.createtime)},width:150},
+      {field: 'status', title: '状态',templet:function(d){ return d.status==1?'<button class="status-btn status-green" onclick="setst('+d.id+',0)">已审核</button>':'<button class="status-btn status-orange" onclick="setst('+d.id+',1)">待审核</button>'},width:80},
+      {field: 'operation', title: '操作',templet: '<div><button class="table-btn" onclick="showdetail({{d.id}})">详情</button><button class="table-btn" onclick="toreply({{d.id}})">回复</button><button class="table-btn" onclick="datadel({{d.id}})">删除</button></div>',width:200}
+    ]], 
+		// 监听表格的数据更新
+		done: function(res, curr, count){
+			if(document.documentElement.scrollTop >= 300){
+				document.documentElement.scrollTop = document.documentElement.scrollTop-1
+			}else{
+				document.documentElement.scrollTop = 5
+				if(document.documentElement.scrollTop>0){
+				}else{
+					$(".layui-table-body .table-imgbox").each(function(){
+						 var src = $(this).find('img').attr('lay-src');
+						 $(this).find('img').attr('src',src)
+					})
+				}
+			}
+		}
+  });
+  //日期范围选择
+  layui.laydate.render({
+	  elem: '#ctime',
+	  trigger: 'click',
+	  range: '~' //或 range: '~' 来自定义分割字符
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+	//审核状态
+	function setst(id,st){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data; //得到选中的数据
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			var ids = [];
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要改为'+(st==0?'待审核':'已审核')+'吗?',{icon: 7, title:'操作确认'}, function(index){
+			//do something
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('setst')}",{ids:ids,st:st},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+				setTimeout(function(){
+					location.reload();
+				},1000);
+			})
+		});
+	}
+	//删除
+	function datadel(id){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data; //得到选中的数据
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			var ids = [];
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要删除吗？删除后无法恢复！',{icon: 7, title:'操作确认'}, function(index){
+			//do something
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('del')}",{ids:ids},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	function showdetail(id){
+		var index = layer.load();
+		$.post("{:url('getdetail')}",{id:id},function(data){
+			layer.close(index);
+			var html = '';
+			layui.laytpl(detailtpl.innerHTML).render(data, function(html){
+				detailLayer = layer.open({type:1,area:'500px',title:'评价详情',content:html,resize:true,shadeClose:true});
+			});
+		})
+	}
+	function toreply(id){
+		layui.laytpl(replytpl.innerHTML).render({}, function(html){
+				var toreplyLayer = layer.open({type:1,title:'回复评价',area:'500px',content:html,shadeClose:true,btn:['确定','取消'],yes:function(){
+					var index = layer.load();
+					$.post("{:url('reply')}",{id:id,content:$('#replycontent').val()},function(data){
+						layer.close(index);
+						layer.close(toreplyLayer);
+						dialog(data.msg,data.status);
+					})
+				}});
+			});
+	}
+	</script>
+<script id="replytpl" type="text/html">
+<div class="commentinfo">
+	<div class="cmt-block">
+		<div class="cmt-label">回复内容</div>
+		<div class="cmt-card">
+			<textarea id="replycontent" class="cmt-textarea" placeholder="请输入回复内容"></textarea>
+		</div>
+	</div>
+</div>
+</script>
+<script id="detailtpl" type="text/html">
+<div class="commentinfo">
+	<div class="cmt-user">
+		<img class="headimg" src="{{d.member.headimg}}"/>
+		<div class="info">
+			<div class="nickname">{{d.member.nickname}}<span class="mid">（会员ID：{{d.detail.mid}}）</span></div>
+			{{# if(d.member.realname){ }}
+			<div class="extra">{{d.member.realname}} {{d.member.tel}}</div>
+			{{# } }}
+		</div>
+		<div class="time">{{date('Y-m-d H:i',d.detail.createtime)}}</div>
+	</div>
+	<div class="cmt-block">
+		<div class="cmt-label">评价内容</div>
+		<div class="cmt-card">
+			<div class="cmt-body">{{d.detail.content}}</div>
+			{{# if(d.detail.content_pic){ }}
+			<div class="cmt-imgs">
+			{{#  $.each(d.detail.content_pic,function(index,item){ }}
+				<img src="{{item}}" data-pics='{{ JSON.stringify(d.detail.content_pic) }}' data-index="{{ index }}" onclick="imagePreview(this)"/>
+			{{# });}}
+			</div>
+			{{# } }}
+		</div>
+	</div>
+	{{# if(d.detail.reply_content){ }}
+	<div class="cmt-block">
+		<div class="cmt-label">商家回复</div>
+		<div class="cmt-reply">{{d.detail.reply_content}}</div>
+	</div>
+	{{# } }}
+</div>
+</script>
+	{include file="public/copyright"/}
+</body>
+</html>

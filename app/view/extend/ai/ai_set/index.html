@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>参数设置</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    {include file="public/css"/}
+</head>
+<body>
+<div class="layui-fluid" id="app" ng-app="app" ng-controller="controller" v-cloak>
+    <div class="layui-row">
+        <div class="layui-card">
+            <div class="layui-card-header">  
+				<span class="breadcrumb_item">AI配置</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">参数设置</span> 
+			</div>
+        <div class="layui-card-body" pad15>
+            <form class="layui-form" action="">
+                <blockquote class="layui-elem-quote">
+                    阿里百炼(DashScope) AI 生成配置 — 用于商城商品信息自动生成（名称/主图/图片组/视频/卖点）
+<!--                    <a onclick="openmax('{:url('AiModel/index')}/isopen/1')" class="layui-btn layui-btn-sm layui-btn-normal" >-->
+<!--                        <i class="layui-icon layui-icon-set"></i> 模型管理-->
+<!--                    </a>-->
+                </blockquote>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">功能状态：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <input type="radio" name="info[status]" value="1" title="开启" {if ($info['status']??1)==1}checked{/if}>
+                        <input type="radio" name="info[status]" value="0" title="关闭" {if ($info['status']??1)==0}checked{/if}>
+                    </div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>API Key：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <input type="text" name="info[api_key]" lay-verify="required" class="layui-input" value="{$info['api_key']??''}" placeholder="阿里百炼 DashScope API Key">
+                    </div>
+                    <button type="button" class="layui-btn" onclick="testConnection()">测试连接</button>
+                    <div class="layui-form-mid"><a target="_blank" href="https://bailian.console.aliyun.com/cn-beijing?tab=model#/api-key">点击获取API Key</a></div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label">计费模式：</label>
+                    <div class="layui-input-block">
+                        <input type="radio" name="info[billing_mode]" value="paygo" title="按量付费" {if ($info['billing_mode']??'paygo')=='paygo'}checked{/if}>
+                        <input type="radio" name="info[billing_mode]" value="tokenplan" title="Token Plan（资源包）" {if ($info['billing_mode']??'')=='tokenplan'}checked{/if}>
+                    </div>
+                    <div class="layui-form-mid layui-word-aux">
+                        按量付费: API Key 以 sk- 或 sk-ws 开头<br>
+                        Token Plan: API Key 以 sk-sp- 开头<br>
+                        <span style="color:orange">注意：两种模式的 API Key 和 Base URL 必须配套使用，不可混用</span><br>
+                        <span style="color:orange">Token Plan只能选择指定支持的模型，订阅成功后
+                            <a target="_blank" href="https://bailian.console.aliyun.com/cn-beijing?tab=plan&commonbuy=1&orderType=buy#/efm/subscription/token-plan">登录百炼平台-订阅-我的订阅 查看支持的模型</a>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label">文本模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="info[text_model]">
+                            <option value="">-- 请选择 --</option>
+                            {foreach $models['text'] as $m}
+                            <option value="{$m.model_id}" {if ($info['text_model']??'')==$m.model_id}selected{/if}>{$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label">图片模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="info[image_model]" lay-search lay-filter="imageModelChange">
+                            {foreach $models['image'] as $m}
+                            <option value="{$m.model_id}" data-protocol="{$m.protocol}"
+                                {if ($info['image_model']??'')==$m.model_id}selected{/if}>{$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">视频模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="info[video_model]" lay-search>
+                            <option value="">-- 请选择 --</option>
+                            {foreach $models['video'] as $m}
+                            <option value="{$m.model_id}" {if ($info['video_model']??'')==$m.model_id}selected{/if}> {$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label">功能开关：</label>
+                    <div class="layui-input-block">
+                        <input type="checkbox" name="info[enable_field][]" value="all" title="全部" lay-skin="primary" {if !$info['id'] || in_array('all',$info['enable_field'])}checked{/if}/>
+                        <input type="checkbox" name="info[enable_field][]" value="name" title="名称" lay-skin="primary" {if !$info['id'] || in_array('name',$info['enable_field'])}checked{/if}/>
+                        <input type="checkbox" name="info[enable_field][]" value="pic" title="主图" lay-skin="primary" {if !$info['id'] || in_array('pic',$info['enable_field'])}checked{/if}/>
+                        <input type="checkbox" name="info[enable_field][]" value="pics" title="图片组" lay-skin="primary" {if !$info['id'] || in_array('pics',$info['enable_field'])}checked{/if}/>
+                        <input type="checkbox" name="info[enable_field][]" value="video" title="视频" lay-skin="primary" {if !$info['id'] || in_array('video',$info['enable_field'])}checked{/if}/>
+                        <input type="checkbox" name="info[enable_field][]" value="sellpoint" title="卖点" lay-skin="primary" {if !$info['id'] || in_array('sellpoint',$info['enable_field'])}checked{/if}/>
+                    </div>
+                </div>
+
+                <fieldset class="layui-elem-field layui-field-title"><legend>{:t('token')} 换算设置</legend></fieldset>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">{:t('token')}汇率：</label>
+                    <div class="layui-form-mid">1元 = </div>
+                    <div class="layui-input-inline" style="width:200px">
+                        <input type="number" name="info[token_rate]" class="layui-input" value="{$info['token_rate']??1000}" min="1" step="1">
+                    </div>
+                    <div class="layui-form-mid ">Token</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">扣费倍数：</label>
+                    <div class="layui-input-inline" style="width:200px">
+                        <input type="number" name="info[token_multiplier]" class="layui-input" value="{$info['token_multiplier']??1.00}" min="0.01" step="0.01">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux">默认 1.00 倍，用于加价（如 1.5 = 加价50%）</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">扣费公式：</label>
+                    <div class="layui-form-mid layui-word-aux">
+                        文本模型 = 接口实际消耗Token × 倍数<br>
+                        图片模型 = 单价(元) × Token汇率 × 倍数 × 张数<br>
+                        视频模型 = 单价(元) × Token汇率 × 倍数 × 秒数<br>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label"></label>
+                    <div class="layui-input-block">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="save">保存配置</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        </div>
+    </div>
+</div>
+{include file="public/js"/}
+<script>
+// 注入模型数据，用于尺寸联动
+var AI_IMAGE_MODELS = {$models['image']|json_encode};
+var modelSizeMap = {};
+AI_IMAGE_MODELS.forEach(function(m) {
+    modelSizeMap[m.id] = m.sizes || ['1024*1024'];
+});
+
+layui.use(['form'], function() {
+    var form = layui.form;
+    var $ = layui.$;
+
+    // 图片模型切换 → 更新尺寸下拉
+    form.on('select(imageModelChange)', function(data) {
+        var sizes = modelSizeMap[data.value] || ['1024*1024'];
+        var sel = $('#sel_image_size');
+        sel.empty();
+        sizes.forEach(function(s) {
+            sel.append('<option value="' + s + '">' + s + '</option>');
+        });
+        form.render('select');
+    });
+
+    // 保存
+    form.on('submit(save)', function(data) {
+        $.post("{:url('AiSet/save')}", data.field, function(res) {
+            if (res.status == 1) {
+                dialog(res.msg, 1, res.url);
+            } else {
+                dialog(res.msg, 0);
+            }
+        });
+        return false;
+    });
+
+    // Token 汇率实时预览
+    $('input[name="info[token_rate]"]').on('input', function() {
+        $('#tokenRateValue').text($(this).val() || '1000');
+    });
+});
+
+// 创建智能体
+function createAgent() {
+    var apiKey = $('input[name="info[api_key]"]').val();
+    var wsId = $('input[name="info[workspace_id]"]').val();
+    if (!apiKey) { dialog('请先配置API Key', 0); return; }
+    if (!wsId) { dialog('请填写工作空间ID', 0); return; }
+    layer.confirm('将使用当前API Key在百炼Agent Studio创建智能体，确定继续？', function(idx) {
+        layer.close(idx);
+        var loadIdx = layer.load(2, {shade: [0.3, '#000']});
+        $.post("{:url('AiSet/createAgent')}", function(res) {
+            layer.close(loadIdx);
+            dialog(res.msg, res.status);
+            if (res.status == 1) location.reload();
+        });
+    });
+}
+
+// 修改系统提示词
+function showAgentPrompt() {
+    var prompt = $('textarea[name="info[prompt_template_name]"]').val() || '你是一个专业的电商商品信息生成助手...';
+    layer.open({
+        type: 1,
+        title: '智能体系统提示词',
+        area: ['600px', '450px'],
+        content: '<div style="padding:15px"><textarea id="agentSystemPrompt" class="layui-textarea" style="height:300px;">' + prompt + '</textarea><div style="margin-top:10px;text-align:center;"><button class="layui-btn" onclick="updateAgentPrompt()">更新智能体</button></div></div>'
+    });
+}
+function updateAgentPrompt() {
+    var prompt = $('#agentSystemPrompt').val();
+    if (!prompt) { dialog('提示词不能为空', 0); return; }
+    var loadIdx = layer.load(2);
+    $.post("{:url('AiSet/updateAgent')}", {system_prompt: prompt}, function(res) {
+        layer.close(loadIdx);
+        layer.closeAll();
+        dialog(res.msg, res.status);
+    });
+}
+
+// 测试连通性
+function testConnection() {
+    var apiKey = $('input[name="info[api_key]"]').val();
+    if (!apiKey) {
+        dialog('请先填写 API Key', 0);
+        return;
+    }
+    var loadIndex = layer.load();
+    $.post("{:url('AiSet/testConnection')}", function(res) {
+        layer.close(loadIndex);
+        if (res.status == 1) {
+            dialog(res.msg, 1);
+        } else {
+            dialog(res.msg, 0);
+        }
+    });
+}
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

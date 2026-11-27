@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>GEO 问题</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-box{margin:0 0 14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	.ga-box b{color:#c46f00;font-weight:600}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          {if !$info['id']}<i class="fa fa-plus"></i> 新增问题{else}<i class="fa fa-pencil"></i> 编辑问题{/if}
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form" lay-filter="">
+            <div class="ga-box">
+              <b>问题集与内容工厂共用 ddwx_ga_prompt。</b>本页写入的行固定为
+              <code>prompt_type=geo_question</code>，<code>title</code> 存问题文本、<code>content</code> 存补充说明或期望答案要点，
+              其余字段保持原义。<br>
+              说明：问题集/问题类模板（<code>prompt_type</code> 为 <code>geo_question</code> 或 <code>geo</code>）只在 GEO 模块内使用，
+              内容工厂的模板下拉已排除它们，不会混入稿件模板列表。
+            </div>
+            <input type="hidden" name="info[id]" value="{$info.id}">
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">问题：</label>
+              <div class="layui-input-block">
+                <textarea name="info[title]" class="layui-textarea" style="height:80px;" lay-verify="required" lay-verType="tips"
+                  placeholder="按用户真实提问的口气写，越接近自然语言越好。例：艺为AI照相馆的证件照能当天出片吗？">{$info.title}</textarea>
+                <div class="layui-form-mid layui-word-aux">上限 191 字；建议一问一事，不要把多个子问题塞进一条</div>
+              </div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">补充说明：</label>
+              <div class="layui-input-block">
+                <textarea name="info[content]" class="layui-textarea" style="height:110px;"
+                  placeholder="可留空。建议写「期望答案要点」：希望引擎提到哪些事实（门店位置、价格区间、交付时长、资质），便于人工比对回答是否命中">{$info.content}</textarea>
+                <div class="layui-form-mid layui-word-aux">只作人工比对参考，本轮不会把这段内容发给任何模型</div>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">平台：</label>
+              <div class="layui-input-inline">
+                <select name="info[platform]">
+                  <option value="" {if $info['platform']==''}selected{/if}>通用（不限平台）</option>
+                  {foreach $engineMap as $k => $v}
+                  <option value="{$k}" {if $info['platform']==$k}selected{/if}>{$v}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">选具体引擎表示这条问题只针对该平台提问；录入采样时会带出该引擎</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">语言：</label>
+              <div class="layui-input-inline" style="width:120px;">
+                <input type="text" name="info[lang]" value="{$info.lang}" autocomplete="off" class="layui-input" placeholder="zh">
+              </div>
+              <div class="layui-form-mid layui-word-aux">默认 zh；多语言站点可按 zh / en 分版本登记</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">版本：</label>
+              <div class="layui-input-inline" style="width:120px;">
+                <input type="text" name="info[version]" value="{$info.version}" autocomplete="off" class="layui-input" placeholder="v1">
+              </div>
+              <div class="layui-form-mid layui-word-aux">默认 v1；问题改写后建议升版，便于区分「问题变了」和「引擎回答变了」</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">状态：</label>
+              <div class="layui-input-inline">
+                <input type="radio" name="info[status]" value="1" title="启用" {if intval($info['status'])==1}checked{/if}>
+                <input type="radio" name="info[status]" value="0" title="停用" {if intval($info['status'])!=1}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">停用后不再出现在采样录入的下拉里；已有采样不受影响</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">保 存</button>
+                <span class="ga-note" style="margin-left:10px;">保存后回到列表并刷新</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('promptSave')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					//问题集列表局部回刷；统计不依赖问题集，无需重算
+					if(parent.tableIns) parent.tableIns.reload({page:{curr:1}});
+				},900)
+			}
+		})
+		return false;
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

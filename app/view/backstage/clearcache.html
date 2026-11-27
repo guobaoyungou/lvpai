@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>清理缓存</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+      <div class="layui-card">
+        <div class="layui-card-header"><i class="fa fa-cog"></i> 清理缓存</div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form form-label-w8" lay-filter="">
+            <div class="layui-form-item">
+              <label class="layui-form-label">清理内容：</label>
+              <div class="layui-input-inline" style="width:500px">
+                <input type="checkbox" name="clean_types[]" value="admin_set"  title="系统-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="shop_sysset"  title="商城-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="business_sysset"  title="商户-系统设置" lay-skin="primary">
+              </div>
+              <div class="layui-form-mid layui-word-aux"></div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layui-card">
+        <div class="layui-card-header"><i class="fa fa-search"></i> 测试获取缓存数据</div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form form-label-w8">
+            <div class="layui-form-item">
+              <label class="layui-form-label">设置分类：</label>
+              <div class="layui-input-inline" style="width:250px">
+                <select name="cache_category" lay-filter="cache_category" lay-search="">
+                  <option value="">请选择设置分类</option>
+                  <option value="admin_set">系统-系统设置</option>
+                  <option value="shop_sysset">商城-系统设置</option>
+                  <option value="business_sysset">商户-系统设置</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">设置参数：</label>
+              <div class="layui-input-inline" style="width:350px">
+                <select name="cache_field" lay-filter="cache_field" lay-search="">
+                  <option value="">请先选择分类</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn layui-btn-normal" id="cacheQueryBtn" type="button">查 询</button>
+              </div>
+            </div>
+            <div class="layui-form-item" id="cache_result_area" style="display:none;">
+              <label class="layui-form-label">查询结果：</label>
+              <div class="layui-input-block">
+                <div style="display:inline-block;">
+                  <table class="layui-table" style="width:auto;min-width:500px;">
+                    <thead>
+                      <tr><th style="width:120px;"></th><th>值</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><b>缓存值</b></td><td><pre id="cacheVal" style="margin:0;padding:0;background:none;border:none;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;"></pre></td></tr>
+                      <tr><td><b>数据库值</b></td><td><pre id="dbVal" style="margin:0;padding:0;background:none;border:none;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;"></pre></td></tr>
+                    </tbody>
+                  </table>
+                  <div id="cache_diff_tip" style="margin-top:5px;padding-left:10px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  {include file="public/js"/}
+
+  <script>
+    // 设置参数映射（后端PHP数组转为JS对象）
+    var settingParams = {$settingParams|raw};
+
+    layui.form.on('submit(formsubmit)', function(obj){
+      var field = obj.field
+      var index = layer.load();
+      $.post("{:url('clearcache')}",field,function(data){
+        layer.close(index);
+        dialog(data.msg,data.status);
+      })
+    })
+
+    // 联动下拉：分类变更时更新参数列表
+    layui.form.on('select(cache_category)', function(data){
+      var category = data.value;
+      var $fieldSelect = $('select[name="cache_field"]');
+      $fieldSelect.empty();
+      if(category && settingParams[category]){
+        $fieldSelect.append('<option value="">请选择参数</option>');
+        $.each(settingParams[category], function(key, label){
+          $fieldSelect.append('<option value="'+key+'">'+label+' ('+key+')</option>');
+        });
+      } else {
+        $fieldSelect.append('<option value="">请先选择分类</option>');
+      }
+      layui.form.render('select');
+    });
+
+    // 格式化输出值
+    function formatVal(v){
+      if(v === null || v === undefined) return '<span style="color:#999;">null（未设置）</span>';
+      if(typeof v === 'object') return '<code>' + JSON.stringify(v, null, 2).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+      return '<code>' + String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+    }
+
+    // 简单对比（用于对象类型）
+    function jsonEqual(a, b){
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    // 查询按钮点击
+    $('#cacheQueryBtn').on('click', function(){
+      var category = $('select[name="cache_category"]').val();
+      var field = $('select[name="cache_field"]').val();
+
+      if(!category){
+        dialog('请选择设置分类', 0);
+        return;
+      }
+      if(!field){
+        dialog('请选择查询参数', 0);
+        return;
+      }
+
+      var loadIndex = layer.load();
+      $.post("{:url('cachetest')}", {
+        category: category,
+        field: field
+      }, function(res){
+        layer.close(loadIndex);
+        if(res.status == 1){
+          $('#cacheVal').html(formatVal(res.cacheValue));
+          $('#dbVal').html(formatVal(res.dbValue));
+          // 对比提示
+          var isSame = jsonEqual(res.cacheValue, res.dbValue);
+          var tipHtml = isSame
+            ? '<span style="color:green;">✓ 缓存与数据库一致</span>'
+            : '<span style="color:red;">✗ 缓存与数据库不一致</span>';
+          tipHtml += ' <span style="color:#999;font-size:12px;">分类: '+res.category+' | 参数: '+res.field+'</span>';
+          $('#cache_diff_tip').html(tipHtml);
+          $('#cache_result_area').show();
+        } else {
+          dialog(res.msg, 0);
+        }
+      }, 'json').fail(function(){
+        layer.close(loadIndex);
+        dialog('请求失败，请重试', 0);
+      });
+    });
+  </script>
+</body>
+</html>

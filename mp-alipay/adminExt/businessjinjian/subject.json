@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "商户主体",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

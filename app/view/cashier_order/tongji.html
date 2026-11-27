@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>销售统计</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">收银台</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">销售统计</span>
+         	</div>
+         	<div class="form-search-box">							
+				<div class="layui-form layui-form-search">	
+					<div class="layui-inline">
+						<label class="search-label">下单时间</label>
+						<div class="layui-input-inline" style="width:180px">
+							<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">付款时间</label>
+						<div class="layui-input-inline" style="width:180px">
+							<input type="text" name="paytime" id="paytime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+							查询
+						</button>
+					</div>
+				</div>
+				<div class="button-box">
+					<button class="layui-btn layui-btn-primary layuiadmin-btn-list" data-form-export="{:url('tjexcel')}/type/{$Request.param.type}">导出</button>
+				</div>
+				
+          	</div>
+	
+			<div class="layui-col-md12 margin-bottom-8">
+				<table class="layui-table" lay-skin="line" lay-size="lg">
+					<thead>
+						<tr>
+							<th>总销售数量：<span id="total_num" style="font-weight:bold"></span></th>
+							<th>总销售金额：<span id="total_totalprice" style="font-weight:bold"></span></th>
+							<th>总商品成本：<span id="total_chengben" style="font-weight:bold"></span></th>
+							<th>毛利润：<span id="total_lirun" style="font-weight:bold"></span></th>
+						</tr> 
+					</thead>
+				</table>
+			</div>
+
+			<div class="layui-tab layui-tab-brief tab-status">
+				<ul class="layui-tab-title">
+					<li {if input('param.type')=='1' || input('param.type')==''}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/1'">按商品统计</li>
+					<li {if input('param.type')=='2'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/2'">按规格统计</li>
+					
+				</ul>
+			</div>   
+			<div class="layui-card-body">
+				<div class="layui-col-md12">
+					<table id="tabledata" lay-filter="tabledata"></table>
+				</div>
+			</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	{if input('?param.status') && input('param.status')!==''}
+	datawhere['status'] = "{$Request.param.status}";
+	{/if}
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true //开启分页
+		,autoSort:false
+		//,size:'sm'
+    ,cols: [[ //表头
+			//{type:"checkbox"},
+      {field: 'ph', title: '排名',width:70},
+      {field: 'goodsdata', title: '商品名称',width:370,templet:function(d){
+				return '<div class="flex "><div class="table-imgbox"><img src="'+d.pic+'" /></div><div class="proname" style="margin-left:10px">' + d.name + '</div></div>';
+      }},
+		  
+			{if input('param.type')==2}
+			{field: 'ggname', title: '商品规格',},
+			{/if}
+			{field: 'num',sort: true, title: '销售数量'},
+			{field: 'totalprice',sort: true, title: '销售金额'},
+      {field: 'avgprice',sort: true, title: '平均单价'},
+      {field: 'chengben',sort: true, title: '总商品成本'},
+      {field: 'lirun',sort: true, title: '毛利润'},
+    ]]
+		,done:function(res, curr, count){
+			if(curr == 1){
+				$('#total_num').html(res.totaldata.num);
+				$('#total_totalprice').html(res.totaldata.totalprice);
+				$('#total_chengben').html(res.totaldata.chengben);
+				$('#total_lirun').html(res.totaldata.lirun);
+			}
+		}
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#ctime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#paytime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

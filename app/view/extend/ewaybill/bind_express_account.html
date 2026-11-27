@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>绑定快递公司账号</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.layui-form-label{width:130px}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					{if !$info['id']}<i class="fa fa-plus"></i> 绑定快递公司账号{else}<i class="fa fa-pencil"></i> 编辑绑定快递公司账号{/if}
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form">
+						<input type="hidden" name="info[id]" value="{$info.id}"/>
+						<div class="layui-form-item">
+							<label class="layui-form-label"><span class="redstar">*</span>快递公司：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<select name="info[express_code]" lay-search lay-filter="expressFilter">
+									<option value="">请选择快递公司</option>
+									{foreach $expressData as $v}
+									<option value="{$v.code}" data-field="{$v.field_json}" data-bind="{$v.isBind}" {if $info['express_code']==$v.code}selected{/if}>{$v.name}({$v.code})</option>
+									{/foreach}
+								</select>
+							</div>
+<!--							<div class="layui-form-mid layui-word-aux bind-tips" style="margin-left:10px;{if $isBind==0}display: none{/if}">需要联系客服绑定后才可使用</div>-->
+						</div>
+						<div class="layui-form-item" data-field-name="CustomerName" {if !in_array('CustomerName', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>客户编码：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[customer_name]" class="layui-input" value="{$info.customer_name}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">快递公司客户编码 也称客户号、月结账号、白马账号（韵达）、K码（圆通）、面单账号（中通）等</div>
+						</div>
+						<div class="layui-form-item" data-field-name="CustomerPwd" {if !in_array('CustomerPwd', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>客户密码：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[customer_pwd]" class="layui-input" value="{$info.customer_pwd}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">也称密钥、用户密码、接口联调密码、面单密码等</div>
+						</div>
+						<div class="layui-form-item" data-field-name="MonthCode" {if !in_array('MonthCode', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>月结号：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[month_code]" class="layui-input" value="{$info.month_code}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">也称密钥、月结卡号、月结编码等</div>
+						</div>
+						<div class="layui-form-item" data-field-name="SendSite" {if !in_array('SendSite', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>网点编码：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[send_site]" class="layui-input" value="{$info.send_site}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">也称客户商号ID、仓库ID、网点名称、网点编号等</div>
+						</div>
+						<div class="layui-form-item" data-field-name="SendStaff" {if !in_array('SendStaff', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>网点名称：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[send_staff]" class="layui-input" value="{$info.send_staff}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">也称取件员编号、收件快递员等</div>
+						</div>
+						<div class="layui-form-item" data-field-name="Param2" {if !in_array('Param2', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>事业部编码：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[param2]" class="layui-input" value="{$info.param2}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">例：EBU4418046000000</div>
+						</div>
+						<div class="layui-form-item" data-field-name="Param3" {if !in_array('Param3', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>AppKey：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[param3]" class="layui-input" value="{$info.param3}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">例：B4EF1D69ED**********5E60A4A00FA9</div>
+						</div>
+						<div class="layui-form-item" data-field-name="Param4" {if !in_array('Param4', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>AppSecret：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[param4]" class="layui-input" value="{$info.param4}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">例：fec4a78e48**********0f44d3d</div>
+						</div>
+						<div class="layui-form-item" data-field-name="Param5" {if !in_array('Param5', $showField)}style="display:none;"{/if}>
+							<label class="layui-form-label"><span class="redstar">*</span>AccessToken：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="info[param5]" class="layui-input" value="{$info.param5}">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">例：93e387e**********8nlmz</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label"><span class="redstar">*</span>运费支付方式：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="radio" name="info[paytype]" value="1" title="现付" {if $info['paytype']==1}checked{/if}>
+								<input type="radio" name="info[paytype]" value="2" title="到付" {if $info['paytype']==2}checked{/if}>
+								<input type="radio" name="info[paytype]" value="3" title="月结" {if $info['paytype']==3}checked{/if}>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-block">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		var index = layer.load();
+		$.post("",field,function(data){
+			layer.close(index);
+			if (data.status == 1) {
+				layer.alert(data.msg, {icon: 1}, function(index){
+					parent.layer.close(parent.layer.getFrameIndex(window.name));
+					parent.tableIns.reload();
+					layer.close(index);
+				});
+			} else {
+				layer.alert(data.msg, {icon: 2});
+			}
+		})
+	})
+    layui.form.on('select(expressFilter)',function(data){
+        var selectedValue = data.value; // 选中的快递公司 code，如 'STO'
+        var selectedOption = $(data.elem).find('option[value="' + selectedValue + '"]');
+        var fieldList = selectedOption.data('field'); // 从 data-field 获取字段数组
+        var bind = selectedOption.data('bind');
+        $('.bind-tips').toggle(bind === 1);
+        $('div[data-field-name]').each(function(){
+            var fieldName = $(this).data('field-name');
+            if (fieldList.includes(fieldName)) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+    })
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>内容工厂</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-tip{margin:0 0 12px;padding:9px 12px;border-left:3px solid #FA8C16;background:#fff8ef;color:#8a6116;font-size:12px;line-height:1.8;border-radius:0 4px 4px 0}
+	.ga-tip b{font-weight:600;color:#c46f00}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">内容工厂</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-tip">
+            <b>生成可用，发布未接。</b>AI 生成走项目既有百炼链路（与商品文案生成同一套配置），生成后是草稿，需人工编辑再送审；
+            本页不调用任何平台发布接口，<code>已发布</code> 状态在 P1 由发布任务回写，本轮不会出现。
+          </div>
+          <form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+            <div class="layui-inline">
+              <input type="text" name="keyword" placeholder="标题关键词" autocomplete="off" class="layui-input">
+            </div>
+            <div class="layui-inline">
+              <select name="status">
+                <option value="">全部状态</option>
+                {foreach $statusMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+            </div>
+          </form>
+          <div class="flex-between" style="margin-top:10px;">
+            <div class="layui-col-md8 layui-option-but">
+              <button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-del" type="button" onclick="datadel(0)">批量删除</button>
+            </div>
+            <a class="layui-btn" href="javascript:void(0)" onclick="openedit(0)">新建内容</a>
+          </div>
+          <div class="layui-col-md12 float-initial">
+            <table id="tabledata" lay-filter="tabledata"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	//地址预先拼好：避免在 templet 字符串里嵌套引号导致模板解析歧义
+	var editUrl = "{:url('edit')}";
+	var submitUrl = "{:url('submit')}";
+	var delUrl = "{:url('del')}";
+	//数据表
+	var tableIns = table.render({
+		elem: '#tabledata'
+		,url: "{$Request.url}" //数据接口
+		,page: true
+		,limit: 20
+		,cols: [[ //表头
+			{type:"checkbox"},
+			{field: 'id', title: 'ID', width:70},
+			{field: 'title', title: '标题', minWidth:240, templet: function(d){
+				return '<a href="javascript:;" style="color:#1e9fff" onclick="openedit('+d.id+')">'+(d.title_html||'（无标题）')+'</a>';
+			}},
+			{field: 'type_text', title: '类型', width:90},
+			{field: 'model_name', title: '模型', minWidth:150, templet: function(d){
+				return d.model_name_html || '<span style="color:#bbb">—</span>';
+			}},
+			{field: 'qc_text', title: '质检', width:80, templet: function(d){
+				var cls = {'通过':'status-green','不通过':'status-red','未检':'status-gray'};
+				return '<span class="status-btn '+(cls[d.qc_text]||'status-gray')+'">'+d.qc_text+'</span>';
+			}},
+			{field: 'geo_score_text', title: 'GEO 分', width:90, templet: function(d){
+				return '<span style="color:'+(parseFloat(d.geo_score_text)>0?'#333':'#bbb')+'">'+d.geo_score_text+'</span>';
+			}},
+			{field: 'ai_text', title: 'AI 标识', width:90, templet: function(d){
+				return '<span class="status-btn '+(d.ai_text=='已标识'?'status-blue':'status-gray')+'">'+d.ai_text+'</span>';
+			}},
+			{field: 'status_text', title: '状态', width:85, templet: function(d){
+				var cls = {'草稿':'status-gray','待审':'status-orange','已通过':'status-green','已驳回':'status-red','已发布':'status-blue'};
+				return '<span class="status-btn '+(cls[d.status_text]||'status-gray')+'">'+d.status_text+'</span>';
+			}},
+			{field: 'update_time_text', title: '更新时间', width:150, templet: function(d){
+				return d.update_time_text || '<span style="color:#bbb">—</span>';
+			}},
+			{field: 'operation', title: '操作', width:200, templet: function(d){
+				//只有草稿与已驳回可送审：待审重复提交、已通过/已发布再送审都会让审批单与线上内容脱节
+				var canSubmit = (d.status == 0 || d.status == 3);
+				return '<div>'
+					+ '<button class="table-btn" onclick="openedit('+d.id+')">编辑</button>'
+					+ (canSubmit ? '<button class="table-btn" onclick="dosubmit('+d.id+')">送审</button>' : '')
+					+ '<button class="table-btn" onclick="datadel('+d.id+')">删除</button>'
+					+ '</div>';
+			}}
+		]]
+	});
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		datawhere = obj.field;
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//编辑用宽屏弹层：正文是长文本，全屏 iframe 便于对照模板与字数
+	function openedit(id){
+		var url = id > 0 ? editUrl + '/id/' + id : editUrl;
+		openframe(url, id > 0 ? '编辑内容' : '新建内容', '1100px', '90%');
+	}
+	//送审（二次确认；后端会再校验状态与重复送审）
+	function dosubmit(id){
+		layer.confirm('确定把该内容送审吗？送审后内容进入审批流程，审批通过前不能再次送审。',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post(submitUrl,{id:id},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				if(data.status == 1) tableIns.reload();
+			})
+		});
+	}
+	//删除（二次确认；后端按 aid + bid 限权，不会跨租户误删）
+	function datadel(id){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data;
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要删除选中的内容吗？正文与生成记录将一并删除，且不可恢复！',{icon: 7, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post(delUrl,{ids:ids},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

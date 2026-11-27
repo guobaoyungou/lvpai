@@ -1,0 +1,96 @@
+/* ============================================================
+ * 设计编辑 - 组件编辑面板样式
+ * 由 tempnew/edit-*.html 内联样式整合，去除完全重复的规则
+ * 同名类存在不同值（组件差异），已全部保留且标注来源组件
+ * ============================================================ */
+
+/* ---------- 通用（几乎所有 edit 模板共有） ---------- */
+.slider .layui-slider .layui-slider-bar{background: #2d7bff !important;}
+.slider .layui-slider .layui-slider-wrap .layui-slider-wrap-btn{border: 2px solid #2d7bff !important;}
+.dsn-panel .slider-span input{border-radius: 5px;height: 30px;line-height: 30px;}
+.dsn-panel .slider{width: 150px;}
+.layui-btn-primary:hover {border-color: #2d7bff;color: #333}
+.padding-left5{padding-left: 5px !important;}
+
+/* ---------- title-div（列表标题）edit-article ---------- */
+.title-div{font-size: 14px;font-weight: bold;color: #2D2D2D;width: 100%;padding: 9px 0;box-sizing: border-box;}
+.title-div .icon-div {cursor: pointer;margin-right: 10px;}
+.title-div .icon-div img{width: 10px;height: 10px;}
+
+/* ---------- dsn-panel-editor-relative（编辑项容器） ---------- */
+.dsn-panel-editor-relative{width: auto;height: auto;position: relative;border-top: 1px solid #e5e5e5;} 
+.dsn-panel-editor-relative:first-child{border-top: none;} /* 列表第一项去掉上边框 */
+.dsn-panel-editor-relative .tisp-text{width: 240px;overflow: hidden;white-space: normal;text-overflow: ellipsis;}
+
+/* ---------- dsn-panel-editor-line（编辑行容器） ---------- */
+.dsn-panel-editor-line {overflow: hidden;background: #fff;border:none;border-radius: 3px;margin-top: 5px;    padding-bottom: 5px;} 
+/* ---------- dsn-panel-editor-goodimg（手动选择时 图片缩略图） ---------- */
+.dsn-panel-editor-goodimg {overflow: hidden;width: 88px;height:88px;border: none;float: left;position: relative;background: #fff;cursor: pointer;border-radius:5px;border: 1px solid #ccc; margin-right: 10px;}
+.dsn-panel-editor-goodimg img{width: 88px;height:88px} /* edit-article */
+.dsn-panel-editor-goodimg-t1{font-size: 12px;line-height: 1.2;} /* edit-tab */
+.dsn-panel-editor-goodimg-t2{height: 22px;width: 88px;background: rgba(0,0,0,0.5);position: absolute;left: 0px;bottom: 0px;font-size: 12px;text-align: center;line-height: 22px;color: #fff;}
+
+/* ---------- img-div / editor-goodimg（图片上传与遮罩） ---------- */
+.img-div{width: 88px;height:88px;cursor: pointer;border-radius: 5px;overflow: hidden;border: 1px solid #e5e5e5;} /* 多数 */
+.img-div img{width: 88px;height:88px;} /* edit-tour */
+.editor-goodimg{height: 22px;width: 89px;background: rgba(0,0,0,0.5);position: absolute;left: 0px;bottom: 0px;font-size: 12px;text-align: center;line-height: 22px;color: #fff;border-radius: 0px 0px 5px 5px;} /* 多数 */
+.editor-goodimg-userinfo{height: 22px;width: 100% !important;background: rgba(0,0,0,0.5);position: absolute;left: 0px;bottom: 0px;font-size: 12px;text-align: center;line-height: 22px;color: #fff;} /* edit-userinfo */
+
+/* ---------- icon-input / icon-div ---------- */
+.icon-input{display: flex;align-items: center;justify-content: center;width: 32px;height: 32px;cursor: pointer;}
+.icon-input img{width: 12px;height: 12px;}
+.icon-div{width: 70px;height: 70px;border-radius: 3px;background: #F7F7F7;align-items: center;cursor:pointer;} /* edit-shop */
+.icon-div img{width: 40px;height: 40px;} /* edit-shop */
+
+/* ---------- dsn-panel-editor-line-right（右侧内容区） ---------- */
+.dsn-panel-editor-line .layui-form-item .layui-input-inline { width: 97%; box-sizing: border-box; background: #F7F7F7;border-radius: 5px;}  /*dp-notice*/
+.dsn-panel-editor-line-right {margin-left: 0px;border-radius: 5px;display: flex;flex-direction: column;align-items: flex-start;justify-content: flex-end;} /* edit-pictures */
+.dsn-panel-editor-line-right .layui-input-inline{background: #F7F7F7;border-radius:5px;} /* edit-cube / edit-location / edit-pictures */
+.dsn-panel-editor-line-right .layui-input-inline .layui-input{border:none;background:none;width: 200px;} /* edit-topbar / edit-cube / edit-pictures */
+.dsn-panel-editor-line-right .layui-form-item{margin-bottom: 0px;width: 100%;} /* edit-shop */
+.dsn-panel-editor-line-right .layui-form-item .layui-input-inline{width: 97%;box-sizing: border-box;background: #F7F7F7;} /* edit-menu */
+
+
+.dsn-panel-editor-line-right .layui-form-item .layui-form-mid{float: left;padding: 5px 0!important;font-size: 12px;} /* edit-channelslive / edit-liveroom */
+.dsn-panel-editor-line-right .layui-form-item .slider{width: 165px;} /* edit-hotspot */
+
+/* ---------- layui-form-item 细节 ---------- */
+.layui-form-item .layui-input-inline{width: 230px; border-radius: 5px;} /* edit-topbar */
+.layui-form-item .layui-input-inline .layui-input{background: #F7F7F7;border:none;font-size:12px;color: #3D3D3D;border-radius:5px;}
+.layui-form-item .layui-form-mid{float: right;padding: 5px !important;font-size:12px;} 
+
+/* ---------- 编辑面板（dsn-panel-editor） ---------- */
+.dsn-panel-editor-title {font-size: 14px;font-weight:bold;color: #2D2D2D;width: 100%;padding: 9px 0;display: flex;border:none;} /* edit-topbar */
+.dsn-panel-editor-content { height: 100% !important;} /* edit-notice */
+.dsn-panel-editor-content .layui-form-item{margin-bottom: 10px;} /* edit-topbar */
+.dsn-panel-editor-content .layui-form-item .layui-form-label{font-size:12px;} /* edit-topbar */
+
+/* ---------- layui 控件主色 ---------- */
+/* edit-topbar start*/
+/* ---------- 开屏广告（ggimg） ---------- */
+.dsn-panel-editor-ggimg {width: 88px;height:88px;overflow: hidden;border-radius: 5px;border: 1px solid #ccc;float: left;position: relative;background: #fff;cursor: pointer;}
+.dsn-panel-editor-ggimg-t2{height: 22px;width: 88px;background: rgba(0,0,0,0.5);position: absolute;left: 0px;bottom: 0px;font-size: 12px;text-align: center;line-height: 22px;color: #fff;} 
+.layui-form-radio>i:hover, .layui-form-radioed>i {color: #2d7bff;}
+.layui-form-checkbox[lay-skin=primary]:hover i {border-color: #2d7bff;color: #fff}
+.layui-form-checked[lay-skin=primary] i {border-color: #2d7bff;background-color: #2d7bff;color: #fff} 
+/* edit-topbar end*/
+.layui-form-onswitch {border-color: #2d7bff;background-color: #2d7bff;} /* edit-form */
+
+/* ---------- 其他组件特有 ---------- */
+.input-text{font-size: 12px;} /* edit-topbar */
+.custom-placeholder::placeholder{color:#3D3D3D;} /* edit-topbar */
+.edui-default .edui-editor {box-sizing: border-box;} /* edit-richtext */
+.dsn-panel-editor-cube table{width: auto;} /* edit-cube */
+.layui-text{margin-left: 5px;} /* edit-business */
+.link-div{display:flex;align-items: center;justify-content: space-between;width: 100%;} /* edit-shop */
+ /* edit-map  start*/
+.imgicon-div{width:20px !important;height:20px !important;display:flex;align-items:center;justify-content: center;cursor: pointer;} /* edit-map */
+.imgicon-div img{width: 10px;height:10px;} /* edit-map */
+/* edit-map  end*/
+.upload-view{width:30px;height:30px;margin-left:10px;background-color:#ccc;justify-content: center;background-repeat: no-repeat;background-size: cover;} /* edit-userinfo */
+/*menulist 特有*/
+.dsn-panel-editor-line .layui-form-item .layui-input-inline.menulist-inline{width: 210px; }
+
+
+.manual-selection-item{ margin-bottom: 5px !important;}
+.dsn-panel-editor-line .manual-selection-item .layui-form-mid{padding:5px 5px !important;}

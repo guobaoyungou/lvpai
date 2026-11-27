@@ -1,0 +1,161 @@
+<div class="dsn-panel-editor-title">AI模板设置</div>
+<div class="dsn-panel-editor-content">
+	<div class="layui-form-item" style="margin-top: 15px;">
+		<div class="layui-form-label">与上方距离</div>
+		<div class="slider" min="-20" max="20" ng-model="Edit.params.margin_y"></div>
+		<span class="slider-span"><input ng-model="Edit.params.margin_y"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">样式选择</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_style" value="1" ng-model="Edit.params.style" title="单排"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_style" value="2" ng-model="Edit.params.style" title="双排"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_style" value="3" ng-model="Edit.params.style" title="三排"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_style" value="4" ng-model="Edit.params.style" title="横排滑动"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_style" value="5" ng-model="Edit.params.style" title="瀑布流"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">横排滑动：一屏约两个卡片，左右滑动查看更多；瀑布流：双列交错展示</span>
+	</div>
+	<div class="layui-title">模板设置</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">模板来源</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="0" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" title="手动选择"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="1" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" title="全部上架模板"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">手动选择：从已上架的AI照片模板中挑选；全部上架模板：自动展示，新增模板自动出现</span>
+	</div>
+	<div ng-show="Edit.params.aitplfrom == '1'">
+		<div class="layui-form-item">
+			<div class="layui-form-label">排序方式</div>
+			<div class="layui-input-inline">
+				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="sort" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="默认"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="createtimedesc" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="创建时间↓"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="createtime" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="创建时间↑"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="rand" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="随机"/>
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">显示数量</div>
+			<div class="layui-input-inline">
+				<input class="layui-input" ng-model="Edit.params.proshownum" ng-blur="getaitpl(Edit.id)"/>
+			</div>
+		</div>
+	</div>
+	<div ng-show="Edit.params.aitplfrom == '0'">
+		<div class="layui-form-item">
+			<div class="layui-form-label" style="width:100%">选择模板（再次点击取消选择，选择后列表实时更新）</div>
+			<div class="layui-input-inline" style="border-radius: 0;padding: 2px;width:100%">
+				<div ng-repeat="tpl in tpllist" style="float:left;width:33.3%;">
+					<input class="checkbox" type="checkbox" lay-skin="primary" value="{{tpl.id}}" title="{{tpl.name}}" ng-model="Edit.params.aitplsel[tpl.id]" ng-change="getaitpl(Edit.id)"/>
+				</div>
+			</div>
+		</div>
+		<div ng-repeat="good in Edit.data" class="dsn-panel-editor-relative">
+			<div class="dsn-panel-editor-line flex">
+				<div class="dsn-panel-editor-goodimg flex0">
+					<img ng-src="{{good.pic}}" width="100%"/>
+				</div>
+				<div class="dsn-panel-editor-line-right">
+					<div class="layui-form-item manual-selection-item">
+						<div class="layui-form-label">模板名称</div>
+						<div class="layui-form-mid layui-input-inline">{{good.name}}</div>
+					</div>
+					<div class="layui-form-item manual-selection-item">
+						<div class="layui-form-label">模板价格</div>
+						<div class="layui-form-mid layui-input-inline">{{good.pricetxt}}</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div style="line-height: 30px; text-align: center; color: #999; font-size: 12px" ng-show="!Edit.data || Edit.data.length == 0">尚未选择AI模板</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">模板名称</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showname" value="1" ng-model="Edit.params.showname" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showname" value="0" ng-model="Edit.params.showname" title="不显示"/>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">模板价格</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="1" ng-model="Edit.params.showprice" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="0" ng-model="Edit.params.showprice" title="不显示"/>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="flex">
+			<div class="layui-form-label">模板块圆角</div>
+			<div class="slider" min="0" max="50" ng-model="Edit.params.probgradius"></div>
+			<span class="slider-span"><input ng-model="Edit.params.probgradius"/> px</span>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">提示：每个模板卡片的圆角，0表示不圆角</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="flex">
+			<div class="layui-form-label">封面圆角</div>
+			<div class="slider" min="0" max="50" ng-model="Edit.params.picbgradius"></div>
+			<span class="slider-span"><input ng-model="Edit.params.picbgradius"/> px</span>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">提示：模板封面图片的圆角，0表示不圆角</span>
+	</div>
+	<div class="layui-title">组件样式</div>
+	{include file="designer_page/common/edit-background"}
+	<div class="layui-form-item">
+		<div class="layui-form-label">圆角度数</div>
+		<div class="slider" min="0" max="50" ng-model="Edit.params.bgradius"></div>
+		<span class="slider-span"><input ng-model="Edit.params.bgradius"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">左右边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.margin_x"></div>
+		<span class="slider-span"><input ng-model="Edit.params.margin_x"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">左右内边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.padding_x"></div>
+		<span class="slider-span"><input ng-model="Edit.params.padding_x"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">上下内边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.padding_y"></div>
+		<span class="slider-span"><input ng-model="Edit.params.padding_y"/> px</span>
+	</div>
+	{if !$type}
+	{if !$noshow_modules || !in_array('ModulePlatform',$noshow_modules)}
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示平台</div>
+		<div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="所有平台" name="{{Edit.id}}_platform['all']" ng-model="Edit.params.platform['all']"/>
+			{foreach $platform as $pl}
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="{:getplatformname($pl)}" name="{{Edit.id}}_platform['{$pl}']" ng-model="Edit.params.platform['{$pl}']"/>
+			{/foreach}
+		</div>
+	</div>
+	{/if}
+	{if !$noshow_modules || !in_array('ModuleQuanxian',$noshow_modules)}
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示范围</div>
+		<div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="所有人" name="{{Edit.id}}_quanxian['all']" ng-model="Edit.params.quanxian['all']"/>
+			{foreach $memberlevelList as $lv}
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="{$lv.name}" name="{{Edit.id}}_quanxian[{$lv.id}]" ng-model="Edit.params.quanxian[{$lv.id}]"/>
+			{/foreach}
+		</div>
+	</div>
+	{/if}
+	{include file="designer_page/tempnew/edit-plugin-mendian" /}
+	<div class="layui-form-item" ng-show="!Edit.params.quanxian['all']">
+    <div class="layui-form-label">显示用户</div>
+    <div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="layui-input" ng-model="Edit.params.showmids"/>
+    </div>
+		<div class="layui-form-mid layui-word-aux" style="float: left;">填写用户ID，多个用英文标点逗号(,)分割
+	</div>
+	{else}
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有平台" name="{{Edit.id}}_platform['all']" ng-model="Edit.params.platform['all']"/>
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有人" name="{{Edit.id}}_quanxian['all']" ng-model="Edit.params.quanxian['all']"/>
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有门店" name="{{Edit.id}}_mendian['all']" ng-model="Edit.params.mendian['all']"/>
+	{/if}
+</div>

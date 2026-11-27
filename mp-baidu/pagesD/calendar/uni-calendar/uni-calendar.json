@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "calendar-item": "/pagesD/calendar/uni-calendar/uni-calendar-item"
+  }
+}

@@ -1,0 +1,77 @@
+<div class="layui-title">标题样式</div>
+
+	<div class="layui-form-item">
+		<div class="layui-form-label">是否显示</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_isshowtitle" value="1" ng-model="Edit.params.isshowtitle" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_isshowtitle" value="0" ng-model="Edit.params.isshowtitle" title="不显示"/>
+		</div>
+	</div>
+
+	<div ng-show="Edit.params.isshowtitle == 1">
+		<div class="layui-form-item" >
+			<div class="layui-form-label">标题内容</div>
+			<div class="layui-input-inline">
+				<input class="layui-input" ng-model="Edit.params.title"/>
+			</div>
+		</div>
+		<div class="layui-form-item" >
+			<div class="layui-form-label">标题大小</div>
+			<div class="slider" min="10" max="40" ng-model="Edit.params.titlesize"></div>
+			<span class="slider-span"><input ng-model="Edit.params.titlesize"/> px</span>
+		</div>
+		<div class="layui-form-item" >
+			<div class="layui-form-label" ng-model="Edit.params.titlecolor">标题颜色</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="layui-input" value="{{Edit.params.titlecolor}}" ng-model="Edit.params.titlecolor"/>
+			</div>
+			<span class="colorpicker" coloralpha="1" ng-model="Edit.params.titlecolor"></span>
+		</div>
+
+		<div class="layui-form-item">
+			<div class="layui-form-label">备注内容</div>
+			<div class="layui-input-inline">
+				<input class="layui-input" ng-model="Edit.params.title2" />
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">备注大小</div>
+			<div class="slider" min="10" max="40" ng-model="Edit.params.titlesize2"></div>
+			<span class="slider-span"><input ng-model="Edit.params.titlesize2"/> px</span>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">备注颜色</div>
+			<div class="layui-input-inline" style="width:180px">
+				<input class="layui-input" value="{{Edit.params.titlecolor2}}" ng-model="Edit.params.titlecolor2"/>
+			</div>
+			<span class="colorpicker" coloralpha="1" ng-model="Edit.params.titlecolor2"></span>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">右箭头</div>
+			<div class="layui-input-inline">
+				<input class="radio" type="radio" name="{{Edit.id}}_arrowshow" value="1" ng-model="Edit.params.arrowshow" title="显示"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_arrowshow" value="0" ng-model="Edit.params.arrowshow" title="不显示"/>
+			</div>
+		</div>
+
+		<div class="layui-form-item">
+			<div class="layui-form-label">跳转链接</div>
+			<div class="layui-input-inline flex-y-center">
+				<input class="layui-input" value="" ng-model="Edit.params.hrefurl" placeholder="选择链接" />
+				<div class="icon-input" ng-click="chooseUrl(Edit.id, -1)">
+					<img src="{$Think.const.PRE_URL}/static/admin/img/diyadd.png"/>
+				</div>
+			</div>
+			<div class="layui-form-mid layui-word-aux" style="float: left" >{{Edit.params.hrefname}}</div>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">左右内边距</div>
+			<div class="slider" min="0" max="40" ng-model="Edit.params.tpadding_x"></div>
+			<span class="slider-span"><input ng-model="Edit.params.tpadding_x"/> px</span>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">上下内边距</div>
+			<div class="slider" min="0" max="40" ng-model="Edit.params.tpadding_y"></div>
+			<span class="slider-span"><input ng-model="Edit.params.tpadding_y"/> px</span>
+		</div>
+	</div>

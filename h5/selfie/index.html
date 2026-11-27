@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>猫头音AI自拍瞬间</title>
+<!-- ============================================================
+  猫头音AI自拍瞬间 · H5 门店页（扫码 ?md=门店id 进入）
+  流程：storeInfo(门店+隐私版本+模板墙,免登录) → 人脸专版隐私弹窗(版本强校验)
+       → 自拍上传 → 人脸检索(命中水印墙,自拍照服务端即刻删) → 单选照片+单选模板
+       → 下单 → 跳支付/详情轮询
+  样式：复用 ../photo/photo.css（零构建静态实现）
+  ============================================================ -->
+<link rel="stylesheet" href="../photo/photo.css?v=20261127.4">
+<style>
+/* —— 本页特有：检索墙水印卡（结构与模板卡同构，复用 ph-tpl 系列类，仅补徽标行） —— */
+.sf-badge { padding: 0 10px 10px; font-size: 11px; color: #9ca3af; display: flex; gap: 8px; }
+.sf-badge b { color: #8b7bc7; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- 顶部头图（门店名动态渲染） -->
+<div class="ph-hero">
+  <div class="t1" id="hero-store">猫头音AI自拍瞬间</div>
+  <div class="t2">拍一张自拍 · 找回现场好照片 · AI 一键成大片</div>
+</div>
+
+<!-- 分段切换：现场照片 / 我的作品 -->
+<div class="ph-seg">
+  <div class="item on" id="seg-create" data-v="create">现场照片</div>
+  <div class="item" id="seg-mine" data-v="mine">我的作品</div>
+</div>
+
+<!-- 视图：创作 -->
+<div id="view-create" class="ph-page">
+  <div class="ph-card">
+    <div class="ct">第一步 · 拍一张自拍<span class="sub">正对镜头 · 露出正脸 · 用于检索你的现场照片</span></div>
+    <div class="ph-upload" id="upload-zone">
+      <div class="ico">🤳</div>
+      <div class="tip" id="upload-tip">点击拍照 / 上传自拍</div>
+      <div class="tip2">自拍照片仅用于人脸检索，检索完成即刻删除，不留存</div>
+    </div>
+    <div class="ph-upload-preview" id="upload-preview" style="display:none">
+      <img id="preview-img" src="" alt="自拍预览">
+      <div class="re" id="upload-remove">重新拍摄</div>
+    </div>
+    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" capture="user" style="display:none">
+  </div>
+
+  <div class="ph-card" id="card-hits" style="display:none">
+    <div class="ct">你的现场照片<span class="sub">选中一张进行 AI 生成（预览带水印，成品无水印）</span></div>
+    <div class="ph-tpl-grid" id="hit-grid"></div>
+    <div class="ph-btnrow" style="margin:6px 0 0">
+      <button class="ph-btn plain" id="btn-research">没找到？换一张自拍重新检索</button>
+    </div>
+  </div>
+
+  <div class="ph-card" id="card-tpl" style="display:none">
+    <div class="ct">第二步 · 选择模板<span class="sub">选一个喜欢的风格</span></div>
+    <div class="ph-tpl-grid" id="tpl-grid"><div class="ph-empty">模板加载中…</div></div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="ph-bar">
+    <div class="info" id="bar-info">先拍一张自拍，找回现场照片</div>
+    <button class="btn disabled" id="btn-go">立即生成</button>
+  </div>
+</div>
+
+<!-- 视图：我的作品 -->
+<div id="view-mine" style="display:none">
+  <div class="ph-card" id="mine-card">
+    <div class="ct">我的作品<span class="sub" id="mine-sub"></span></div>
+    <div id="mine-list"><div class="ph-empty">加载中…</div></div>
+  </div>
+  <div class="ph-btnrow">
+    <button class="ph-btn ghost" id="btn-refresh-mine">刷新列表</button>
+    <button class="ph-btn plain" id="btn-back-create">继续创作</button>
+  </div>
+</div>
+
+<!-- AI 标识页脚（合规：显著提示） -->
+<div class="ph-footer hasbar" id="ph-footer">
+  本服务生成内容由人工智能（AI）产生 · <a class="lnk" href="privacy.html">隐私协议</a>
+</div>
+
+<!-- 隐私弹窗（人脸专版：敏感个人信息单独同意，版本动态渲染） -->
+<div class="ph-mask" id="privacy-mask" style="display:none">
+  <div class="ph-dialog">
+    <div class="dt">人脸信息处理告知</div>
+    <div class="dc">
+      在使用「猫头音AI自拍瞬间」前，请仔细阅读并理解以下内容：<br><br>
+      <b>1. 人脸信息属于敏感个人信息。</b>本服务将在门店现场抓拍照片、提取人脸特征（不可还原为照片的数学向量），用于：<br>
+      · 你自拍后，将你与现场抓拍照进行比对，帮你找回自己的照片；<br>
+      · 你选定的现场照片将发送至 AI 生成引擎完成模板生成。<br><br>
+      <b>2. 最小化留存：</b>你的检索自拍照在检索完成后<b>即刻删除</b>；现场抓拍照片与人脸特征默认留存 30 天，到期自动物理删除。<br><br>
+      <b>3. 我们不会</b>将你的人脸信息用于模型训练或提供给无关第三方，识别在本平台服务器内完成。<br><br>
+      <b>4. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能；你可当场要求店员删除抓拍记录。<br><br>
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《猫头音AI自拍瞬间隐私协议》</a>（当前版本：<span id="pv-ver">-</span>）。
+    </div>
+    <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人脸信息处理告知</label>
+    <div class="btns">
+      <div class="b1 refuse" id="privacy-refuse">不同意</div>
+      <div class="b1 ok na" id="privacy-ok">同意并继续</div>
+    </div>
+  </div>
+</div>
+
+<!-- 登录引导卡（会话失效时出现：复用平台统一登录页） -->
+<div class="ph-mask" id="login-mask" style="display:none">
+  <div class="ph-dialog">
+    <div class="dt">请先登录</div>
+    <div class="ph-login" style="margin-top:14px">
+      <button type="button" class="ph-btn main" id="btn-login" style="width:100%">去 登 录</button>
+      <div class="hint">跳转平台统一登录/注册页，账号与 App / 小程序通用；登录成功后自动返回本页</div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=20261127.1"></script>
+<script>
+(function () {
+  var P = window.SELFIE;
+  var qs = new URLSearchParams(location.search);
+  var state = {
+    md: parseInt(qs.get('md') || '0', 10), // 门店 id（扫码 URL 参数，整页上下文）
+    pv: '',            // 当前隐私协议版本（storeInfo 动态返回，服务端强校验）
+    hitList: [],       // 检索命中列表
+    selCap: null,      // 已选现场照片（单选）：{capture_id, wm_url, ...}
+    selTpl: null,      // 已选模板（单选）：{id, name, price_text, chargeMode, pointPrice, price}
+    researching: false // 检索进行中（防重复提交）
+  };
+
+  /* ================= 入口校验（md 必需） ================= */
+  if (!state.md) {
+    document.body.innerHTML = '<div class="ph-empty" style="padding-top:60px">请扫描门店二维码进入自拍服务</div>';
+    return;
+  }
+
+  /* ================= 引导流程：storeInfo → 隐私弹窗 ================= */
+  // storeInfo 免登录（先看门店/模板再决定），登录态在首次写操作（上传/检索）时校验
+  P.api('ApiSelfie/storeInfo', { md: state.md }, function (res) {
+    if (res.status != 1) {
+      document.body.innerHTML = '<div class="ph-empty" style="padding-top:60px">' + (res.msg || '门店暂不可用') + '</div>';
+      return;
+    }
+    var d = res.data || {};
+    state.pv = d.privacy_version || '';
+    document.title = (d.store && d.store.name ? d.store.name + ' · ' : '') + '猫头音AI自拍瞬间';
+    P.$('#hero-store').textContent = (d.store && d.store.name) ? d.store.name : '猫头音AI自拍瞬间';
+    P.$('#pv-ver').textContent = state.pv || '-';
+    state.tplList = d.templates || [];
+    renderTpls();
+    // 隐私版本动态比对（服务端升版 → 重新弹窗征得同意）
+    if (!P.privacyAgreed(state.pv)) {
+      P.$('#privacy-mask').style.display = 'flex';
+    }
+  });
+
+  var chk = P.$('#privacy-check');
+  chk.addEventListener('change', function () {
+    P.$('#privacy-ok').classList.toggle('na', !chk.checked);
+  });
+  P.$('#privacy-ok').addEventListener('click', function () {
+    if (!chk.checked) { P.toast('请先勾选同意'); return; }
+    P.agreePrivacy(state.pv);
+    P.$('#privacy-mask').style.display = 'none';
+  });
+  P.$('#privacy-refuse').addEventListener('click', function () {
+    P.toast('不同意将无法使用自拍检索与生成服务', 2600);
+  });
+
+  // 协议版本过期（服务端升版，写操作被拒）：重置本地同意态并重新弹窗
+  function reConsent(msg) {
+    P.agreePrivacy('');
+    P.$('#privacy-check').checked = false;
+    P.$('#privacy-ok').classList.add('na');
+    P.$('#privacy-mask').style.display = 'flex';
+    P.toast(msg || '隐私协议已更新，请重新阅读并同意', 2800);
+  }
+
+  /* ================= 登录（复用平台统一登录页） ================= */
+  function showLogin() { P.$('#login-mask').style.display = 'flex'; }
+  P.$('#btn-login').addEventListener('click', function () {
+    P.gotoLogin(location.origin + location.pathname + '?md=' + state.md);
+  });
+
+  /* ================= 自拍上传 + 人脸检索 ================= */
+  var fileInput = P.$('#file-input');
+  P.$('#upload-zone').addEventListener('click', function () { fileInput.click(); });
+  P.$('#upload-remove').addEventListener('click', function () { fileInput.click(); });
+  P.$('#btn-research').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    fileInput.value = ''; // 允许重复选同一文件
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { P.toast('请选择图片文件'); return; }
+    if (file.size > 10 * 1024 * 1024) { P.toast('图片不能超过 10MB'); return; }
+    // 本地预览
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      P.$('#preview-img').src = e.target.result;
+      P.$('#upload-preview').style.display = 'block';
+      P.$('#upload-zone').classList.add('on');
+      P.$('#upload-tip').textContent = '重新拍摄';
+    };
+    reader.readAsDataURL(file);
+    doResearch(file);
+  });
+
+  function doResearch(file) {
+    if (state.researching) return;
+    if (!P.privacyAgreed(state.pv)) { P.$('#privacy-mask').style.display = 'flex'; return; }
+    state.researching = true;
+    P.loading(true, '照片上传中…');
+    P.upload(file, function (res) {
+      if (res.status != 1) {
+        P.loading(false);
+        state.researching = false;
+        if (P.looksLikeNeedLogin(res)) showLogin();
+        else P.toast(res.msg || '上传失败，请重试');
+        return;
+      }
+      var path = res.data && res.data.path;
+      if (!path) { P.loading(false); state.researching = false; P.toast('上传失败，请重试'); return; }
+      P.loading(true, '人脸检索中…');
+      P.api('ApiSelfie/search', { md: state.md, path: path, privacy_version: state.pv }, function (r) {
+        P.loading(false);
+        state.researching = false;
+        if (P.looksLikeNeedLogin(r)) { showLogin(); return; }
+        if (r.status != 1) {
+          // 协议升版重弹窗；其余失败按提示走
+          if (r.msg && r.msg.indexOf('隐私协议') != -1) { reConsent(r.msg); return; }
+          P.toast(r.msg || '检索失败，请重试');
+          return;
+        }
+        var d = r.data || {};
+        state.hitList = d.list || [];
+        state.hitMsg = d.msg || '';
+        state.selCap = null;
+        renderHits();
+        refreshBar();
+      });
+    });
+  }
+
+  /* ================= 检索结果墙（水印卡单选） ================= */
+  function renderHits() {
+    var card = P.$('#card-hits'), grid = P.$('#hit-grid');
+    if (!state.hitList.length) {
+      card.style.display = 'block';
+      grid.innerHTML = '<div class="ph-empty">' + (state.hitMsg || '未找到匹配照片') + '</div>';
+      P.toast(state.hitMsg || '未找到你的现场照片，请正对镜头再试或让店员为你抓拍', 3200);
+      return;
+    }
+    card.style.display = 'block';
+    P.toast('找到 ' + state.hitList.length + ' 张现场照片，请选择一张', 2200);
+    grid.innerHTML = '';
+    state.hitList.forEach(function (c) {
+      var el = document.createElement('div');
+      el.className = 'ph-tpl';
+      var smileTxt = c.smile >= 0.6 ? '笑脸 ' + Math.round(c.smile * 100) + '%' : '';
+      var gTxt = c.gender == 'female' ? '女' : (c.gender == 'male' ? '男' : '');
+      el.innerHTML =
+        '<div class="inner">' +
+        '<div class="cover">' + (c.wm_url ? '<img src="' + c.wm_url + '" loading="lazy" alt="现场照片">' : '<span>现场照片</span>') + '</div>' +
+        '<div class="nm">现场照片 #' + c.capture_id + '</div>' +
+        '<div class="pr free">匹配度 ' + Math.round((c.score || 0) * 100) + '%</div>' +
+        '<div class="sf-badge"><b>' + gTxt + '</b><span>' + c.age_group + '</span><span>' + smileTxt + '</span></div>' +
+        '<div class="ck">✓</div>' +
+        '</div>';
+      var img = el.querySelector('.cover img');
+      if (img) img.addEventListener('error', function () {
+        var sp = document.createElement('span');
+        sp.textContent = '照片已失效';
+        img.replaceWith(sp);
+      });
+      el.addEventListener('click', function () { toggleCap(c, el); });
+      grid.appendChild(el);
+    });
+  }
+
+  function toggleCap(c, el) {
+    state.selCap = (state.selCap && state.selCap.capture_id == c.capture_id) ? null : c;
+    P.$all('#hit-grid .ph-tpl').forEach(function (x) { x.classList.remove('on'); });
+    if (state.selCap) el.classList.add('on');
+    refreshBar();
+  }
+
+  /* ================= 模板墙（单选） ================= */
+  var CAT_NAMES = { idphoto: '证件照', portrait: '形象照', xiezhen: '写真', guofeng: '国风' };
+  function renderTpls() {
+    var grid = P.$('#tpl-grid');
+    var list = state.tplList || [];
+    if (!list.length) { grid.innerHTML = '<div class="ph-empty">该门店暂无可用模板</div>'; return; }
+    grid.innerHTML = '';
+    list.forEach(function (t) {
+      var el = document.createElement('div');
+      el.className = 'ph-tpl';
+      el.innerHTML =
+        '<div class="inner">' +
+        '<div class="cover">' + (t.cover_url ? '<img src="' + t.cover_url + '" loading="lazy" alt="' + t.name + '">' : '<span>' + t.name + '</span>') + '</div>' +
+        '<div class="nm">' + t.name + '</div>' +
+        '<div class="pr' + (t.charge_mode != 'point' && parseFloat(t.price) <= 0 ? ' free' : '') + '">' + (t.price_text || '免费') + '</div>' +
+        '<div class="ck">✓</div>' +
+        '</div>';
+      var img = el.querySelector('.cover img');
+      if (img) img.addEventListener('error', function () {
+        var sp = document.createElement('span');
+        sp.textContent = t.name;
+        img.replaceWith(sp);
+      });
+      el.addEventListener('click', function () { toggleTpl(t, el); });
+      grid.appendChild(el);
+    });
+  }
+
+  function toggleTpl(t, el) {
+    state.selTpl = (state.selTpl && state.selTpl.id == t.id) ? null : {
+      id: t.id, name: t.name, price_text: t.price_text || '免费',
+      price: parseFloat(t.price) || 0, pointPrice: parseInt(t.point_price, 10) || 0,
+      chargeMode: t.charge_mode || 'money'
+    };
+    P.$all('#tpl-grid .ph-tpl').forEach(function (x) { x.classList.remove('on'); });
+    if (state.selTpl) el.classList.add('on');
+    P.$('#card-tpl').style.display = 'block'; // 选片成功后亮出模板墙
+    refreshBar();
+  }
+
+  /* ================= 底部操作栏 ================= */
+  function refreshBar() {
+    var btn = P.$('#btn-go'), info = P.$('#bar-info');
+    if (state.selCap && state.selTpl) {
+      btn.classList.remove('disabled');
+      info.textContent = '照片×1 · ' + state.selTpl.name + ' · ' + state.selTpl.price_text;
+    } else {
+      btn.classList.add('disabled');
+      info.textContent = state.selCap
+        ? '已选现场照片，请挑一个模板'
+        : '先拍一张自拍，找回现场照片';
+    }
+  }
+
+  /* ================= 下单（P1：单照片×单模板） ================= */
+  P.$('#btn-go').addEventListener('click', function () {
+    if (this.classList.contains('disabled')) return;
+    if (!state.selCap) { P.toast('请先选择现场照片'); return; }
+    if (!state.selTpl) { P.toast('请选择模板'); return; }
+    if (!P.privacyAgreed(state.pv)) { P.$('#privacy-mask').style.display = 'flex'; return; }
+    P.loading(true, '订单提交中…');
+    P.api('ApiSelfie/createOrder', {
+      md: state.md,
+      capture_id: state.selCap.capture_id,
+      template_id: state.selTpl.id,
+      privacy_version: state.pv
+    }, function (res) {
+      P.loading(false);
+      if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
+      if (res.status != 1) {
+        if (res.msg && res.msg.indexOf('隐私协议') != -1) { reConsent(res.msg); return; }
+        P.toast(res.msg || '下单失败');
+        return;
+      }
+      var d = res.data || {};
+      if (d.mode == 'money' && d.payorderid) {
+        P.gotoPay(d.payorderid); // 金额单：唤起平台支付页
+      } else {
+        // 免费/点数单：直接进详情页轮询生成
+        if (d.mode == 'point') P.toast('已支付 ' + d.point_cost + ' 点');
+        P.gotoDetail(d.orderid, state.md);
+      }
+    });
+  });
+
+  /* ================= 分段切换 ================= */
+  P.$('#seg-create').addEventListener('click', function () { switchView('create'); });
+  P.$('#seg-mine').addEventListener('click', function () { switchView('mine'); loadMine(); });
+  P.$('#btn-back-create').addEventListener('click', function () { switchView('create'); });
+  P.$('#btn-refresh-mine').addEventListener('click', function () { loadMine(); });
+  function switchView(v) {
+    P.$('#seg-create').classList.toggle('on', v == 'create');
+    P.$('#seg-mine').classList.toggle('on', v == 'mine');
+    P.$('#view-create').style.display = v == 'create' ? 'block' : 'none';
+    P.$('#view-mine').style.display = v == 'mine' ? 'block' : 'none';
+    P.$('#ph-footer').classList.toggle('hasbar', v == 'create');
+    P.$('#ph-footer').style.position = v == 'create' ? 'fixed' : 'static';
+    if (v == 'mine') P.$('#ph-footer').style.padding = '10px 0 14px';
+    else P.$('#ph-footer').style.padding = '';
+  }
+  // 支付完成回跳带 ?tab=mine 时直达「我的作品」查看进度
+  if (qs.get('tab') == 'mine') {
+    switchView('mine');
+  }
+
+  /* ================= 我的作品 ================= */
+  function loadMine() {
+    var box = P.$('#mine-list');
+    box.innerHTML = '<div class="ph-empty">加载中…</div>';
+    P.api('ApiSelfie/orders', { page: 1 }, function (res) {
+      if (res.status != 1) {
+        box.innerHTML = '<div class="ph-empty">' + (P.looksLikeNeedLogin(res) ? '请先登录' : (res.msg || '加载失败')) + '</div>';
+        if (P.looksLikeNeedLogin(res)) showLogin();
+        return;
+      }
+      var list = res.data.list || [];
+      P.$('#mine-sub').textContent = list.length ? '共 ' + list.length + ' 条' : '';
+      if (!list.length) { box.innerHTML = '<div class="ph-empty">还没有作品，去创作一张吧</div>'; return; }
+      box.innerHTML = '';
+      list.forEach(function (o) {
+        var st = parseInt(o.status);
+        var stCls = st == 3 ? 'ok' : (st == 4 ? 'fail' : (st == 1 || st == 2 ? 'doing' : ''));
+        var el = document.createElement('div');
+        el.className = 'ph-ord';
+        el.innerHTML =
+          '<div class="thumb">' + (st == 3 && o.output_url ? '<img src="' + o.output_url + '" loading="lazy">' : '待成片') + '</div>' +
+          '<div class="main">' +
+          '<div class="nm">' + o.template_name + '</div>' +
+          '<div class="st ' + stCls + '">' + o.status_text + ' · ' + o.pay_text + (st == 0 ? '待付' : '') + '</div>' +
+          '</div>' +
+          '<div class="ops"></div>';
+        var ops = el.querySelector('.ops');
+        if (st == 3 || st == 1 || st == 2 || st == 5) {
+          var op = document.createElement('div');
+          op.className = 'op';
+          op.textContent = st == 3 ? '查看' : '查看进度';
+          op.addEventListener('click', function () { P.gotoDetail(o.id, state.md); });
+          ops.appendChild(op);
+        }
+        if (st == 0 && o.payorderid) {
+          var pay = document.createElement('div');
+          pay.className = 'op';
+          pay.textContent = '去支付';
+          pay.addEventListener('click', function () { P.gotoPay(o.payorderid); });
+          ops.appendChild(pay);
+        }
+        if (st != 2) { // 生成中不可删
+          var del = document.createElement('div');
+          del.className = 'op del';
+          del.textContent = '删除';
+          del.addEventListener('click', function () {
+            if (confirm('删除后成品将被一并清除，无法恢复，确定删除？')) {
+              P.api('ApiSelfie/delete', { orderid: o.id }, function (r) {
+                if (r.status == 1) { P.toast('已删除'); loadMine(); }
+                else P.toast(r.msg || '删除失败');
+              });
+            }
+          });
+          ops.appendChild(del);
+        }
+        box.appendChild(el);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

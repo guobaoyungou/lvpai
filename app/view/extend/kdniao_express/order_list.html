@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>快递鸟即时配送记录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+          <div class="layui-card-header">
+           	<span class="breadcrumb_item">同城配送</span>
+            <span class="margin-5">/</span>
+            <span class="breadcrumb_item2">快递鸟即时配送记录</span> 
+            {if input('param.isopen')==1}
+            <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+            {/if}
+          </div>
+          <div class="form-search-box">           
+             <div class="layui-form layui-form-search">
+              <div class="layui-inline">
+                <label class="search-label">订单信息</label>
+                <div class="layui-input-inline" style="width:200px;margin-left:0px">
+                  <input type="text" name="ordernum" autocomplete="off" class="layui-input" placeholder="订单编号/快递鸟配送编号">
+                </div>
+              </div>
+              <div class="layui-inline">
+                <label class="search-label">下单人ID</label>
+                <div class="layui-input-inline" style="width:150px;margin-left:0px">
+                  <input type="text" name="mid" placeholder="" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <div class="layui-inline layuiadmin-input-useradmin">
+                <label class="search-label">关键字</label>
+                <div class="layui-input-inline" style="width:210px">
+                  <input type="text" name="nickname" autocomplete="off" class="layui-input" placeholder="下单人昵称/姓名/手机号">
+                </div>
+              </div>
+
+              <div class="layui-inline">
+                  <label class="search-label">订单类型</label>
+                  <div class="layui-input-inline">
+                      <select name="ordertype">
+                          <option value="">全部</option>
+                          {foreach $kdniaoOrderTypeList as $k=>$v}
+                          <option value="{$k}">{$v}</option>
+                          {/foreach}
+                      </select>
+                  </div>
+              </div>
+              <div class="layui-inline">
+                  <label class="search-label">状态</label>
+                  <div class="layui-input-inline">
+                      <select name="order_status">
+                          <option value="">全部</option>
+                          {foreach $orderStatusList as $k=>$v}
+                          <option value="{$k}">{$v}</option>
+                          {/foreach}
+                      </select>
+                  </div>
+              </div>
+              <div class="layui-inline">
+                  <button class="layui-btn layuiadmin-btn-replys layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+                      查询
+                  </button>
+              </div>
+            </div>
+            <div class="button-box">
+                <button class="layui-btn layui-btn-primary layuiadmin-btn-list" data-form-export="{:url('order_excel')}">导出Excel</button>
+            </div>
+          </div>
+          <div class="layui-card-body">
+            <div class="layui-col-md12 float-initial">
+                <table id="tabledata" lay-filter="tabledata"></table>
+            </div>
+          </div>
+        </div>
+    </div>
+  </div>
+    {include file="public/js"/}
+    <script>
+  var table = layui.table;
+    //本页搜索条件全部展示，不收起"更多筛选"
+    layui.use(['form','jquery'], function(){
+        var $form = layui.$('.layui-form-search');
+        $form.find('.filter-more-item').show().removeClass('filter-more-item');
+        $form.find('.filter-more').closest('.layui-inline').remove();
+    });
+    var datawhere = {};
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true //开启分页
+    ,cols: [[ //表头
+            //{type:"checkbox"},
+      // {field: 'id', title: 'ID',  sort: true,width:80},
+
+      {if $bid == 0}
+      // {title: '商户',width:100,templet:function(d){
+      //     return d.bname
+      //   }},
+      {/if}
+      {title: '订单类型/配送渠道',width:120,templet:function(d){
+              var html = '';
+              if(d.ordertype_name) html += '<div>'+d.ordertype_name+'</div>';
+              if(d.psqd) html += '<div style="color:#888;font-size:12px">'+d.psqd+'</div>';
+              return html;
+          }},
+      {field: 'ordernum', title: '订单编号/下单时间',width:160,templet:function(d){ return d.ordernum +'<div class="order-time">'+ date('Y-m-d H:i:s',d.o_createtime)+'</div>'}},
+      {field: 'kdn_order_code', title: '快递鸟配送编号/推单时间',width:220,templet:function(d){
+          var html = d.kdn_order_code +'<div class="order-time">'+ date('Y-m-d H:i:s',d.createtime)+'</div>';
+          html += '<div style="color:#888;font-size:12px;">';
+          if(d.is_auto==1){
+            html += '自动派单';
+          }else{
+            html += '手动派单';
+            if(d.uid){
+              html += ' 派单人:'+d.un+'(ID:'+d.uid+')';
+            }
+          }
+          html += '</div>';
+          return html;
+      }},
+      {title: '商品信息',width:240,templet:function(d){
+          return d.goodsdata
+      }},
+      {field: 'address', title: '收货信息',minWidth:220,templet:function(d){
+          var html = '';
+          html += '<div>';
+          html += '<div style="font-weight:bold">'+ d.receiver.name +' ' + d.receiver.mobile +'</div>';
+          html += '<div style="line-height:20px;font-size:12px">'+ d.receiver.address +'</div>';
+          html += '</div>';
+          return html;
+      }},
+      {field: 'nickname', title: '下单人',width:150,templet:function(d){
+          if(!d.member) return '';
+          return orderUserCellHtml({headimg:d.member.headimg, nickname:d.member.nickname, mid:d.member.id}, "{:t('会员')}");
+      }},
+      {title: '总重量/总体积',width:110,templet:function(d){
+          var html = '';
+          html += '<div>';
+          if(d.total_weight){
+            html += '<div >总重量：'+ d.total_weight +'</div>';
+          }
+          if(d.total_volume){
+            html += '<div >总体积：'+ d.total_volume +'</div>';
+          }
+          html += '</div>';
+          return html;
+        }},
+      {title: '金额',width:130,templet:function(d){
+          var html = '';
+          html += '<div>';
+          html += '<div >预估：￥'+ d.total_amount +'</div>';
+          html += '<div onclick="orderAddtionListShow('+d.id+')" >加价：<text style="color: #2979ff;cursor: pointer;">￥'+ d.addition_total_amount +'</text></div>';
+          html += '<div >实付：￥'+ d.actual_total_fee +'</div>';
+          html += '<div>'+ d.insured_text +'</div>';
+          html += '</div>';
+          return html;
+        }},
+      {field: 'status', title: '状态',width:130,templet:function(d){
+          //状态色：待接单=橙，已接单/已到店/配送中=蓝，正常签收=绿，退回签收/下单失败=红，已取消=灰
+          var colormap = {100:'status-orange',201:'status-blue',202:'status-blue',300:'status-blue',401:'status-green',402:'status-red',500:'status-gray',600:'status-red'};
+          var cls = colormap[d.order_status] || 'status-gray';
+          var html = '<span class="status-btn '+cls+'">'+ (d.order_status_str || '未接单') +'</span>';
+          if(d.order_status_extra){
+            html += '<div style="font-size:12px;color:#888;margin-top:2px;">'+ d.order_status_extra +'</div>';
+          }
+          return html;
+        }},
+      {field: 'operation', title: '操作',minWidth:200,templet:function(d){
+          var html = '';
+          html += '<button class="table-btn" onclick="orderQuery('+d.id+')">查看物流</button>';
+          if(d.canCancel){
+            html += '<button class="table-btn" onclick="orderCancel('+d.id+')">取消配送</button>';
+          }
+          if(d.canAddition) {
+            html += '<button class="table-btn" onclick="orderAddtionShow(' + d.id + ')">加价</button>';
+          }
+          if(d.updatePs){
+            html += '<button class="table-btn" onclick="updatePs('+d.id+')">修改配送渠道</button>';
+          }
+              html += '<button class="table-btn" onclick="layer.open({type:2, title:\'地图轨迹\', content:\'{:url('orderMap')}/orderid/'+d.id+'/isopen/1\', area:[\'420px\',\'700px\'], shadeClose:true, closeBtn:1, scrollbar:true})">查看地图轨迹</button>';
+          return html;
+      }}
+    ]]
+  });
+    //排序
+    table.on('sort(tabledata)', function(obj){
+        datawhere.field = obj.field;
+        datawhere.order = obj.type;
+        tableIns.reload({
+            initSort: obj,
+            where: datawhere
+        });
+    });
+    //检索
+    layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+        var field = obj.field
+        var olddatawhere = datawhere
+        datawhere = field
+        datawhere.field = olddatawhere.field
+        datawhere.order = olddatawhere.order
+        tableIns.reload({
+            where: datawhere,
+            page: {curr: 1}
+        });
+    })
+    //删除
+    function datadel(id){
+        var ids = [];
+        if(id==0){
+            var checkStatus = table.checkStatus('tabledata')
+            var checkData = checkStatus.data; //得到选中的数据
+            if(checkData.length === 0){
+                 return layer.msg('请选择数据');
+            }
+            for(var i=0;i<checkData.length;i++){
+                ids.push(checkData[i]['id']);
+            }
+        }else{
+            ids.push(id);
+        }
+        layer.confirm('确定要删除吗？删除后无法恢复！',{icon: 7, title:'操作确认'}, function(index){
+            //do something
+            layer.close(index);
+            var index = layer.load();
+            $.post("{:url('del')}",{ids:ids},function(data){
+                layer.close(index);
+                dialog(data.msg,data.status);
+                tableIns.reload()
+            })
+        });
+    }
+    //取消配送
+    function orderCancel(id){
+      var html = '<div style="margin:20px auto;">';
+      html+='<div class="layui-form" lay-filter="">';
+      html+='<input type="hidden" id="orderid" name="orderid" value="'+id+'">';
+      html+='<div class="layui-form-item" style="margin-top:40px;margin-right:20px;">';
+      html+='	<label class="layui-form-label" style="width:100px"><span class="redstar">*</span>取消原因</label>';
+      html+='	<div class="layui-input-inline" style="width:300px">';
+      html+='		<select id="cancelCode" name="cancelCode" style="width:100%;height: 38px;line-height: 38px;border:1px solid #e6e6e6;background-color: #fff;border-radius: 2px;">';
+      {foreach $reasonArr as $k=>$v}
+        html+='			<option value="{$k}">{$v}</option>';
+      {/foreach}
+      html+='		</select>';
+      html+='	</div>';
+      html+='</div>';
+      html+='	<div class="layui-form-item" style="margin-top:40px">';
+      html+='		<label class="layui-form-label" style="width:100px;">原因描述</label>';
+      html+='		<div class="layui-input-inline" style="width:300px">';
+      html+='			<textarea type="text" name="cancelReason" id="cancelReason" class="layui-input" style="min-height: 100px;padding: 10px"></textarea>';
+      html+='		</div>';
+      html+='	</div>';
+      html+='	<div class="layui-form-item" style="margin-top:40px">';
+      html+='		<label class="layui-form-label" style="width:150px"></label>';
+      html+='		<div class="layui-input-inline">';
+      html+='			<button class="layui-btn layui-btn-normal" lay-submit lay-filter="submit_cancel">确定取消</button>';
+      html+='		</div>';
+      html+='	</div>';
+      html+='</div>';
+      html+='</div>'
+      var plfhLayer = layer.open({type:1,area: ['500px', '440px'],title:'配送单取消',content:html,shadeClose:true})
+      layui.form.render();
+      layui.form.on('submit(submit_cancel)', function(obj){
+        var field = obj.field;
+        var index= layer.load();
+        $.post("{:url('orderCancel')}",field,function(res){
+          layer.close(index);
+          dialog(res.msg,res.status);
+          layer.close(plfhLayer);
+          tableIns.reload();
+        })
+      })
+    }
+
+    //加价
+    function orderAddtionShow(id){
+      var index= layer.load();
+      $.post("{:url('getorderAddition')}", {id:id},function(res){
+        layer.close(index);
+        if(res.status == 0){
+          dialog(res.msg,res.status);
+          return;
+        }
+
+        var additionTypes = res.data.additionTypes;
+
+        var html = '<div style="margin:20px auto;">';
+        html+='<div class="layui-form" lay-filter="">';
+        html+='<input type="hidden" id="orderid" name="orderid" value="'+id+'">';
+        html+='<input type="hidden" id="kdnOrderCode" name="kdnOrderCode" value="'+res.data.kdnOrderCode+'">';
+        html+='<div class="layui-form-item" style="margin-top:40px;margin-right:20px;">';
+        html+='	<label class="layui-form-label" style="width:100px"><span class="redstar">*</span>加价类型</label>';
+        html+='	<div class="layui-input-inline" style="width:300px">';
+        html+='		<select id="additionTypeCode" name="additionTypeCode" lay-verify="required" style="width:100%;">';
+
+        // 客户端循环生成option（核心修改）
+        if(additionTypes && additionTypes.length > 0){
+          for(var i=0; i<additionTypes.length; i++){
+            var item = additionTypes[i];
+            html+='<option value="'+item.value+'">'+item.text+'</option>';
+          }
+        }
+
+        html+='		</select>';
+        html+='	</div>';
+        html+='</div>';
+        html+='<div class="layui-form-item">';
+        html+='	<label class="layui-form-label" style="width:100px"><span class="redstar">*</span>加价金额</label>';
+        html+='	<div class="layui-input-inline" style="width:300px; display: flex; align-items: center;">';
+        // 减号按钮
+        html+='		<button type="button" class="layui-btn layui-btn-primary" id="btn-minus" style="width: 60px; height: 38px; border-radius: 2px 0 0 2px; ">-</button>';
+        // 数字输入框
+        html+='		<input type="number" id="additionAmount" name="additionAmount" class="layui-input" value="1" min="1" max="1000" lay-verify="required|number|range" style="width: 180px; height: 38px; text-align: center; border-radius: 0;margin: 0 10px">';
+        // 加号按钮
+        html+='		<button type="button" class="layui-btn layui-btn-primary" id="btn-plus" style="width: 60px; height: 38px; border-radius: 0 2px 2px 0; ">+</button>';
+        html+='	</div>';
+        // 提示文字
+        html+='	<div class="layui-form-mid layui-word-aux" style="margin-left: 130px; margin-top: 5px;">整数，加价金额1-1000元，最低不能低于1元<br/>加价由商户自行承担，会员无需支付</div>';
+        html+='</div>';
+        html+='	<div class="layui-form-item">';
+        html+='		<label class="layui-form-label" style="width:100px">备注</label>';
+        html+='		<div class="layui-input-inline" style="width:300px">';
+        html+='			<input type="text" name="remark" id="remark" class="layui-input"/>';
+        html+='		</div>';
+        html+='	</div>';
+        html+='	<div class="layui-form-item" style="margin-top:40px">';
+        html+='		<label class="layui-form-label" style="width:150px"></label>';
+        html+='		<div class="layui-input-inline">';
+        html+='			<button class="layui-btn layui-btn-normal" lay-submit lay-filter="submit_cancel">确定加价</button>';
+        html+='		</div>';
+        html+='	</div>';
+        html+='</div>';
+        html+='</div>'
+        var plfhLayer = layer.open({type:1,area: ['500px', '440px'],title:'配送单加价',content:html,shadeClose:true})
+        layui.form.render();
+
+        var $amount = $('#additionAmount');
+        // 减号按钮
+        $('#btn-minus').on('click', function(){
+          var val = parseInt($amount.val()) || 1;
+          if(val > 1){
+            $amount.val(val - 1);
+          }
+        });
+        // 加号按钮
+        $('#btn-plus').on('click', function(){
+          var val = parseInt($amount.val()) || 1;
+          if(val < 1000){
+            $amount.val(val + 1);
+          }
+        });
+        // 输入框输入限制（防止手动输入超出范围）
+        $amount.on('input', function(){
+          var val = parseInt($(this).val());
+          if(isNaN(val) || val < 1){
+            // $(this).val(1);
+          }else if(val > 1000){
+            $(this).val(1000);
+          }
+        });
+        // 失去焦点时自动修正
+        $amount.on('blur', function(){
+          var val = parseInt($(this).val());
+          if(isNaN(val) || val < 1){
+            //$(this).val(1);
+          }else if(val > 1000){
+            $(this).val(1000);
+          }
+        });
+
+        layui.form.on('submit(submit_cancel)', function(obj){
+          var field = obj.field;
+          var index= layer.load();
+          $.post("{:url('orderAddition')}",field,function(res){
+            layer.close(index);
+            dialog(res.msg,res.status);
+            layer.close(plfhLayer);
+            tableIns.reload();
+          })
+        })
+      })
+    }
+
+    //加价
+    function orderAddtionListShow(id){
+      var index= layer.load();
+      $.post("{:url('orderAdditionQuery')}", {orderid:id},function(res){
+        layer.close(index);
+        if(res.status == 0){
+          dialog(res.msg,res.status);
+          return;
+        }
+
+        var additionList = [];
+        if(res.additionList){
+          additionList = res.additionList;
+        }else{
+          additionList = res.data.additionDetail;
+        }
+
+        var html = '<div style="padding: 15px;">';
+        html += '<table class="layui-table" lay-size="sm" style="margin: 0;">';
+        // 表头（和图片完全一致）
+        html += '<thead>';
+        html += '<tr style="background-color: #f2f2f2;">';
+        html += '<th style="text-align: center; width: 25%;">加价类型</th>';
+        html += '<th style="text-align: center; width: 20%;">加价金额</th>';
+        html += '<th style="text-align: center; width: 30%;">备注</th>';
+        html += '<th style="text-align: center; width: 25%;">操作时间</th>';
+        html += '</tr>';
+        html += '</thead>';
+        html += '<tbody>';
+
+        // 遍历加价记录生成表格行
+        if(res.data && additionList.length > 0){
+          for(var i=0; i<additionList.length; i++){
+            var item = additionList[i];
+            html += '<tr>';
+            html += '<td style="text-align: center;">'+ (item.additionTypeName || '') +'</td>';
+            html += '<td style="text-align: center; color: #FF5722;">¥'+ (item.additionAmount || 0) +'</td>';
+            html += '<td style="text-align: center;">'+ (item.additionRemark || '') +'</td>';
+            html += '<td style="text-align: center;">'+ (item.additionTime || '') +'</td>';
+            html += '</tr>';
+          }
+        }else{
+          // 空数据提示
+          html += '<tr>';
+          html += '<td colspan="4" style="text-align: center; color: #999; padding: 30px 0;">暂无加价记录</td>';
+          html += '</tr>';
+        }
+
+        html += '</tbody>';
+        html += '</table>';
+        html += '</div>';
+
+        // 打开弹框（调整尺寸适配表格）
+        layer.open({
+          type: 1,
+          area: ['500px', 'auto'],
+          title: '配送单加价记录',
+          content: html,
+          shadeClose: true,
+          maxHeight: 500, // 最大高度500px，超出自动滚动
+          scrollbar: true
+        });
+        layui.form.render();
+
+      })
+    }
+
+    //查看物流
+    function orderQuery(id){
+      var index= layer.load();
+      $.post("{:url('orderQuery')}", {orderid:id},function(res){
+        layer.close(index);
+        if(res.status == 0){
+          dialog(res.msg,res.status);
+          return;
+        }
+
+        var timelineNodes = res.timeLineList;
+
+        // 计算当前进度：找到最后一个有时间值的节点索引
+        var currentIndex = -1;
+        for(var i=0; i<timelineNodes.length; i++){
+          if(timelineNodes[i].desc){
+            currentIndex = i;
+          }
+        }
+
+        // 拼接HTML
+        var html = '';
+        html += '<div style="background-color: #f5f5f5; padding: 15px 20px; border-radius: 8px; margin: 20px 20px 0;">';
+        // 订单状态
+        html += '<div style="font-size: 16px; ">';
+        html += '<span style="color: #666;display: inline-block; width: 80px; text-align: right;">订单状态：</span>';
+        html += '<span style="color: #333; font-weight: 500;">'+ (res.order.order_status_str || '待接单') +'</span>';
+        html += '</div>';
+        // 配送员（如果有数据才显示）
+        if(res.order.courier_name){
+          html += '<div style="font-size: 16px; margin-top: 8px;">';
+          html += '<span style="color: #666;display: inline-block; width: 80px; text-align: right;">配送员：</span>';
+          html += '<span style="color: #333; font-weight: 500;">'+ res.order.courier_name +'</span>';
+          html += '</div>';
+        }
+        // 联系电话（如果有数据才显示）
+        if(res.order.courier_mobile){
+          html += '<div style="font-size: 16px;margin-top: 8px;">';
+          html += '<span style="color: #666;display: inline-block; width: 80px; text-align: right;">联系电话：</span>';
+          html += '<span style="color: #333; font-weight: 500;">'+ res.order.courier_mobile +'</span>';
+          html += '</div>';
+        }
+        html += '</div>';
+        html += '<div style="padding: 20px 20px 30px;">';
+        html += '<div style="position: relative;">';
+
+        // 生成每个时间轴节点
+        for(var i=0; i<timelineNodes.length; i++){
+          var node = timelineNodes[i];
+          var time = node.desc || '';
+
+
+          html += '<div style="display: flex; margin-bottom: 16px; position: relative;">';
+          html += '<div style="width: 24px; position: relative; margin-right: 12px;">';
+          if(i < timelineNodes.length - 1){
+            var lineColor = (i+1 <= currentIndex) ? '#1E9FFF' : '#e6e6e6';
+            html += '<div style="position: absolute; left: 5px; top: 20px; width: 2px; height: calc(100% + 16px); background-color: '+ lineColor +';z-index: 1;"></div>';
+          }
+          if(i < currentIndex){
+            // 已完成但不是最后一个：蓝色小圆点
+            html += '<div style="width: 12px; height: 12px; border-radius: 50%; background-color: #1E9FFF; margin-top: 3px;position: relative; z-index: 2;"></div>';
+          }else if(i == currentIndex){
+            // 最后一个已完成（当前进度）：蓝色对勾圆圈
+            html += '<div style="width: 18px; height: 18px; border-radius: 50%; background-color: #1E9FFF; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px;margin: 6px 0 0 -3px;position: relative; z-index: 2;">✓</div>';
+          }else{
+            // 未开始：灰色小圆点
+            html += '<div style="width: 12px; height: 12px; border-radius: 50%; background-color: #ccc; margin-top: 3px;position: relative; z-index: 2;"></div>';
+          }
+          html += '</div>';
+
+          html += '<div style="flex: 1;">';
+          if(i == currentIndex){
+            // 当前进度节点：蓝色文字
+            html += '<div style="font-size: 16px; color: #1E9FFF; font-weight: 500; margin-bottom: 4px;">'+ node.title +'</div>';
+          }else if(i < currentIndex){
+            // 已完成节点：黑色文字
+            html += '<div style="font-size: 16px; color: #333; margin-bottom: 4px;">'+ node.title +'</div>';
+          }else{
+            // 未开始节点：灰色文字
+            html += '<div style="font-size: 16px; color: #999; margin-bottom: 4px;">'+ node.title +'</div>';
+          }
+          if(time){
+            html += '<div style="font-size: 14px; color: #666;">'+ time +'</div>';
+          }
+          html += '</div>';
+
+          html += '</div>';
+        }
+
+        html += '</div>';
+        html += '</div>';
+
+        layer.open({
+          type: 1,
+          area: ['500px', 'auto'], // 调整为更合适的宽度
+          title: '查看物流', // 改为截图中的标题
+          content: html,
+          shadeClose: true,
+          maxHeight: 600,
+          scrollbar: true,
+          // 优化弹窗内边距，消除默认多余空白
+          //skin: 'layui-layer-rim',
+          success: function(layero, index){
+            // 移除layer默认的内容内边距
+            layero.find('.layui-layer-content').css('padding', '0');
+          }
+        });
+
+        layui.form.render();
+      })
+    }
+
+    function previewImages(pics){
+      var pics = pics.split(',');
+      var html = '';
+      html += '<div class="layui-carousel" id="test1">';
+      html += '  <div carousel-item>';
+      for(var i in pics){
+        html += '    <div><img src="'+pics[i]+'" style="max-width:100%;max-height:100%" onclick="window.open(\''+pics[i]+'\')"/></div>';
+      }
+      html += '  </div>';
+      html += '</div>';
+      layer.open({type:1,area:['30%','500px'],content:html,title:false,shadeClose:true})
+      layui.carousel.render({
+        elem: '#test1'
+        ,width: '100%' //设置容器宽度
+        ,height:'100%'
+        ,arrow: 'always' //始终显示箭头
+        ,autoplay: false
+        //,anim: 'updown' //切换动画方
+      });
+
+    }
+    function putAway(obj){
+      $(obj).html($(obj).html().substring(0,2) == '收起' ? '展开 &#9660' : '收起 &#9650');
+      $(obj).prevAll().slice(0, $(obj).prevAll().length - 3).toggle();
+    }
+
+    //修改配送渠道
+    function updatePs(id){
+      var index = layer.load();
+      // 首次加载：不传intra_code，获取默认渠道列表和当前预估
+      $.post("{:url('KdniaoExpress/getOrderPre')}", {kdn_order_id:id}, function(res) {
+        layer.close(index);
+        if (res.status == -1) {
+          layer.confirm('预约单预下单失败，是否转为立即单推送至快递鸟即时配送？', {
+            icon: 0,
+            title: '提示',
+            btn: ['确定', '取消']
+          }, function(index) {
+            // 点击确定：重新请求接口并附加 yuyue_err=1
+            var index = layer.load();
+            $.post("{:url('KdniaoExpress/getOrderPre')}", {kdn_order_id:id,yuyue_err:1}, function(res2) {
+              layer.close(index);
+              if (res2.status == 0) {
+                dialog(res2.msg, res2.status);
+                return;
+              }
+              // 请求成功，走正常的弹窗渲染流程
+              renderUpdatePsLayer(res2, id);
+
+            });
+          }, function(index) {
+            // 点击取消：关闭当前弹窗（iframe）
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+            layer.close(index);
+          });
+          return;
+        }
+
+        if (res.status == 0) {
+          dialog(res.msg, res.status);
+          return;
+        }
+
+        // 正常流程，直接渲染弹窗
+        renderUpdatePsLayer(res, id);
+      });
+    }
+
+    /**
+     * 渲染修改配送渠道弹窗
+     * @param {Object} data 接口返回数据
+     * @param {number} id 订单ID
+     */
+    function renderUpdatePsLayer(data, id) {
+      var res = data || {};
+      var channelList = res.express_list || [];      // 渠道列表 [{code:'',name:''}]
+      var currentChannel = res.currentChannel || 'YPBZ'; // 当前渠道code
+      var preFee = res.total_amount || '';                 // 配送费约
+      var distance = res.total_distance || '';             // 距离约
+      var business_total_amount = res.business_total_amount || 0; // 应扣除商家的
+      var yuyue_err = res.yuyue_err || 0;
+
+      // 首次配送时已保存的值（用作默认值回传给快递鸟）
+      var savedTotalWeight = res.saved_total_weight || '';
+      var savedTotalVolume = res.saved_total_volume || '';
+      var savedInsured = (res.saved_insured !== undefined && res.saved_insured !== null) ? res.saved_insured : '';
+      var savedDeclaredValue = res.saved_declared_value || '';
+
+      var html = '<div style="padding: 20px 30px 30px;">';
+      // 顶部红色提示
+      html += '<div style="text-align: center; color: #ff4444; font-size: 14px; margin-bottom: 25px;">若更换配送渠道发生配送金额增加，商家自行承担</div>';
+
+      html += '<div class="layui-form" lay-filter="updatePsForm">';
+      html += '<input type="hidden" name="orderid" value="' + id + '">';
+      html += '<input type="hidden" id="total_amount" name="total_amount" value="' + preFee + '">';
+      html += '<input type="hidden" id="business_total_amount" name="business_total_amount" value="' + business_total_amount + '">';
+      html += '<input type="hidden" id="yuyue_err" name="yuyue_err" value="' + yuyue_err + '">';
+      // 保存首次配送时填写的值，切换渠道和提交时回传
+      html += '<input type="hidden" id="saved_total_weight" name="total_weight" value="' + savedTotalWeight + '">';
+      html += '<input type="hidden" id="saved_total_volume" name="total_volume" value="' + savedTotalVolume + '">';
+      html += '<input type="hidden" id="saved_insured" name="insured" value="' + savedInsured + '">';
+      html += '<input type="hidden" id="saved_declared_value" name="declared_value" value="' + savedDeclaredValue + '">';
+
+      // 配送渠道
+      html += '<div class="layui-form-item">';
+      html += '  <label class="layui-form-label" style="width: 90px; padding-left: 0;">配送渠道：</label>';
+      html += '  <div class="layui-input-inline" style="width: 260px; margin-left: 10px;">';
+      html += '    <select name="intra_code" id="intra_code" lay-filter="intra_code" lay-verify="required">';
+      for (var i = 0; i < channelList.length; i++) {
+        var item = channelList[i];
+        var selected = (item.ddxz == currentChannel) ? 'selected' : '';
+        html += '<option value="' + item.ddxz + '" ' + selected + '>' + item.intraName + '</option>';
+      }
+      html += '    </select>';
+      html += '  </div>';
+      html += '</div>';
+
+      // 配送费约
+      html += '<div class="layui-form-item">';
+      html += '  <label class="layui-form-label" style="width: 90px; padding-left: 0; ">配送费约：</label>';
+      html += '  <div class="layui-input-inline" style="width: 260px; margin-left: 10px;">';
+      html += '    <div id="preFeeBox" style="line-height: 38px; color: #666; font-size: 14px;">';
+      if (preFee) {
+        html += '<span style="color: #333; font-weight: 500;">' + preFee + '元</span> <span style="color: #999; margin-left: 5px;">（快递鸟预估）</span>';
+      } else {
+        html += '-';
+      }
+      html += '    </div>';
+      html += '  </div>';
+      html += '</div>';
+
+      // 距离约
+      html += '<div class="layui-form-item">';
+      html += '  <label class="layui-form-label" style="width: 90px; padding-left: 0; ">距离约：</label>';
+      html += '  <div class="layui-input-inline" style="width: 260px; margin-left: 10px;">';
+      html += '    <div id="distanceBox" style="line-height: 38px; color: #666; font-size: 14px;">';
+      html += distance ? '<span style="color: #333; font-weight: 500;">' + distance + '米</span>' : '-';
+      html += '    </div>';
+      html += '  </div>';
+      html += '</div>';
+
+      // 提交按钮（橙色）
+      html += '<div class="layui-form-item" style="margin-top: 25px;">';
+      html += '  <label class="layui-form-label" style="width: 90px; padding-left: 0;"></label>';
+      html += '  <div class="layui-input-inline" style="width: 260px; margin-left: 10px;">';
+      html += '    <button class="layui-btn" lay-submit lay-filter="submit_updatePs" style="background-color: #ff5722; border-color: #ff5722; width: 120px; height: 40px; line-height: 40px; font-size: 15px;">提交</button>';
+      html += '  </div>';
+      html += '</div>';
+
+      html += '</div>'; // layui-form
+      html += '</div>';
+
+      var psLayer = layer.open({
+        type: 1,
+        area: ['480px', 'auto'],
+        title: '修改配送渠道',
+        content: html,
+        shadeClose: true,
+        success: function(layero, index) {
+          layui.form.render('select', 'updatePsForm');
+        }
+      });
+
+      // 监听渠道切换：取选中的intra_code传参查询，回调查值赋值
+      layui.form.on('select(intra_code)', function(selectData) {
+        if (!selectData.value) return;
+        var loadIndex = layer.load(1, {shade: [0.1, '#fff']});
+        var yuyue_err = $('#yuyue_err').val();
+        $.post("{:url('KdniaoExpress/getOrderPre')}", {
+          kdn_order_id: id,
+          intra_code: selectData.value,
+          yuyue_err: yuyue_err,
+          total_weight: $('#saved_total_weight').val(),
+          total_volume: $('#saved_total_volume').val(),
+          insured: $('#saved_insured').val(),
+          declared_value: $('#saved_declared_value').val()
+        }, function(res2) {
+          layer.close(loadIndex);
+          if (res2.status == 0) {
+            dialog(res2.msg, res2.status);
+            return;
+          }
+
+          if (res2 && res2.status == 1) {
+            var d2 = res2;
+            // 赋值配送费约
+            var feeHtml = '-';
+            if (d2.total_amount) {
+              feeHtml = '<span style="color: #333; font-weight: 500;">' + d2.total_amount + '元</span> <span style="color: #999; margin-left: 5px;">（快递鸟预估）</span>';
+            }
+            $('#preFeeBox').html(feeHtml);
+            // 赋值距离约
+            var distHtml = d2.total_distance ? '<span style="color: #333; font-weight: 500;">' + d2.total_distance + '米</span>' : '-';
+            $('#distanceBox').html(distHtml);
+
+            $('#business_total_amount').val(d2.business_total_amount);
+            $('#total_amount').val(d2.total_amount);
+            $('#yuyue_err').val(d2.yuyue_err);
+          }
+        });
+      });
+
+      // 提交修改
+      layui.form.on('submit(submit_updatePs)', function(obj) {
+        var field = obj.field;
+        if (!field.intra_code) {
+          layer.msg('请选择配送渠道');
+          return false;
+        }
+        var submitIndex = layer.load();
+        $.post("{:url('KdniaoExpress/updateOrderChannel')}", field, function(res) {
+          layer.close(submitIndex);
+          dialog(res.msg, res.status);
+          if (res.status == 1) {
+            layer.close(psLayer);
+            tableIns.reload();
+          }
+        });
+        return false;
+      });
+    }
+    </script>
+    {include file="public/copyright"/}
+</body>
+</html>

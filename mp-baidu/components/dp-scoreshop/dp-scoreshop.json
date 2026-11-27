@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "buydialog-scoreshop": "/components/buydialog-scoreshop/buydialog-scoreshop"
+  }
+}

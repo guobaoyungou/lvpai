@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>编辑服务商</title>
+    {include file="public/css"/}
+</head>
+<body>
+<div class="layui-fluid" style="padding:15px;">
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <form class="layui-form" lay-filter="formedit">
+                <input type="hidden" name="info[id]" value="{$info['id']??0}">
+                <div class="layui-form-item">
+                    <label class="layui-form-label"><span class="redstar">*</span>服务商：</label>
+                    <div class="layui-input-inline" style="width:360px">
+                        {if $info}
+                        <input type="text" class="layui-input" value="{$info['name']}（{$info['code']}）" readonly style="background:#f5f5f5">
+                        <input type="hidden" name="info[code]" value="{$info['code']}">
+                        {else/}
+                        <select name="info[code]" lay-verify="required" lay-filter="ntprov" lay-search>
+                            <option value="">请选择 NodeTool 服务商</option>
+                            {foreach $catalog as $code=>$p}
+                            <option value="{$code}" data-name="{$p.name}" data-desc="{$p.description}">{$p.name}（{$code}）</option>
+                            {/foreach}
+                        </select>
+                        {/if}
+                    </div>
+                    <div class="layui-form-mid layui-word-aux">清单来自 NodeTool 引擎「模型与服务商」，不重复维护</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">名称：</label>
+                    <div class="layui-input-inline" style="width:220px">
+                        <input type="text" name="info[name]" id="provName" class="layui-input" value="{$info['name']??''}" placeholder="选择服务商后自动填充">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux" id="provDesc"></div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">接口地址：</label>
+                    <div class="layui-input-inline" style="width:360px">
+                        <input type="text" name="info[base_url]" class="layui-input" value="{$info['base_url']??''}" placeholder="留空=默认端点（https://dashscope.aliyuncs.com）">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux">OpenAI 兼容服务填其 base_url</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">API密钥：</label>
+                    <div class="layui-input-inline" style="width:360px">
+                        <input type="password" name="info[api_key]" class="layui-input" value="" placeholder="{if $info}当前 {$info['key_mask']}，留空=不修改{else/}请填写密钥{/if}" autocomplete="new-password">
+                    </div>
+                    <div class="layui-form-mid layui-word-aux">密钥仅保存于本租户，页面掩码显示</div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">排序：</label>
+                    <div class="layui-input-inline" style="width:100px">
+                        <input type="number" name="info[sort]" class="layui-input" value="{$info['sort']??0}">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">状态：</label>
+                    <div class="layui-input-block">
+                        <input type="radio" name="info[status]" value="1" title="启用" {if ($info['status']??1)==1}checked{/if}>
+                        <input type="radio" name="info[status]" value="0" title="停用" {if ($info['status']??1)==0}checked{/if}>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <div class="layui-input-block" style="margin-left:130px;">
+                        <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{include file="public/js"/}
+<script>
+layui.use(['form','layer'], function(){
+    var form = layui.form, $ = layui.$;
+    form.on('select(ntprov)', function(data){
+        var opt = $(data.elem).find('option[value="'+data.value+'"]');
+        $('#provName').val(opt.data('name') || '');
+        $('#provDesc').text(opt.data('desc') || '');
+    });
+    form.on('submit(formsubmit)', function(obj){
+        var idx = layer.load();
+        $.post("{:url('save')}", obj.field, function(res){
+            layer.close(idx);
+            dialog(res.msg, res.status);
+            if(res.status==1){ setTimeout(function(){ parent.layer.closeAll(); parent.tableIns.reload(); }, 800); }
+        });
+        return false;
+    });
+});
+</script>
+</body>
+</html>

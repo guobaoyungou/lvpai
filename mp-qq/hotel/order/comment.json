@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "订单评价",
+  "custom_file": "hotel",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

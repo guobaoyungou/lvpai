@@ -1,0 +1,8 @@
+{
+  "pullRefresh": false,
+  "usingComponents": {
+    "parse": "/components/parse/parse",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

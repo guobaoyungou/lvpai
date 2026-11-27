@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>自拍工作台</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.cap-stage{position:relative;background:#14131d;border-radius:6px;overflow:hidden;min-height:180px}
+	.cap-stage video{width:100%;display:block}
+	.cap-stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+	.cap-stage .stage-tip{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#9a93b8;font-size:13px;text-align:center;line-height:2}
+	.cap-card{display:inline-block;margin:8px 10px 0 0;width:132px;vertical-align:top}
+	.cap-card img{width:132px;height:100px;object-fit:cover;border-radius:4px;border:1px solid #e6e3f0;display:block}
+	.cap-meta{font-size:11px;color:#888;margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+	.dot.ok{background:#2ecc71;box-shadow:0 0 6px #2ecc71}
+	.dot.bad{background:#e74c3c;box-shadow:0 0 6px #e74c3c}
+	.dot-text{font-size:12px;color:#888}
+	#qr{padding:10px;text-align:center}
+	#qr img,#qr canvas{margin:0 auto}
+	.h5url{font-size:11px;color:#8B7BC7;word-break:break-all;text-align:center;padding:0 10px 8px;display:block}
+	.tpl-cell{width:31%;margin:1%;display:inline-block;vertical-align:top;text-align:center}
+	.tpl-cell img{width:100%;height:110px;object-fit:cover;border-radius:4px;border:1px solid #eee;display:block;background:#f6f7f9}
+	.tpl-cell .t-name{font-size:12px;color:#555;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.tpl-cell .t-price{font-size:12px;color:#8B7BC7;font-weight:bold}
+	.cap-tip{color:#999;font-size:12px;line-height:1.8}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-col-md8">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">创作</span>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">自拍工作台</span>
+				<span style="float:right;margin-top:12px;"><span id="faceDot" class="dot bad"></span><span class="dot-text" id="faceText">人脸服务检测中…</span></span>
+			</div>
+			<div class="layui-card-body" pad15>
+				{if $closedmsg}
+				<div style="padding:40px 20px;text-align:center;color:#999;line-height:2;">
+					<i class="layui-icon layui-icon-face-cry" style="font-size:40px;"></i><br>{$closedmsg}
+				</div>
+				{else /}
+				<div class="layui-form-item">
+					<label class="layui-form-label">选择门店：</label>
+					<div class="layui-input-inline" style="width:220px;">
+						<select id="mdSel" lay-filter="mdSel">
+							<option value="0">请选择门店</option>
+							{foreach $stores as $id => $name}
+							<option value="{$id}">{$name}</option>
+							{/foreach}
+						</select>
+					</div>
+					<div class="layui-input-inline" style="width:300px;padding-top:6px;">
+						<button class="layui-btn layui-btn-sm" id="btnStart" type="button" onclick="startCam()"><i class="layui-icon layui-icon-play"></i> 开始监控</button>
+						<button class="layui-btn layui-btn-sm layui-btn-primary" id="btnStop" type="button" onclick="stopCam()"><i class="layui-icon layui-icon-pause"></i> 停止</button>
+						<button class="layui-btn layui-btn-sm layui-btn-warm" type="button" onclick="doStore(true)"><i class="layui-icon layui-icon-camera"></i> 手动抓拍</button>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<div class="layui-input-block" style="margin-left:0;">
+						<div class="cap-stage" id="capStage">
+							<video id="cam" autoplay playsinline muted style="display:none"></video>
+							<canvas id="overlay"></canvas>
+							<div class="stage-tip" id="stageTip">选择门店后点击「开始监控」<br>顾客对准镜头微笑（笑脸分数达 {$set.smile_threshold} 自动抓拍，60分钟内同人自动去重）</div>
+						</div>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<div class="layui-input-block" style="margin-left:0;">
+						<div style="min-height:36px;background:#fafbfc;border-radius:4px;border:1px dashed #e6e3f0;">
+							<div id="capList" style="min-height:30px;"></div>
+							{if empty($capList)}<span id="capEmpty" class="cap-tip" style="display:inline-block;margin:10px 14px;">本次会话暂无抓拍记录</span>{/if}
+						</div>
+					</div>
+				</div>
+				{/if}
+			</div>
+		</div>
+      </div>
+      <div class="layui-col-md4">
+        <div class="layui-card">
+          	<div class="layui-card-header">顾客扫码入口（H5）</div>
+			<div class="layui-card-body" pad15>
+				{if $closedmsg}
+				<div style="padding:20px 10px;text-align:center;color:#999;">模块未启用</div>
+				{else /}
+				<div id="qr"><div class="cap-tip">选择门店后生成二维码<br>顾客扫码 → 隐私授权 → 现场自拍检索照片</div></div>
+				<a class="h5url" id="h5url" href="javascript:void(0)"></a>
+				{/if}
+			</div>
+		</div>
+        <div class="layui-card" style="margin-top:15px;">
+          	<div class="layui-card-header">
+				推荐模板
+				<button class="layui-btn layui-btn-xs layui-btn-primary" style="float:right;margin-top:6px;" onclick="openbind()">管理绑定</button>
+			</div>
+			<div class="layui-card-body" pad15>
+				{if $closedmsg}
+				<div style="padding:20px 10px;text-align:center;color:#999;">模块未启用</div>
+				{else /}
+				<div id="tplList"><span class="cap-tip" style="display:inline-block;margin:10px 4px;">选择门店后加载；抓拍后按顾客性别自动适配</span></div>
+				{/if}
+			</div>
+		</div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	{if !$closedmsg}
+	//========== 配置（来自自拍设置） ==========
+	var CFG = {
+		interval: parseInt("{$set.detect_interval_ms}") || 500,
+		smileThreshold: parseFloat("{$set.smile_threshold}") || 0.55,
+		md: 0
+	};
+	var H5BASE = "{$h5base}";
+	var COOLDOWN = 3000; //自动抓拍冷却（毫秒）
+	var GMAP = {male:'男',female:'女',unknown:''};
+	var AMAP = {child:'儿童',teen:'少年',young:'青年',middle:'中年',senior:'老年'};
+
+	var video = document.getElementById('cam');
+	var overlay = document.getElementById('overlay');
+	var octx = overlay.getContext('2d');
+	var anCanvas = document.createElement('canvas'); //分析帧（短边640，降带宽）
+	var stCanvas = document.createElement('canvas'); //抓拍存储帧（短边720，满足生成最短边≥512）
+	var stream = null, timer = null, anBusy = false, lastShot = 0, lastGender = '';
+
+	//========== 门店选择 ==========
+	layui.form.on('select(mdSel)', function(obj){
+		CFG.md = parseInt(obj.value) || 0;
+		if(CFG.md > 0){ makeQR(); loadRec(lastGender); }
+	});
+
+	//========== 顾客入口二维码 ==========
+	function makeQR(){
+		var el = document.getElementById('qr');
+		var url = H5BASE + '?md=' + CFG.md;
+		el.innerHTML = '';
+		new QRCode(el, {text:url, width:160, height:160, correctLevel:QRCode.CorrectLevel.M});
+		var a = document.getElementById('h5url');
+		a.href = url; a.textContent = url;
+	}
+
+	//========== 人脸服务状态灯（60s 轮询） ==========
+	function facePing(){
+		$.post("{:url('faceping')}",{},function(r){
+			$('#faceDot').attr('class','dot '+(r.status==1?'ok':'bad'));
+			$('#faceText').text(r.status==1?'人脸服务在线':'人脸服务离线（'+(r.msg||'')+'）');
+		},'json');
+	}
+	facePing();
+	setInterval(facePing, 60000);
+
+	//========== 摄像头循环 ==========
+	function startCam(){
+		if(CFG.md == 0){ layer.msg('请先选择门店'); return; }
+		if(stream){ return; }
+		if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+			dialog('当前浏览器不支持摄像头（需 Chrome/Edge/Safari 并使用 HTTPS 访问）',0); return;
+		}
+		navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false})
+		.then(function(s){
+			stream = s;
+			video.srcObject = s;
+			video.style.display = 'block';
+			$('#stageTip').hide();
+			video.onloadedmetadata = function(){
+				clearInterval(timer);
+				timer = setInterval(tick, CFG.interval);
+			};
+		})
+		.catch(function(e){
+			dialog('摄像头开启失败：'+(e.message||e.name||'未知错误'),0);
+		});
+	}
+	function stopCam(){
+		clearInterval(timer); timer = null;
+		if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+		video.style.display = 'none';
+		overlay.width = overlay.width; //清空画布
+		$('#stageTip').show();
+	}
+	window.addEventListener('beforeunload', stopCam);
+
+	//每 tick：抓分析帧 → analyze → overlay 画框 → 笑脸达标自动 store
+	function tick(){
+		if(anBusy || !stream || !video.videoWidth) return;
+		drawFrame(anCanvas, 640);
+		var b64 = anCanvas.toDataURL('image/jpeg', 0.8);
+		anBusy = true;
+		$.post("{:url('analyze')}",{base64:b64},function(r){
+			anBusy = false;
+			if(r.status != 1){ drawOverlay(null); return; }
+			var face = r.face || null;
+			drawOverlay(face);
+			if(face && face.gender) lastGender = face.gender;
+			if(r.smile_ok == 1 && face && Date.now() - lastShot > COOLDOWN) doStore(false);
+		},'json').fail(function(){ anBusy = false; });
+	}
+
+	//等比缩放抓帧到指定短边
+	function drawFrame(cv, shortSide){
+		var vw = video.videoWidth, vh = video.videoHeight;
+		var s = shortSide / Math.min(vw, vh);
+		cv.width = Math.round(vw * s);
+		cv.height = Math.round(vh * s);
+		cv.getContext('2d').drawImage(video, 0, 0, cv.width, cv.height);
+	}
+
+	//overlay 与分析帧同坐标系（CSS 等比拉伸覆盖 video，bbox 直画）
+	function drawOverlay(face){
+		if(!anCanvas.width) return;
+		overlay.width = anCanvas.width;
+		overlay.height = anCanvas.height;
+		octx.clearRect(0, 0, overlay.width, overlay.height);
+		if(!face) return;
+		var x = face.bbox[0], y = face.bbox[1], w = face.bbox[2], h = face.bbox[3];
+		var ok = face.smile >= CFG.smileThreshold;
+		octx.strokeStyle = ok ? '#2ecc71' : '#8B7BC7';
+		octx.lineWidth = Math.max(2, overlay.width / 300);
+		octx.strokeRect(x, y, w, h);
+		var label = (GMAP[face.gender]||'') + ' 笑' + Math.round(face.smile*100);
+		octx.font = Math.max(12, overlay.width/40) + 'px sans-serif';
+		var tw = octx.measureText(label).width;
+		var ly = Math.max(0, y - 24);
+		octx.fillStyle = 'rgba(0,0,0,0.55)';
+		octx.fillRect(x, ly, tw + 10, 20);
+		octx.fillStyle = '#fff';
+		octx.fillText(label, x + 5, ly + 15);
+	}
+
+	//========== 抓拍 ==========
+	function doStore(manual){
+		if(CFG.md == 0){ layer.msg('请先选择门店'); return; }
+		if(!stream){ layer.msg('请先开启摄像头监控'); return; }
+		if(!manual && Date.now() - lastShot < COOLDOWN) return;
+		lastShot = Date.now();
+		drawFrame(stCanvas, 720);
+		var b64 = stCanvas.toDataURL('image/jpeg', 0.9);
+		var load = layer.load();
+		$.post("{:url('store')}",{base64:b64, md:CFG.md},function(r){
+			layer.close(load);
+			if(r.status != 1){ dialog(r.msg, 0); return; }
+			if(r.is_dup == 1){ layer.msg(r.msg, {icon:0, time:2500}); return; }
+			addCapCard(r.data);
+		},'json');
+	}
+	function addCapCard(d){
+		$('#capEmpty').remove();
+		var html = '<div class="cap-card">'
+			+ '<img src="'+d.wm_url+'">'
+			+ '<div class="cap-meta">'+(GMAP[d.gender]||'')+(AMAP[d.age_group]||'')+' · 笑'+Math.round(d.smile*100)+'%</div>'
+			+ '</div>';
+		$('#capList').prepend(html);
+		$('#capList .cap-card:gt(19)').remove(); //会话内只展示最近20张
+		if(d.gender) loadRec(d.gender);
+	}
+
+	//========== 推荐模板 ==========
+	function loadRec(gender){
+		if(CFG.md == 0) return;
+		$.post("{:url('recTemplates')}",{md:CFG.md, gender:gender||''},function(r){
+			if(r.status != 1 || !r.data || !r.data.length){
+				$('#tplList').html('<span class="cap-tip" style="display:inline-block;margin:10px 4px;">暂无可用模板（需在「AI照相馆模板」中上架照片类型模板）</span>');
+				return;
+			}
+			var html = '';
+			for(var i=0;i<r.data.length;i++){
+				var t = r.data[i];
+				var price = t.charge_mode=='point' ? (t.point_price+'点') : (t.price>0 ? '¥'+t.price : '免费');
+				html += '<div class="tpl-cell"><img src="'+(t.cover_url||'')+'">'
+					+ '<div class="t-name" title="'+t.name+'">'+t.name+'</div>'
+					+ '<div class="t-price">'+price+'</div></div>';
+			}
+			$('#tplList').html(html);
+		},'json');
+	}
+
+	//========== 绑定管理（iframe 弹窗） ==========
+	function openbind(){
+		if(CFG.md == 0){ layer.msg('请先选择门店'); return; }
+		openmax("{:url('bindlist')}?md="+CFG.md);
+	}
+	{/if}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

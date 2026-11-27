@@ -1,0 +1,113 @@
+/* ============================================================
+ * 猫头音AI · 模板详情页样式（参照 AI 旅拍小程序详情布局）
+ * 结构：沉浸式头图(返回钮+模板名) → 毛玻璃上传条 → 样片缩略图行
+ *       → 荧光绿主按钮 → AI标识 → 更多好看的模板(两列橱窗)
+ * 依赖：home.css（品牌变量/卡片网格）、photo.css（弹窗 ph-mask/dialog）
+ * ============================================================ */
+/* 引用 photo.css 后恢复首页视觉基线 */
+body {
+  background: #fff; color: var(--ink); font-size: 14px;
+  padding-bottom: 26px;
+}
+
+/* ---------- 沉浸式头图 ---------- */
+.tp-hero {
+  position: relative; width: 100%; height: 68vh; min-height: 420px; max-height: 680px;
+  background: #101216; overflow: hidden;
+}
+.tp-hero img, .tp-hero video {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block;
+}
+.tp-hero .shade {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 130px; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.58));
+}
+/* 返回按钮（半透明圆钮，兼容性铁律：显式四边偏移） */
+.tp-back {
+  position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 3;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(0,0,0,.35); backdrop-filter: blur(4px);
+  color: #fff; font-size: 20px; line-height: 34px; text-align: center;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+/* 头图左下：模板名 + 分类/使用量信息 */
+.tp-cap {
+  position: absolute; left: 15px; right: 15px; bottom: 64px; z-index: 2;
+  color: #fff; font-size: 20px; font-weight: 800; letter-spacing: .5px;
+  text-shadow: 0 1px 10px rgba(0,0,0,.5);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tp-meta {
+  position: absolute; left: 15px; bottom: 40px; z-index: 2;
+  display: flex; align-items: center; gap: 8px;
+  color: rgba(255,255,255,.85); font-size: 12px;
+}
+.tp-meta .tag {
+  background: var(--brand); color: #111; font-weight: 700;
+  padding: 2px 9px; border-radius: 8px; font-size: 11px;
+}
+
+/* ---------- 上传照片条（毛玻璃，上移叠在头图底部） ---------- */
+.tp-upload {
+  position: relative; z-index: 4; margin: -56px 12px 0;
+  background: rgba(255,255,255,.84); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-radius: 16px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.10); cursor: pointer;
+}
+.tp-upload .t { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+.tp-upload .box {
+  flex: 1; height: 64px; border: 1.5px dashed #b9bec5; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; color: #9aa0a6;
+}
+.tp-upload .box svg { width: 24px; height: 24px; }
+.tp-upload .hint { flex: 1; font-size: 11.5px; color: #9aa0a6; line-height: 1.6; }
+.tp-upload .prev { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tp-upload .prev img {
+  height: 64px; width: 64px; object-fit: cover; border-radius: 10px;
+  background: #f3f4f6; flex-shrink: 0;
+}
+.tp-upload .prev .ok-tx { flex: 1; font-size: 12.5px; color: #111; font-weight: 600; line-height: 1.5; min-width: 0; }
+.tp-upload .prev .ok-tx i { display: block; font-style: normal; font-weight: 400; font-size: 11px; color: #9aa0a6; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-upload .prev .re {
+  flex-shrink: 0; font-size: 12px; color: #111; background: #fff;
+  border: 1px solid #d8dce0; border-radius: 16px; padding: 6px 13px;
+}
+.tp-upload.done .box, .tp-upload.done .hint { display: none; }
+
+/* ---------- 样片缩略图行（横向滑动，选中荧光绿描边） ---------- */
+.tp-samples { display: flex; gap: 8px; overflow-x: auto; padding: 14px 12px 2px; scrollbar-width: none; }
+.tp-samples::-webkit-scrollbar { display: none; }
+.tp-samples .s {
+  position: relative; flex-shrink: 0; width: 62px; aspect-ratio: 3 / 4;
+  border-radius: 9px; overflow: hidden; background: #f3f4f6;
+  border: 2px solid transparent; cursor: pointer; opacity: .82; transition: all .15s;
+}
+.tp-samples .s img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp-samples .s.on { border-color: var(--brand); opacity: 1; }
+.tp-samples .s .vd {
+  position: absolute; right: 4px; bottom: 4px; width: 16px; height: 16px; border-radius: 50%;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 8px; line-height: 16px; text-align: center;
+}
+
+/* ---------- 主按钮 + AI 标识 ---------- */
+.tp-pay {
+  display: block; width: calc(100% - 24px); margin: 14px auto 0;
+  padding: 15px 0; border: none; border-radius: 14px;
+  background: var(--brand); color: #111; font-size: 16px; font-weight: 800;
+  text-align: center; cursor: pointer; touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(139,123,199,.30);
+}
+.tp-pay:active { transform: scale(.985); }
+.tp-ai { text-align: center; color: #b0b4b9; font-size: 12px; margin-top: 10px; }
+
+/* ---------- 更多好看的模板 ---------- */
+.tp-more { margin: 28px 0 0; text-align: center; font-size: 18px; font-weight: 800; }
+.tp-more-grid { padding: 16px 12px 4px; }
+
+/* ---------- 空态（模板不存在/下架） ---------- */
+.tp-empty { padding: 90px 24px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.9; }
+.tp-empty .back {
+  display: inline-block; margin-top: 16px; padding: 10px 30px;
+  background: var(--brand); border-radius: 22px; color: #111; font-weight: 700; cursor: pointer;
+}

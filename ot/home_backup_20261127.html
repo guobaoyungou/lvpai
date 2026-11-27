@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>猫头音AI · AI旅拍</title>
+<!-- ============================================================
+  猫头音AI · H5 首页（参照 AI 旅拍小程序橱窗布局）
+  头图：精选成品轮播（ApiPhoto/showcase，免登录）
+  橱窗：模板分组（ApiPhoto/templates，免登录，真实分类+使用量）
+  入口：卡片/大按钮 → 创作页 index.html（?tpl= 深链自动选中模板）
+  复用：photo/app.js（window.PHOTO：API 封装/登录/跳转）
+  ============================================================ -->
+<link rel="stylesheet" href="home.css?v=20261127.1">
+</head>
+<body>
+
+<!-- 沉浸式头图：精选作品轮播 -->
+<header class="ot-hero">
+  <div id="ot-slides"></div>
+  <div class="shade"></div>
+
+  <!-- 顶栏：品牌名 + 搜索 -->
+  <div class="ot-topbar">
+    <div class="ot-brand"><i></i>猫头音AI</div>
+    <div class="ot-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6b7075" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="ot-search" type="search" placeholder="搜索风格模板" autocomplete="off">
+    </div>
+  </div>
+
+  <!-- 标语行（对应小程序定位行） -->
+  <div class="ot-sub">
+    <svg viewBox="0 0 24 24"><path d="M12 2C7.6 2 4 5.6 4 10c0 5.4 6.6 11 8 12 1.4-1 8-6.6 8-12 0-4.4-3.6-8-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z"/></svg>
+    <span>AI 旅拍</span><span class="sep">|</span><span>一次上传 · 多风格成片</span><span class="go">›</span>
+  </div>
+
+  <div class="ot-dots" id="ot-dots"></div>
+</header>
+<div class="hero-arc"></div>
+
+<!-- 分类胶囊 Tab（真实模板分类动态渲染） -->
+<div class="ot-cats" id="ot-cats"><div class="c on" data-v="">全部</div></div>
+
+<!-- 媒体分段（照片/视频） -->
+<div class="ot-seg" id="ot-seg">
+  <div class="it on" data-v="photo">照片</div>
+  <div class="it" data-v="video">视频</div>
+</div>
+
+<!-- 分组橱窗（推荐/证件照/形象照/写真/国风…横滑卡片） -->
+<main class="ot-groups" id="ot-groups"><div class="ot-empty">模板加载中…</div></main>
+
+<!-- AI 标识页脚（合规：显著提示） -->
+<footer class="ot-footer">
+  本服务生成内容由人工智能（AI）产生 · <a href="privacy.html">隐私协议</a>
+</footer>
+
+<!-- 底部 TabBar：首页 / 中央创作大按钮 / 我的作品 -->
+<nav class="ot-bar">
+  <div class="tb on" id="tb-home">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+    <span>首页</span>
+  </div>
+  <div class="ot-fab-wrap">
+    <div class="ot-fab" id="ot-fab" title="去创作">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </div>
+  </div>
+  <div class="tb" id="tb-mine">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+    <span>我的</span>
+  </div>
+</nav>
+
+<script src="app.js?v=20261127.1"></script>
+<script>
+(function () {
+  var P = window.PHOTO;
+  var state = {
+    all: [],        // 全量模板缓存（分页拼接，按 id 去重）
+    cat: '',        // 当前分类（空=全部）
+    media: 'photo', // 当前媒体类型 photo/video
+    q: '',          // 搜索关键词（空=橱窗模式）
+    slides: [],     // 头图轮播数据（精选成品）
+    slideIdx: 0,
+    timer: null
+  };
+  // 分类中文名（与创作页/后端 photo_template.category 对齐）
+  var CAT_NAMES = { idphoto: '证件照', portrait: '形象照', xiezhen: '写真', guofeng: '国风' };
+  var CAT_ORDER = ['idphoto', 'portrait', 'xiezhen', 'guofeng'];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  /* 使用量文案（真实使用数据，0 不展示；>=1000 显示 k） */
+  function usedText(n) {
+    n = parseInt(n, 10) || 0;
+    if (n <= 0) return '';
+    if (n >= 1000) return (Math.round(n / 100) / 10) + 'k人使用过';
+    return n + '人使用过';
+  }
+
+  /* ================= 头图轮播（精选成品优先，模板封面兜底） ================= */
+  function loadShowcase() {
+    P.api('ApiPhoto/showcase', { page: 1 }, function (res) {
+      var list = ((res.status == 1 && res.data && res.data.list) || [])
+        .filter(function (s) { return s.media_type == 'photo' && s.url; })
+        .slice(0, 5);
+      if (list.length) {
+        renderSlides(list);
+      } else {
+        // 无精选数据：用模板封面兜底；模板未就绪则等 loadTemplates 完成后再兜底
+        state.showcaseEmpty = true;
+        if (state.all.length) renderSlides(fallbackSlides());
+      }
+    });
+  }
+  function fallbackSlides() {
+    return state.all.filter(function (t) { return t.cover; }).slice(0, 5);
+  }
+  function renderSlides(items) {
+    if (!items || !items.length) return;
+    state.slideIdx = 0;
+    P.$('#ot-slides').innerHTML = items.map(function (s, i) {
+      return '<div class="ot-slide' + (i == 0 ? ' on' : '') + '" data-i="' + i + '">'
+        + '<img src="' + (s.url || s.cover) + '" alt="" loading="lazy" onerror="this.parentNode.style.display=\'none\'"></div>';
+    }).join('');
+    P.$('#ot-dots').innerHTML = items.map(function (_, i) {
+      return '<i class="' + (i == 0 ? 'on' : '') + '"></i>';
+    }).join('');
+    // 点击轮播进入模板详情页（看样片/上传/下单）
+    P.$('#ot-slides').onclick = function (e) {
+      var sl = e.target.closest('.ot-slide');
+      if (!sl) return;
+      var s = items[parseInt(sl.dataset.i, 10)];
+      var tid = s.template_id || s.id;
+      if (tid) location.href = 'template.html?id=' + tid;
+    };
+    if (items.length > 1) {
+      clearInterval(state.timer);
+      state.timer = setInterval(function () { slideGo(state.slideIdx + 1); }, 3800);
+    }
+  }
+  function slideGo(i) {
+    var slides = P.$all('#ot-slides .ot-slide');
+    if (!slides.length) return;
+    state.slideIdx = i % slides.length;
+    slides.forEach(function (el, k) { el.classList.toggle('on', k == state.slideIdx); });
+    P.$all('#ot-dots i').forEach(function (el, k) { el.classList.toggle('on', k == state.slideIdx); });
+  }
+
+  /* ================= 模板橱窗（分页拼接 3 页=60 条，按 id 去重） ================= */
+  function loadTemplates() {
+    var done = 0, acc = [];
+    for (var p = 1; p <= 3; p++) {
+      (function (p) {
+        P.api('ApiPhoto/templates', { page: p }, function (res) {
+          done++;
+          if (res.status == 1 && res.data && res.data.list) acc = acc.concat(res.data.list);
+          if (done === 3) {
+            var seen = {};
+            state.all = acc.filter(function (t) {
+              if (seen[t.id]) return false;
+              seen[t.id] = 1; return true;
+            });
+            renderCats();
+            renderGroups();
+            // 头图兜底：精选为空且轮播未就绪时，用模板封面填充
+            if (state.showcaseEmpty && !P.$all('#ot-slides .ot-slide').length) renderSlides(fallbackSlides());
+          }
+        });
+      })(p);
+    }
+  }
+
+  /* 分类胶囊 Tab（有数据的分类才出现；「全部」恒在首位） */
+  function renderCats() {
+    var box = P.$('#ot-cats');
+    var cats = [];
+    state.all.forEach(function (t) {
+      if (t.category && cats.indexOf(t.category) == -1) cats.push(t.category);
+    });
+    cats.sort(function (a, b) {
+      var ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    var html = '<div class="c' + (state.cat == '' ? ' on' : '') + '" data-v="">全部</div>';
+    cats.forEach(function (c) {
+      html += '<div class="c' + (state.cat == c ? ' on' : '') + '" data-v="' + esc(c) + '">' + esc(CAT_NAMES[c] || c) + '</div>';
+    });
+    box.innerHTML = html;
+    P.$all('#ot-cats .c').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.cat = el.dataset.v;
+        renderCats();
+        renderGroups();
+      });
+    });
+  }
+
+  /* 分组构建：全部=推荐(真实使用量Top10)+各分类+更多风格；单分类=该分类一组 */
+  function buildGroups(list) {
+    if (state.cat !== '') {
+      var g0 = list.filter(function (t) { return t.category == state.cat; });
+      return g0.length ? [{ name: CAT_NAMES[state.cat] || state.cat, list: g0 }] : [];
+    }
+    var groups = [];
+    var hot = list.filter(function (t) { return parseInt(t.use_count, 10) > 0; })
+      .sort(function (a, b) { return b.use_count - a.use_count; })
+      .slice(0, 10);
+    if (hot.length) groups.push({ name: '推荐', list: hot });
+    CAT_ORDER.forEach(function (c) {
+      var g = list.filter(function (t) { return t.category == c; });
+      if (g.length) groups.push({ name: CAT_NAMES[c], list: g });
+    });
+    var other = list.filter(function (t) { return !CAT_NAMES[t.category]; });
+    if (other.length) groups.push({ name: '更多风格', list: other });
+    return groups;
+  }
+
+  /* 模板卡（推荐角标=真实使用量≥1000；封面缺失留文字底色） */
+  function cardHtml(t) {
+    var rec = parseInt(t.use_count, 10) >= 1000 ? '<span class="rec">推荐</span>' : '';
+    var used = usedText(t.use_count) ? '<span class="used">' + usedText(t.use_count) + '</span>' : '';
+    var cover = t.cover
+      ? '<img src="' + t.cover + '" alt="' + esc(t.name) + '" loading="lazy" onerror="this.remove()">'
+      : '';
+    return '<div class="ot-card" data-id="' + parseInt(t.id, 10) + '" data-media="' + esc(t.media_type || 'photo') + '">'
+      + cover + rec + used
+      + '<div class="cap">' + esc(t.name) + '</div>'
+      + '</div>';
+  }
+
+  function renderGroups() {
+    var box = P.$('#ot-groups');
+    var list = state.all.filter(function (t) { return (t.media_type || 'photo') == state.media; });
+    if (state.q) {
+      // 搜索模式：两列橱窗网格（模板名匹配）
+      var hits = list.filter(function (t) { return (t.name || '').indexOf(state.q) >= 0; });
+      box.innerHTML = hits.length
+        ? '<div class="ot-grid">' + hits.map(cardHtml).join('') + '</div>'
+        : '<div class="ot-empty">没有找到与「' + esc(state.q) + '」相关的模板<br>换个关键词试试</div>';
+      bindCards();
+      return;
+    }
+    var groups = buildGroups(list);
+    if (!groups.length) {
+      box.innerHTML = '<div class="ot-empty">'
+        + (state.media == 'video' ? '视频模板即将上线，敬请期待' : '该分类暂无模板，去看看其他风格吧')
+        + '</div>';
+      return;
+    }
+    box.innerHTML = groups.map(function (g) {
+      return '<section class="ot-g"><div class="gt">' + esc(g.name) + '</div>'
+        + '<div class="row">' + g.list.map(cardHtml).join('') + '</div></section>';
+    }).join('');
+    bindCards();
+  }
+  function bindCards() {
+    P.$all('#ot-groups .ot-card').forEach(function (el) {
+      el.addEventListener('click', function () {
+        location.href = 'template.html?id=' + el.dataset.id;
+      });
+    });
+  }
+
+  /* ================= 交互绑定 ================= */
+  // 媒体分段（照片/视频）
+  P.$all('#ot-seg .it').forEach(function (el) {
+    el.addEventListener('click', function () {
+      if (state.media == el.dataset.v) return;
+      state.media = el.dataset.v;
+      P.$all('#ot-seg .it').forEach(function (x) { x.classList.toggle('on', x == el); });
+      renderGroups();
+    });
+  });
+  // 搜索（即时本地过滤；清空恢复橱窗）
+  P.$('#ot-search').addEventListener('input', function () {
+    state.q = this.value.trim();
+    renderGroups();
+  });
+  // 底部 TabBar
+  P.$('#tb-home').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  P.$('#ot-fab').addEventListener('click', function () { location.href = 'index.html'; });
+  P.$('#tb-mine').addEventListener('click', function () { location.href = 'index.html?tab=mine'; });
+
+  /* ================= 启动（橱窗免登录可浏览） ================= */
+  loadShowcase();
+  loadTemplates();
+})();
+</script>
+</body>
+</html>

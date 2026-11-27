@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI模型设置</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    {include file="public/css"/}
+</head>
+<body>
+<div class="layui-fluid" id="app" ng-app="app" ng-controller="controller" v-cloak>
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+            <div class="layui-card-header"><i class="fa fa-cog"></i> AI模型设置</div>
+            <div class="layui-card-body" pad15>
+            <form class="layui-form" action="">
+                <blockquote class="layui-elem-quote">
+                    选择本商户 AI 生成使用的模型。留空表示使用平台默认模型。
+                </blockquote>
+                {if in_array('all',$enable_field) || in_array('name',$enable_field) || in_array('sellpoint',$enable_field)}
+                <div class="layui-form-item">
+                    <label class="layui-form-label">文本模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="text_model" lay-search lay-filter="textModelChange">
+                            <option value="">使用平台默认</option>
+                            {foreach $models['text'] as $m}
+                            <option value="{$m.model_id}" data-cost="{$m.cost_label}" {if ($info['text_model']??'')==$m.model_id}selected{/if}>{$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                    <span id="textCost" class="layui-form-mid layui-word-aux" style="color:#ff5722;font-weight:bold"></span>
+                    <div class="layui-form-mid layui-word-aux layui-clear" style="margin-left:130px">用于商品{$text_tip_field}生成</div>
+                </div>
+                {/if}
+                {if in_array('all',$enable_field) || in_array('pic',$enable_field) || in_array('pics',$enable_field)}
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label">图片模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="image_model" lay-search lay-filter="imageModelChange">
+                            <option value="">使用平台默认</option>
+                            {foreach $models['image'] as $m}
+                            <option value="{$m.model_id}" data-cost="{$m.cost_label}" {if ($info['image_model']??'')==$m.model_id}selected{/if}>{$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                    <span id="imageCost" class="layui-form-mid layui-word-aux" style="color:#ff5722;font-weight:bold"></span>
+                    <div class="layui-form-mid layui-word-aux layui-clear" style="margin-left:130px">用于商品{$image_top_field}生成</div>
+                </div>
+                {/if}
+                {if in_array('all',$enable_field) || in_array('video',$enable_field)}
+                <div class="layui-form-item">
+                    <label class="layui-form-label">视频模型：</label>
+                    <div class="layui-input-inline" style="width:400px">
+                        <select name="video_model" lay-search lay-filter="videoModelChange">
+                            <option value="">使用平台默认</option>
+                            {foreach $models['video'] as $m}
+                            <option value="{$m.model_id}" data-cost="{$m.cost_label}" {if ($info['video_model']??'')==$m.model_id}selected{/if}>{$m.name}
+                            </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                    <span id="videoCost" class="layui-form-mid layui-word-aux" style="color:#ff5722;font-weight:bold"></span>
+                    <div class="layui-form-mid layui-word-aux layui-clear" style="margin-left:130px">用于商品视频生成</div>
+                </div>
+                {/if}
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label"></label>
+                    <div class="layui-input-block">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="save">保存配置</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+{include file="public/js"/}
+<script>
+layui.use(['form'], function() {
+    var form = layui.form;
+    var $ = layui.$;
+
+    // 切换模型时刷新单价
+    function updateCost(selectName, costId) {
+        var sel = $('select[name="' + selectName + '"]');
+        var opt = sel.find('option:selected');
+        var cost = opt.data('cost') || '';
+        $('#' + costId).text(cost);
+    }
+    form.on('select(textModelChange)', function() { updateCost('text_model', 'textCost'); });
+    form.on('select(imageModelChange)', function() { updateCost('image_model', 'imageCost'); });
+    form.on('select(videoModelChange)', function() { updateCost('video_model', 'videoCost'); });
+
+    // 页面加载时初始化显示
+    updateCost('text_model', 'textCost');
+    updateCost('image_model', 'imageCost');
+    updateCost('video_model', 'videoCost');
+
+    // 保存
+    form.on('submit(save)', function(data) {
+        $.post("{:url('AiSet/saveBusinessSet')}", data.field, function(res) {
+            if (res.status == 1) {
+                dialog(res.msg, 1);
+            } else {
+                dialog(res.msg, 0);
+            }
+        });
+        return false;
+    });
+});
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

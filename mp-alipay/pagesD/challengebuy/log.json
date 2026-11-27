@@ -1,0 +1,8 @@
+{
+  "defaultTitle": "闯关记录",
+  "pullRefresh": true,
+  "usingComponents": {
+    "nodata": "/components/nodata/nodata",
+    "parse": "/components/parse/parse"
+  }
+}

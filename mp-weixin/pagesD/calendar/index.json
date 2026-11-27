@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "活动日历",
+  "usingComponents": {
+    "dp": "/components/dp/dp",
+    "loading": "/components/loading/loading",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg",
+    "wxxieyi": "/components/wxxieyi/wxxieyi",
+    "uni-calendar": "/pagesD/calendar/uni-calendar/uni-calendar"
+  }
+}

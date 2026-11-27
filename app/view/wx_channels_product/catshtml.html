@@ -1,0 +1,224 @@
+<!--custom_file(wx_channels)-->
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>选择分类</title>
+	<link href="__STATIC__/admin/layui2.11.4/css/layui.css?v=2025" rel="stylesheet">
+	<style>
+		/* 占满 iframe：html/body 与下拉面板全部撑满 */
+		html, body {
+			height: 100%;
+			margin: 0;
+			padding: 0;
+		}
+		/* 下拉面板填满整个 iframe */
+		.layui-dropdown {
+			top: 0 !important;
+			left: 0 !important;
+			right: 0 !important;
+			bottom: 0 !important;
+			margin: 0 !important;
+			overflow: hidden;
+		}
+		/* 分类选择动态列布局：列随分类层级动态生成，宽度占满页面 */
+		#cat-picker {
+			height: 100%;
+			display: flex;
+			flex-direction: column;
+			min-width: 640px;
+			font-size: 14px;
+		}
+		.cat-cols {
+			flex: 1;
+			min-height: 0;
+			display: flex;
+		}
+		.cat-col {
+			flex: 1;
+			min-width: 0;
+			min-height: 0;
+			overflow-y: auto;
+			border-right: 1px solid #eee;
+			padding: 4px 0;
+			box-sizing: border-box;
+		}
+		.cat-col:last-child {
+			border-right: none;
+		}
+		.cat-item {
+			padding: 8px 14px;
+			cursor: pointer;
+			color: #333;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			transition: background .2s;
+		}
+		.cat-item:hover {
+			background-color: #f2f2f2;
+		}
+		.cat-item.active {
+			background-color: #2d7bff;
+			color: #fff;
+		}
+		.cat-item.disabled {
+			color: #c2c2c2;
+			cursor: not-allowed;
+		}
+		.cat-item.disabled:hover {
+			background-color: transparent;
+		}
+		.cat-empty {
+			padding: 24px 14px;
+			color: #999;
+			text-align: center;
+			font-size: 13px;
+		}
+		.cat-footer {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 8px 14px;
+			border-top: 1px solid #eee;
+			background-color: #fafafa;
+		}
+		.cat-footer .cat-path {
+			font-size: 13px;
+			color: #666;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			margin-right: 10px;
+		}
+	</style>
+</head>
+<body>
+<button class="layui-btn" id="select-wx-cat" style="display: none;">
+	选择分类
+</button>
+<script type="text/javascript" src="__STATIC__/admin/layui2.11.4/layui.js?v=2025"></script>
+<script type="text/javascript" src="__STATIC__/admin/js/jquery.js?v=2025"></script>
+<script>
+	layui.use(function(){
+		var dropdown = layui.dropdown;
+		var data = [];
+		var selPath = []; // 已钻取的路径，selPath[i] 为第 i 列选中的项
+		var index = layer.load();
+
+		// ===== 工具函数 =====
+		function esc(str) {
+			return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+		function findById(items, id) {
+			for (var i = 0; i < items.length; i++) {
+				if (String(items[i].id) === String(id)) return items[i];
+			}
+			return null;
+		}
+		function childrenOf(item) {
+			return (item && item.child) ? item.child : [];
+		}
+
+		// ===== 渲染：按当前路径动态生成列 =====
+		function renderColumns() {
+			// 第 0 列为根；第 i 列(i>=1) 为 selPath[i-1] 的子级
+			var cols = [data];
+			for (var i = 0; i < selPath.length; i++) {
+				cols.push(childrenOf(selPath[i]));
+			}
+			var html = '';
+			for (var c = 0; c < cols.length; c++) {
+				var items = cols[c];
+				html += '<div class="cat-col" data-col="' + c + '">';
+				if (!items || !items.length) {
+					html += '<div class="cat-empty">无下级分类</div>';
+				} else {
+					for (var j = 0; j < items.length; j++) {
+						var item = items[j];
+						var cls = 'cat-item';
+						if (item.disabled) {
+							cls += ' disabled';
+						} else if (c < selPath.length && selPath[c] && String(selPath[c].id) === String(item.id)) {
+							cls += ' active';
+						}
+						html += '<div class="' + cls + '" data-col="' + c + '" data-id="' + item.id + '">' + esc(item.title) + '</div>';
+					}
+				}
+				html += '</div>';
+			}
+			$('#cat-cols').html(html);
+			updateFooter();
+		}
+
+		// 底部路径与确定按钮状态
+		function updateFooter() {
+			var parts = [];
+			$.each(selPath, function (i, item) {
+				parts.push(item.title);
+			});
+			$('#cat-path').html(parts.join(' / ') || '请选择分类');
+			$('#cat-confirm').prop('disabled', !selPath.length);
+		}
+
+		// ===== 点击处理（事件委托） =====
+		$(document).on('click', '#cat-picker .cat-item', function () {
+			var $this = $(this);
+			var col = parseInt($this.data('col'), 10);
+			var items = col === 0 ? data : childrenOf(selPath[col - 1]);
+			var item = findById(items, $this.data('id'));
+			if (!item) return;
+			if (item.disabled) {
+				// 需申请的类目：点击跳转申请页
+				if (item.href) window.open(item.href, item.target || '_blank');
+				return;
+			}
+			if (childrenOf(item).length) {
+				// 有子级：钻取，截断右侧列并新增一列
+				selPath = selPath.slice(0, col);
+				selPath[col] = item;
+				renderColumns();
+			} else {
+				// 叶子：直接选中
+				selectCat(item);
+			}
+		});
+
+		// 底部“确定”：选中当前已钻取的最深层分类
+		$(document).on('click', '#cat-confirm', function () {
+			if (!selPath.length) return;
+			selectCat(selPath[selPath.length - 1]);
+		});
+
+		function selectCat(item) {
+			window.parent.choosewxcats(item, "{$Request.param.args}");
+			var idx = parent.layer.getFrameIndex(window.name);
+			parent.layer.close(idx);
+		}
+
+		// ===== 初始化 =====
+		$.post("{:url('catshtml')}", {}, function (res) {
+			layer.close(index);
+			data = res.data;
+			dropdown.render({
+				elem: '#select-wx-cat',
+				content: '' +
+						'<div id="cat-picker">' +
+						'	<div class="cat-cols" id="cat-cols"></div>' +
+						'</div>',
+				style: '',
+				onClickOutside: function (event) {
+					return false;
+				}
+			});
+			$('#select-wx-cat').trigger('click');
+			// 渲染第一列
+			setTimeout(function () {
+				renderColumns();
+			}, 50);
+		})
+	});
+</script>
+</body>
+</html>

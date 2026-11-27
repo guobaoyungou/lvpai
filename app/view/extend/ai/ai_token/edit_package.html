@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{if $info.id}编辑{else}添加{/if}Token套餐</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {include file="public/css"/}
+    <style>
+        .layui-form .layui-form-item .layui-form-label {
+            width: 100px;
+        }
+    </style>
+</head>
+<body>
+<div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card layui-col-md12">
+            <div class="layui-card-header">
+                {if $info.id??0}<i class="fa fa-pencil"></i> 编辑套餐{else}<i class="fa fa-plus"></i> 添加套餐{/if}
+                <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer;float:right;" onclick="closeself()"></i>
+            </div>
+            <div class="layui-card-body" pad15>
+                <form class="layui-form" action="">
+                    <input type="hidden" name="id" value="{$info.id ?? 0}">
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label"><span class="redstar">*</span>套餐名称：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" name="name" lay-verify="required" class="layui-input" value="{$info.name ?? ''}" placeholder="如：基础包">
+                        </div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label"><span class="redstar">*</span>{:t('token')}数量：</label>
+                        <div class="layui-input-inline">
+                            <input type="number" name="tokens" lay-verify="required|number" class="layui-input" value="{$info.tokens ?? 1000}" min="1">
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">个</div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label"><span class="redstar">*</span>价格：</label>
+                        <div class="layui-input-inline">
+                            <input type="number" name="price" lay-verify="required|number" class="layui-input" value="{$info.price ?? 0}" min="0" step="0.01">
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">元</div>
+                        <div class="layui-form-mid layui-word-aux ">建议套餐价格>=<span id="suggestPrice" style="color:#ff5722;font-weight:bold">{:round(($info.tokens??1000)/max($token_rate,1), 2)} 元</span></div>
+                        <div class="layui-form-mid layui-word-aux layui-clear" style="margin-left: 130px;">
+                            <p><strong> 定价参考</strong></p>
+                            <p>当前汇率：<span style="color:#ff5722;font-weight:bold">1元 = {$token_rate} Token</span>，扣费倍数：<span style="color:#ff5722;font-weight:bold">{$token_multiplier} 倍</span></p>
+                            <hr style="margin:6px 0">
+                            <p>商户每次AI生成扣除的Token（倍数={$token_multiplier}时）：</p>
+                            <p>· 文本模型：按接口实际Token × 官方定价换算，<b>每次不等</b>（约几十~几百Token）</p>
+                            <p>· 图片模型：<b>单价(元) × {$token_rate} × {$token_multiplier}</b> Token/张</p>
+                            <p>· 视频模型：<b>单价(元) × {$token_rate} × {$token_multiplier}</b> Token/秒</p>
+                            <hr style="margin:6px 0">
+                            <p id="priceStatus" style="color:#999">（价格低于建议值可能亏损）</p>
+                            <p>利润来源于<b>扣费倍数</b>：倍数越大，商户消耗同一服务扣的Token越多，平台利润率越高</p>
+                        </div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">描述：</label>
+                        <div class="layui-input-block" style="width:400px">
+                            <textarea name="description" class="layui-textarea" rows="3" placeholder="套餐描述（选填）">{$info.description ?? ''}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态：</label>
+                        <div class="layui-input-block">
+                            <input type="radio" name="status" value="1" title="启用" {if (!isset($info.status) || $info.status==1)}checked{/if}>
+                            <input type="radio" name="status" value="0" title="停用" {if (isset($info.status) && $info.status==0)}checked{/if}>
+                        </div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">排序：</label>
+                        <div class="layui-input-inline" style="width:100px">
+                            <input type="number" name="sort" class="layui-input" value="{$info.sort ?? 0}">
+                        </div>
+                        <div class="layui-form-mid layui-word-aux">数字越大越靠前</div>
+                    </div>
+
+                    <div class="layui-form-item">
+                        <div class="layui-input-block" style="margin-left:130px;">
+                            <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{include file="public/js"/}
+<script>
+layui.use(['form'], function() {
+    var form = layui.form;
+    var $ = layui.$;
+    var tokenRate = {$token_rate};
+
+    // 输入token数量后实时计算建议最低售价
+    function calcSuggest() {
+        var tokens = parseInt($('input[name="tokens"]').val()) || 0;
+        var minPrice = tokenRate > 0 ? (tokens / tokenRate) : 0;
+        $('#suggestPrice').text(minPrice.toFixed(2) + ' 元');
+
+        var price = parseFloat($('input[name="price"]').val()) || 0;
+        var status = $('#priceStatus');
+        if (price <= 0) {
+            status.text('（价格低于建议值可能亏损）').css('color', '#999');
+        } else if (price < minPrice) {
+            status.text('⚠ 当前售价低于建议值，可能亏损').css('color', '#ff5722');
+        } else {
+            status.text('✔ 售价达标').css('color', 'green');
+        }
+    }
+    $('input[name="tokens"]').on('input', calcSuggest);
+    $('input[name="price"]').on('input', calcSuggest);
+    calcSuggest();
+
+    form.on('submit(formsubmit)', function(obj) {
+        var idx = layer.load();
+        $.post("{:url('save_package')}", obj.field, function(data) {
+            layer.close(idx);
+            dialog(data.msg, data.status);
+            if(data.status == 1){
+                setTimeout(function(){
+                    parent.layer.closeAll();
+                    parent.tableIns.reload();
+                }, 1000);
+            }
+        });
+        return false;
+    });
+});
+
+function closeself(){
+    parent.layer.closeAll();
+}
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>快递鸟设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+      	<div class="layui-card">
+			<div class="layui-card-header margin-bottom-8">	
+				<span class="breadcrumb_item">同城配送</span>
+                <span class="margin-5">/</span>
+                <span class="breadcrumb_item2">快递鸟设置</span>
+			</div>
+		{if $set_show}
+			<blockquote class="layui-elem-quote">用于对接快递鸟即时配送，不需要对接不用配置，开启后则若使用快递鸟即时配送进行配送，前往系统 - 配送方式 - 同城配送勾选配送费计价方式<br/>
+				<text style="color:red;">快递鸟账号填写后不可随意更改，不然无法与门店匹配，无法正常发货。</text>
+			</blockquote>
+		{/if}
+		<div class="layui-card-body" >
+			<div class="layui-form form-label-w10" lay-filter="">
+				<input type="hidden" name="info[id]" value="{$info.id}"/>
+				{if !$set_show}
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-inline" style="width: auto">
+							<div style="margin-top: 16px;font-size: 18px;">系统已设置使用平台配置，其他项无需单独设置快递鸟配置，请完善下方配置</div>
+						</div>
+						<div class="layui-form-mid"></div>
+					</div>
+				{else/}
+				<div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-inline">
+							<text></text>
+						</div>
+						<div class="layui-form-mid" style="color: red">普通入驻：自主联系快递鸟完成入驻；快速入驻：通过平台已有通道，快速接入。</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">状态：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[status]" value="1" {if $info['status']==1}checked{/if} title="开启"/>
+							<input type="radio" name="info[status]" value="0" {if $info['status']==0}checked{/if} title="关闭"/>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>用户ID：</label>
+						<div class="layui-input-inline" style="width: 300px">
+							<input type="text" name="info[customer_code]" lay-verify="required" value="{$info['customer_code'] ? $info['customer_code'] : ''}" class="layui-input mid">
+						</div>
+						<div class="layui-form-mid layui-word-aux"><a style="margin-right: 10px" target="_blank" href="https://biz.kdniao.com/bind-login?code=a60a7304e20545eb99eacf3db7fdc987&type=1">去开通</a><text style="color: red">注册后联系客服签约开通功能，非本系统代理开通的账号不提供售后服务。</text></div>
+						<div class="layui-form-mid layui-word-aux layui-clear">登录官网-首页-右上角-用户ID和API KEY
+							<div class="layui-popover layui-default-link layui-inline">
+								示例
+								<div class="layui-popover-div">
+									<img src="__STATIC__/admin/img/dianda_kdniao.png" style="width: 600px" />
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label"><span class="redstar">*</span>API KEY：</label>
+						<div class="layui-input-inline" style="width: 300px">
+							<input type="text" name="info[api_key]" lay-verify="required" value="{$info['api_key'] ? $info['api_key'] : ''}" class="layui-input mid">
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">登录官网-首页-右上角-用户ID和API KEY
+							<div class="layui-popover layui-default-link layui-inline">
+								示例
+								<div class="layui-popover-div">
+									<img src="__STATIC__/admin/img/dianda_kdniao.png" style="width: 600px" />
+								</div>
+							</div>
+						</div>
+					</div>
+					
+
+					<!--<div class="layui-form-item">
+						<label class="layui-form-label">配送方式：</label>
+						<div class="layui-input-inline" style="width: auto;">
+							<input type="radio" name="info[express_type]" value="0" {if $info['express_type']==0}checked{/if} title="快递鸟优配" lay-filter="express_type"/>
+							<input type="radio" id="manual_express_type" name="info[express_type]" value="1" {if $info['express_type']==1}checked{/if} title="手动指定" lay-filter="express_type"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">快递鸟优配：无论最终使用哪个快递渠道，费用都是同样的。<br/>
+							手动指定：配送时指定快递渠道进行配送。</div>
+					</div>-->
+
+					<div class="layui-form-item">
+						<label class="layui-form-label">派单模式：</label>
+						<div class="layui-input-inline" style="width: auto;">
+							<input type="radio" name="info[dispatch_type]" value="0" {if $info['dispatch_type']==0}checked{/if} title="手动派单" lay-filter="dispatch_type"/>
+							<input type="radio" name="info[dispatch_type]" value="1" {if $info['dispatch_type']==1}checked{/if} title="自动派单" lay-filter="dispatch_type"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">
+							手动派单：需在后台订单列表中手动操作派单。<br/>
+							自动派单：下单后，系统自动调用选择的默认渠道进行派单。<br/>
+							若预约单自动派单失败，需手动再次派单。
+						</div>
+					</div>
+
+					<div class="layui-form-item" id="zdyl">
+						<label class="layui-form-label">默认配送渠道：</label>
+						<div class="layui-input-inline" style="width: auto;">
+							{foreach $yl_list as $k => $v}
+							{if $v['storeStatus'] == 4}
+								<input type="radio" name="info[specify_express]" lay-verify="required" value="{$v['ddxz']}" {if $k==0 || $info['specify_express']==$v['ddxz']}checked{/if} title="{$v['intraName']}"/>
+							{/if}
+							{/foreach}
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">请选择开通的渠道，未开通不可用。设置系统派单时优先使用的配送渠道，不同渠道、不同城市，配送价格均有差异</div>
+					</div>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label">配送费加价策略：</label>
+						<div class="layui-input-inline" style="width:600px">
+							<input type="radio" name="info[delivery_markup]" value="0" title="百分比" {if !$info['id'] || $info['delivery_markup']==0}checked{/if}  lay-filter="delivery_markup"/>
+							<input type="radio" name="info[delivery_markup]" value="1" title="固定金额" {if $info['id'] && $info['delivery_markup']==1}checked{/if}  lay-filter="delivery_markup"/>
+						</div>
+					</div>
+					<div >
+						<div class="layui-form-item">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-inline layui-module-itemL">
+								<input type="text" name="info[delivery_markup_money]" class="layui-input" value="{$info['delivery_markup_money']}" style="margin-right: 0px">
+								<div> <span class="delivery_markup_money_text">{$info['delivery_markup']==0?'比例(%)':'(元)'}</span> </div>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear" style="">
+								<div style="margin-bottom: 5px">向会员收取的配送费，会在快递鸟实际返回的配送费基础上，再增加一定费用，0表示平台不额外加收。</div>
+								<div style="margin-bottom: 5px;">
+									<strong>百分比加价</strong>：按快递鸟配送费的百分比增加费用。<br>
+									举例：快递鸟计算订单配送费为10元，若设置百分比加价为20%，则会员应付10元+10x20%=12元。<br>
+								</div>
+								<div style="margin-bottom: 5px;">
+									<strong>固定金额加价</strong>：直接加上一个固定的金额。<br>
+									举例：快递鸟计算订单配送费为10元，若设置固定加价为3元，则会员应付10元+3元=13元。<br>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					{if $bid == 0 }
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户配送费加价策略：</label>
+							<div class="layui-input-inline" style="width:600px">
+								<input type="radio" name="info[delivery_markup_b]" value="0" title="百分比" {if !$info['id'] || $info['delivery_markup_b']==0}checked{/if}  lay-filter="delivery_markup_b"/>
+								<input type="radio" name="info[delivery_markup_b]" value="1" title="固定金额" {if $info['id'] && $info['delivery_markup_b']==1}checked{/if}  lay-filter="delivery_markup_b"/>
+							</div>
+						</div>
+						<div >
+							<div class="layui-form-item">
+								<label class="layui-form-label"></label>
+								<div class="layui-input-inline layui-module-itemL">
+									<input type="text" name="info[delivery_markup_money_b]" class="layui-input" value="{$info['delivery_markup_money_b']}" style="margin-right: 0px">
+									<div> <span class="delivery_markup_money_text_b">{$info['delivery_markup_b']==0?'比例(%)':'(元)'}</span> </div>
+								</div>
+								<div class="layui-form-mid layui-word-aux layui-clear" style="">
+									<div style="margin-bottom: 5px">当商户使用平台账号时，平台向商户收取的配送费的基础上，额外收取的配送服务费，0表示不加价。</div>
+									<div style="margin-bottom: 5px;">
+										<strong>百分比加价</strong>：按快递鸟配送费的百分比增加配送服务费(不含配送费加价)。<br>
+										举例：快递鸟报价配送费为8元，若设置百分比加价为10%，则平台向商户额外收取8x10%=8.8元的配送服务费。<br>
+									</div>
+									<div style="margin-bottom: 5px;">
+										<strong>固定金额加价</strong>：直接加上一个固定的金额。<br>
+										举例：快递鸟报价配送费为8元，若设置固定加价为2元，则平台向商户额外收取2元的配送服务费。<br>
+									</div>
+								</div>
+							</div>
+						</div>
+					{/if}
+					
+				</div>
+				{/if}
+
+				<!--  -->
+				<div class="layui-form-item">
+					<label class="layui-form-label">无人接单通知：</label>
+					<div class="layui-input-inline"  style="width:auto">
+						<input type="radio" name="info[nojiedan_notice]" value="0" title="关闭" {if !$info['nojiedan_notice'] }checked{/if} lay-filter="nojiedan_notice">
+						<input type="radio" name="info[nojiedan_notice]" value="1" title="派单人" {if $info['nojiedan_notice']==1}checked{/if} lay-filter="nojiedan_notice">
+						<input type="radio" name="info[nojiedan_notice]" value="2" title="所有管理员" {if $info['nojiedan_notice']==2}checked{/if} lay-filter="nojiedan_notice">
+						<input type="radio" name="info[nojiedan_notice]" value="3" title="指定管理员" {if $info['nojiedan_notice']==3}checked{/if} lay-filter="nojiedan_notice">
+					</div>
+					<div class="layui-form-mid layui-word-aux layui-clear">
+						派单后订单多少分钟无人接单发送通知消息，按时间顺序给管理员绑定的{:t('会员')}发送模板及短信通知；<br>
+						需要配置平台-微信公众号-快递鸟接单超时通知、微信小程序-订阅消息设置-接单超时通知、系统-短信设置-接单超时通知；
+					</div>
+				</div>
+				<div id="nojiedan_noticeset" {if !$info['nojiedan_notice'] }style="display:none"{/if}>
+					<div id="nojiedan_nodispatch_notice" class="layui-form-item" {if !$info['nojiedan_notice'] || $info['nojiedan_notice']!=1 }style="display:none"{/if}>
+						<label class="layui-form-label">无派单人时通知：</label>
+						<div class="layui-input-inline"  style="width:auto">
+							<input type="radio" name="info[nojiedan_nodispatch_notice]" value="2" title="所有管理员" {if !$info['nojiedan_nodispatch_notice'] || $info['nojiedan_nodispatch_notice']==2}checked{/if} lay-filter="nojiedan_nodispatch_notice">
+							<input type="radio" name="info[nojiedan_nodispatch_notice]" value="3" title="指定管理员" {if $info['nojiedan_nodispatch_notice']==3}checked{/if} lay-filter="nojiedan_nodispatch_notice">
+						</div>
+					</div>
+
+					<div id="nojiedan_notice_uids" class="layui-form-item" {if !$info['nojiedan_notice'] || $info['nojiedan_notice']!=3 }style="display:none"{/if}>
+						<label class="layui-form-label">指定管理员：</label>
+						<div class="layui-input-inline" style="width:auto;max-width:calc(100% - 200px)" >
+							{foreach $users as $user}
+								<input type="checkbox" name="info[nojiedan_notice_uids][]" value="{$user['id']}"  {if in_array($user['id'],$nojiedan_notice_uids)}checked{/if} title="{$user['un']}" lay-skin="primary">
+							{/foreach}
+						</div>
+					</div>
+
+					<div id="nojiedan_nodispatch_notice_uids" class="layui-form-item" {if $info['nojiedan_notice'] !=1 || !$info['nojiedan_nodispatch_notice'] || $info['nojiedan_nodispatch_notice']!=3 }style="display:none"{/if}>
+						<label class="layui-form-label">指定管理员：</label>
+						<div class="layui-input-inline" style="width:auto;max-width:calc(100% - 200px)" >
+							{foreach $users as $user}
+								<input type="checkbox" name="info[nojiedan_nodispatch_notice_uids][]" value="{$user['id']}"  {if in_array($user['id'],$nojiedan_nodispatch_notice_uids)}checked{/if} title="{$user['un']}" lay-skin="primary">
+							{/foreach}
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">无派单人时通知指定管理员</div>
+					</div>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label">无人接单通知时间：</label>
+						<div class="layui-input-inline" style="width:auto" >
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="5"  {if in_array(5,$nojiedan_notice_times)}checked{/if} title="5分钟" lay-skin="primary">
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="10" {if in_array(10,$nojiedan_notice_times)}checked{/if} title="10分钟" lay-skin="primary">
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="15" {if in_array(15,$nojiedan_notice_times)}checked{/if} title="15分钟" lay-skin="primary">
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="20" {if in_array(20,$nojiedan_notice_times)}checked{/if} title="20分钟" lay-skin="primary">
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="30" {if in_array(30,$nojiedan_notice_times)}checked{/if} title="30分钟" lay-skin="primary">
+							<input type="checkbox" name="info[nojiedan_notice_times][]" value="60" {if in_array(60,$nojiedan_notice_times)}checked{/if} title="60分钟" lay-skin="primary">
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">无人接单小票打印：</label>
+						<div class="layui-input-inline"  style="width:500px">
+							<input type="radio" name="info[nojiedan_wifiprint]" value="0" title="关闭" {if !$info['nojiedan_wifiprint'] }checked{/if}>
+							<input type="radio" name="info[nojiedan_wifiprint]" value="1" title="开启" {if $info['nojiedan_wifiprint']==1}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux layui-clear">
+							开启后，发送无人接单通知消息时，小票打印机会自动打印无人接单订单
+						</div>
+					</div>
+				</div>
+				<!--  -->
+
+				<div class="layui-form-item">
+					<label class="layui-form-label"></label>
+					<div class="layui-input-block">
+						<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	var ly = '{$ly}';
+	var kdniao_express_store = '{$kdniao_express_store}';
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		$.post("{:url('saveset')}",field,function(data){
+			if(data.status == 1){
+				var btn = ['确定'];
+				if(!kdniao_express_store){
+					btn = [ '确定','去设置门店']
+				}
+				layer.open({
+					// type: 1, // 类型为1时，表示创建一个iframe层
+					title: '提示', // 弹框标题
+					content: '操作成功', // 弹框内容，可以是HTML代码
+					btn: btn, // 按钮
+					yes: function(index, layero){
+						layer.close(index); // 关闭弹框
+						location.href='{:url('KdniaoExpress/set')}';
+
+					},
+					btn2: function(index, layero){
+						layer.close(index); // 关闭弹框
+						location.href='{:url('KdniaoExpress/storeEdit')}';
+					},
+
+				});
+			}else {
+				dialog(data.msg,data.status,data.url);
+			}
+		})
+	})
+	layui.form.on('radio(delivery_markup)', function(data){
+		if(data.value == '0'){
+			$('.delivery_markup_money_text').text('比例(%)');
+		}else if(data.value == '1'){
+			$('.delivery_markup_money_text').text('(元)');
+		}
+	})
+	layui.form.on('radio(delivery_markup_b)', function(data){
+		if(data.value == '0'){
+			$('.delivery_markup_money_text_b').text('比例(%)');
+		}else if(data.value == '1'){
+			$('.delivery_markup_money_text_b').text('(元)');
+		}
+	})
+	layui.form.on('radio(nojiedan_notice)', function(data){
+		if(data.value != 0){
+			$('#nojiedan_noticeset').show();
+			if(data.value != 1){
+				$('#nojiedan_nodispatch_notice').hide();
+				$('#nojiedan_nodispatch_notice_uids').hide();
+			}else{
+
+				$('#nojiedan_nodispatch_notice').show();
+
+				var nojiedan_nodispatch_notice = $('input[name="info[nojiedan_nodispatch_notice]"]:checked').val();
+				if(nojiedan_nodispatch_notice == 3){
+					$('#nojiedan_nodispatch_notice_uids').show();
+				}else{
+					$('#nojiedan_nodispatch_notice_uids').hide();
+				}
+				
+			}
+			if(data.value != 3){
+				$('#nojiedan_notice_uids').hide();
+			}else{
+				$('#nojiedan_notice_uids').show();
+			}
+		}else{
+			$('#nojiedan_noticeset').hide();
+			$('#nojiedan_notice_uids').hide();
+		}
+	})
+	layui.form.on('radio(nojiedan_nodispatch_notice)', function(data){
+		if(data.value != 3){
+			$('#nojiedan_nodispatch_notice_uids').hide();
+		}else{
+			$('#nojiedan_nodispatch_notice_uids').show();
+		}
+	})
+	
+	// layui.form.on('radio(dispatch_type)', function(data){
+	// 	if(data.value == '0'){
+	// 		$('#zdyl').hide();
+	// 	}else if(data.value == '1'){
+	// 		var yl_list = '{$yl_list}';
+	// 		if(yl_list == -1 || yl_list == -2){
+	// 			if(yl_list == -1){
+	// 				dialog('请先创建快递鸟门店审核通过后再来操作',0);
+	// 			}else if(yl_list == -2){
+	// 				dialog('门店暂无审核通过的可用运力',0);
+	// 			}
+	//
+	// 			// 强制切回快递鸟优配
+	// 			$('input[name="info[dispatch_type]"][value="0"]').prop('checked', true);
+	// 			layui.form.render('radio'); // 刷新表单渲染
+	// 			$('#zdyl').hide();
+	// 			return false;
+	// 		}
+	//
+	// 		$('#zdyl').show();
+	// 	}
+	// })
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

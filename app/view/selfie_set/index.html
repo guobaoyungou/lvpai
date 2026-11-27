@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>自拍设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.selfie-tip{color:#999;font-size:12px;line-height:1.7}
+	.selfie-sec{margin:10px 0 5px;padding-left:110px;font-weight:bold;color:#555}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">创作</span>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">自拍设置</span>
+			</div>
+			<div class="layui-card-body" pad15>
+				<div class="layui-form" lay-filter="">
+					<div class="selfie-sec">基础</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">模块状态：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[status]" value="1" title="启用" {if $info['status']==1 || !$info['id']}checked{/if}>
+							<input type="radio" name="info[status]" value="0" title="停用" {if $info['id'] && $info['status']==0}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux">停用后自拍工作台与 H5 入口全部关闭，已有订单不受影响</div>
+					</div>
+
+					<div class="selfie-sec">人脸识别服务（本地部署）</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">服务地址：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[face_url]" value="{$info.face_url}" autocomplete="off" class="layui-input" placeholder="http://127.0.0.1:18630">
+						</div>
+						<div class="layui-form-mid layui-word-aux">仅支持内网回环地址；部署见 install/selfie_face_service/README.md</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">服务密钥：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[face_secret]" value="{$info.face_secret}" autocomplete="off" class="layui-input" placeholder="X-Face-Secret 请求头密钥">
+						</div>
+						<div class="layui-form-mid layui-word-aux">留空或******保留原值；与 /etc/selfie_face.env 中 SELFIE_FACE_SECRET 一致</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">Webhook密钥：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[webhook_secret]" value="{$info.webhook_secret}" autocomplete="off" class="layui-input" placeholder="异步生成端点 HMAC-SHA256 签名密钥">
+						</div>
+						<div class="layui-form-mid layui-word-aux">留空或******保留原值；独立于AI照相馆，勿复用同一密钥</div>
+					</div>
+
+					<div class="selfie-sec">抓拍参数</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">笑脸阈值：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[smile_threshold]" value="{$info.smile_threshold}" autocomplete="off" class="layui-input" placeholder="0.55">
+						</div>
+						<div class="layui-form-mid layui-word-aux">0.10-0.95；笑脸分数达到该值自动抓拍，越高越严</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">帧分析间隔：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[detect_interval_ms]" value="{$info.detect_interval_ms}" autocomplete="off" class="layui-input" placeholder="500">
+						</div>
+						<div class="layui-form-mid layui-word-aux">毫秒，200-2000；工作台每帧送分析的节奏，越小越灵敏</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">同人去重阈值：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[dedup_cos]" value="{$info.dedup_cos}" autocomplete="off" class="layui-input" placeholder="0.60">
+						</div>
+						<div class="layui-form-mid layui-word-aux">余弦相似度 0.30-0.95；60分钟内高于该值判定同人，不重复入库</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">检索采纳阈值：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[match_threshold]" value="{$info.match_threshold}" autocomplete="off" class="layui-input" placeholder="0.50">
+						</div>
+						<div class="layui-form-mid layui-word-aux">余弦相似度 0.30-0.95；H5 自拍检索命中采纳下限，越高越准但易漏</div>
+					</div>
+
+					<div class="selfie-sec">合规与水印</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">抓拍留存天数：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[store_days]" value="{$info.store_days}" autocomplete="off" class="layui-input" placeholder="30">
+						</div>
+						<div class="layui-form-mid layui-word-aux">天，0-365；0=永久留存；每日 04:00 定时清理（php think selfie:cleanup）</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">隐私协议版本：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[privacy_version]" value="{$info.privacy_version}" autocomplete="off" class="layui-input" placeholder="2026-11-27-v1">
+						</div>
+						<div class="layui-form-mid layui-word-aux">升版后所有顾客重新弹窗强制同意，历史订单按下单时版本留证</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">水印开关：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[water_on]" value="1" title="开启" {if $info['water_on']==1 || !$info['id']}checked{/if}>
+							<input type="radio" name="info[water_on]" value="0" title="关闭" {if $info['id'] && $info['water_on']==0}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux">预览图与未支付成品带品牌水印，支付后交付无水印原图</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">水印文字：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[water_text]" value="{$info.water_text}" autocomplete="off" class="layui-input" placeholder="空=默认品牌文案">
+						</div>
+						<div class="layui-form-mid layui-word-aux">最长32字，超出截断</div>
+					</div>
+
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-block">
+							<button class="layui-btn" lay-submit lay-filter="formsubmit">保 存</button>
+							<button type="button" class="layui-btn layui-btn-primary" onclick="testConn()">测试人脸服务连接</button>
+							<button type="button" class="layui-btn layui-btn-warm" onclick="rebuildIndex()">重建人脸索引</button>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-block">
+							<div class="selfie-tip">重建索引用于 sidecar 事后部署或服务降级期间手动入库的抓拍记录补建人脸特征，分批执行（50张/批）。<br>InsightFace 预训练权重商用许可风险见 install/selfie_face_service/README.md 第五节，商用上线前必须处理。</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	//整页表单：保存成功后刷新本页（重渲染掩码）
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field;
+		var index = layer.load();
+		$.post("{:url('save')}",field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){ location.reload(); },1000);
+			}
+		});
+		return false;
+	});
+	//测试人脸服务连接（后端先落库表单连接参数再探活，所见即所得）
+	function testConn(){
+		var load = layer.load();
+		$.post("{:url('ping')}",{
+			face_url: $('input[name="info[face_url]"]').val(),
+			face_secret: $('input[name="info[face_secret]"]').val()
+		},function(data){
+			layer.close(load);
+			dialog(data.msg,data.status);
+		});
+	}
+	//重建人脸索引（循环调用 rebuild 直至 remaining=0）
+	var _rebuilding = false;
+	function rebuildIndex(){
+		if(_rebuilding) return;
+		_rebuilding = true;
+		var total = 0, fail = 0;
+		var tip = layer.msg('重建人脸索引中…',{icon:16,time:0});
+		function step(){
+			$.post("{:url('rebuild')}",{},function(data){
+				if(data.status != 1 || !data.data){
+					layer.close(tip); _rebuilding = false;
+					dialog(data.msg || '重建失败',0);
+					return;
+				}
+				total += data.data.done; fail += data.data.failed;
+				if(data.data.remaining > 0){
+					layer.msg('已处理 '+total+' 张，剩余 '+data.data.remaining+' 张…',{icon:16,time:5000});
+					step();
+				}else{
+					layer.close(tip); _rebuilding = false;
+					dialog('重建完成：成功 '+total+' 张，失败 '+fail+' 张',1);
+				}
+			}).fail(function(){
+				layer.close(tip); _rebuilding = false;
+				dialog('请求中断，请稍后重试',0);
+			});
+		}
+		step();
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

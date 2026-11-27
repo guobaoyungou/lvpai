@@ -1,0 +1,178 @@
+/*公共样式
+* date 20260808
+* author lmy
+*/
+.margin-5{margin: 0 5px;}
+.margin-15{margin:0 15px;}
+.margin-bottom-15{margin-bottom: 15px;}
+.margin-bottom-10{margin-bottom: 10px;}
+.margin-bottom-8{margin-bottom: 8px;}
+.ml-10{margin-left: 10px;}
+.mr-5{margin-right: 5px;}
+.pad15{padding: 15px;}
+.padding-top-5{ padding-top: 5px;}
+.padt20{padding-top: 20px;} 
+.padt30{padding-top: 30px;}
+.padb10{padding-bottom: 10px;}
+.border-bottom-radius-none{border-bottom-left-radius: 0; border-bottom-right-radius: 0;}
+.border-top-radius-none{border-top-left-radius: 0; border-top-right-radius: 0;;}
+.float-initial{float: initial;}
+.breadcrumb_item{font-size: 13px;color: #90979C;}
+.breadcrumb_item2{font-size: 15px;color: #252C32;}
+.form-search-w5{width: 50%;}
+.form-search-w7{width: 70%;}
+.flex-end{display: flex; justify-content: flex-end;}
+.flex-start{display: flex; justify-content: flex-start;}
+.flex-between{display: flex; justify-content: space-between; }
+.align-center{ align-items: center;}
+.border{height: 1px; background-color: #E5E9EB; width: 100%;}
+.pointer{cursor: pointer;}
+/** 默认蓝色按钮 */
+.layui-btn{ height: 34px; line-height: 34px; border-radius: 4px; color: #fff; background-color: #fff; padding: 0 20px;background-color: #2d7bff; border: 1px solid transparent;}
+.layui-btn:hover{color: #fff;}
+/*layui-btn-primary*/
+.layui-btn-primary{  color: #252C32; border: 1px solid #D9D9D9; background-color: #fff; }
+.layui-btn-primary:hover{border: 1px solid rgb(24, 144, 255, 0.9); color: #2d7bff;}
+/*黄色按钮*/
+.layui-btn-danger{  color: #fff;  background-color: #f36135;  }
+.layui-btn-danger:hover{ background-color: #F36135;}
+/* 大按钮*/
+.layui-btn-lg{ height: 38px;line-height: 38px; padding: 0 18px;}
+/*小按钮 */
+.layui-btn-sm{height: 28px;line-height: 28px; padding: 0 15px; font-size: 13px;}
+/** 迷你按钮 */
+.layui-btn-xs{height: 24px;line-height: 24px; padding: 0 10px;}
+/*蓝色主题按钮边框*/
+.layui-btn.btn-primary-border{background-color: transparent; border: 1px solid #2d7bff; color: #2d7bff;}
+
+/* ========== 响应式适配 ========== */
+/* 大屏幕(>=1920px)：搜索区占比稍大 */
+@media screen and (min-width: 1920px) {
+	.form-search-w5{width: 55%;}
+	.form-search-w7{width: 75%;}
+}
+/* 标准桌面(1440~1919px)：默认保持原样 */
+
+/* 中小笔记本(1200~1439px)：搜索区适当缩窄 */
+@media screen and (max-width: 1439px) {
+	.form-search-w5{width: 45%;}
+	.form-search-w7{width: 60%;}
+}
+/* 小屏/放大显示(<1200px)：搜索区占满一行，按钮区换行 */
+@media screen and (max-width: 1199px) {
+	.form-search-w5,
+	.form-search-w7{width: 100%;}
+	.button-box{ margin-left: 0 !important; justify-content: flex-end;}
+}
+
+/*描述字体*/
+.layui-form-mid{font-size: 14px;} /* 灰色使用 .layui-word-aux */
+.layui-word-aux{font-size: 14px; color: rgba(0, 0, 0, 0.5);}
+/* ========== 表单 ========== */
+/** 输入框宽度*/
+.w160{width: 160px;} /*搜索使用的宽度*/
+/*下面是编辑页使用的 input 框，以商品编辑页为例
+*表单input 默认宽度为190px,其他宽度根据情况使用 
+*/
+/** 商品别名 */
+.layui-input-inline.w300{width: 300px;} 
+/** 下拉框长度 */
+.layui-input-inline.w400{width: 400px;}
+/** 商品名称 */
+.layui-input-inline.w500{width: 500px;}
+/** 商品链接 */
+.layui-input-inline.w600{width: 600px;}
+
+/*订单状态按钮色*/
+.status-btn{height: 24px;line-height: 24px; padding: 0 10px; flex: 0 0 auto; width: fit-content; border:none; display:inline-block;}
+.status-orange{background: rgba(250, 140, 22, 0.12); color: #FA8C16;}
+.status-blue{background: rgba(47, 84, 235, 0.12); color: #2F54EB;}
+.status-green{background: rgba(0, 128, 0, 0.12); color: #008000;}
+.status-red{background: rgba(255, 66, 70, 0.12); color: #FF4246;}
+.status-gray{background: #F9FAFB; color: #777777;}
+/*状态列等待时长等辅助文字（默认#888，超24小时加 .text-red 标红）*/
+.wait-time{font-size:12px;margin-top:2px;color:#888;}
+/*红色文字（状态列已等待超24小时、列表页「有售后」链接等通用标红）*/
+.text-red{color:#ff4246;}
+/*按钮类型*/
+/*禁用按钮*/
+.layui-btn-disabled{ border-color: #F2F3F5; color: #90979C;}
+/* ===== 订单详情弹窗公共样式 =====
+ * 2026-09-21 抽取自各订单列表页的内联 <style>，消除重复；已并入 main.css（全站已引入），
+ * 各订单详情页无需再单独 <link> 引入。
+ * 与原样式差异：① 分块之间的灰色间隔条由 5px 统一为 3px；
+ *              ② 容器由 width:94%+margin:0 10px（左10/右26，左右不等）改为 margin:0 auto（左右各 3%，对称）；
+ *              ③ 各块左右内边距统一 5px（原 .express 10px、.address 左右 0，均不一致）；
+ *              ④ 分节标题 .detail-section 上下内边距对称，文字垂直居中；
+ *              ⑤ 物流容器 .logistics 由 width:94% 无 margin（左对齐）改为 margin:0 auto（居中）。
+ */
+
+/* 容器 */
+.orderdetail{background:#f7f7f8;width:94%;box-sizing:border-box;margin:0 auto;display:flex;flex-direction:column;}
+.orderdetail *{box-sizing:border-box;}
+/* 分块之间的灰色间隔条 */
+.orderdetail > * + *{margin-top:3px;}
+
+/* 分节标题（上下内边距对称，文字垂直居中） */
+.detail-section{width:100%;padding:5px;font-weight:bold;color:#333;}
+
+/* 收货地址 */
+.address{display:flex;align-items:center;width:100%;padding:10px 5px;background:#FFF;color:#222}
+.address .img{width:45px;padding:0 5px 0 0}
+.address img{width:25px;height:25px;}
+.address .info{flex:1;display:flex;flex-direction:column;}
+.address .info .t1{font-weight:bold}
+
+
+/* 物流信息 */
+.express{width:100%;background:#fff;padding:5px;display:flex;align-items:center;color:#333}
+.express .f1{width:40px;font-size:20px;color:#999}
+.express .f2{display:flex;flex-direction:column;flex:auto}
+
+/* 商品 */
+.product{width:100%;padding:5px;background:#FFF;}
+.product .content{display:flex;position:relative;}
+.product > .content{width:100%;padding:5px 0;border-bottom:1px #e5e5e5 dashed;}
+.product .content:last-child{border-bottom:0;}
+.product > .content:last-child{border-bottom:0;}
+.product .box{position:relative;width:100%;padding:5px 0;border-bottom:1px #e5e5e5 dashed;}
+.product .box:last-child{border-bottom:0;}
+.product .content img{width:70px;height:70px;border-radius:5px;}
+.product .box img{width:70px;height:70px;border-radius:5px;}
+.product .content .detail{display:flex;flex-direction:column;margin-left:7px;flex:1}
+.product .content .detail .t1{height:30px;line-height:15px;color:#000;}
+.product .content .detail .t1.goods-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-all;overflow:hidden;}
+.product .content .detail .t2{height:23px;line-height:23px;color:#999;overflow:hidden;font-size:13px;}
+.product .content .detail .t3{display:flex;height:15px;line-height:15px;color:#ff4246;}
+.product .content .detail .x1{flex:1}
+.product .content .detail .x2{width:50px;font-size:16px;text-align:right;margin-right:4px}
+.product .content .comment{position:absolute;top:32px;right:5px;border:1px #ffc702 solid;border-radius:5px;background:#fff;color:#ffc702;padding:0 5px;height:23px;line-height:23px;}
+
+/* 订单信息 */
+
+.orderinfo{width:100%;padding:5px;background:#FFF;}
+.orderinfo .item{display:flex;width:100%;padding:10px 0;border-bottom:1px dashed #ededed;overflow:hidden}
+.orderinfo .item:last-child{border-bottom:0;}
+.orderinfo .item .t1{width:100px;flex-shrink:0; display: flex; align-items: center;}
+.orderinfo .item .t2{flex:1;text-align:right;justify-content: flex-end; align-items: center;}
+.orderinfo .item .red{color:red}
+.orderinfo + .orderinfo{margin-top:3px;}
+
+/* 物流轨迹（查物流弹窗容器，与 .orderdetail 同为 94% 居中） */
+.logistics{width:94%;background:#fff;padding:0 10px;margin:0 auto;display:flex;flex-direction:column;color:#979797;}
+.logistics .on{color:#23aa5e;}
+.logistics .item{display:flex;width:96%;margin:0 2%;padding:0 0;}
+.logistics .item .f1{width:30px;position:relative;}
+.logistics .item .f1 img{width:15px;height:100%;}
+.logistics .item .f2{display:flex;flex-direction:column;flex:auto;padding:5px 0;}
+.logistics .item .f2 .t1{font-size:13px;}
+
+/* ===== 弹窗（layer.confirm / layer.alert 等）统一 6px 圆角，按钮圆角对齐新后台按钮 =====
+ * 20261015；不改 layui 框架文件 css/modules/layer/default/layer.css（原值 2px）
+ * 注意：layer.css 由 layui.all.js 运行时注入，layui.link() 用 head.appendChild()，
+ *       永远排在 main.css 之后；两者选择器特异性相同，按源码顺序会由 2px 胜出。
+ *       故此处必须加 body 前缀提高特异性，才能稳定覆盖框架默认值。
+ */
+body .layui-layer{border-radius: 6px;}
+body .layui-layer-title{border-radius: 6px 6px 0 0;}
+body .layui-layer-btn a{border-radius: 4px;}

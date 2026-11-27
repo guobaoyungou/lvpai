@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "usingComponents": {
+    "dp-product-buydialog": "/components/dp-product-buydialog/dp-product-buydialog",
+    "dp-product-xunjia": "/components/dp-product-xunjia/dp-product-xunjia",
+    "loading": "/components/loading/loading"
+  }
+}

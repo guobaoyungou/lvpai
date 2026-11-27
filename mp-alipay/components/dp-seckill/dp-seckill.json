@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "uni-countdown": "/components/uni-countdown/uni-countdown",
+    "buydialog": "/components/buydialog/buydialog"
+  }
+}

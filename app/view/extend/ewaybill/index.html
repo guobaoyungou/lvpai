@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>面单记录</title>
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	{include file="public/css"/}
+    <style type="text/css">
+        @media print{
+            .page-break{
+                page-break-before: always;
+            }
+            .avoid-page-break{
+                page-break-after: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="layui-fluid">
+	<div class="layui-row">
+		<div class="layui-card">
+			<div class="layui-card-header">	
+                <span class="breadcrumb_item">电子面单</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">面单记录</span>
+            </div>
+			<div class="form-search-box">				
+                <div class="layui-form layui-form-search">
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">订单信息</label>
+						<div class="layui-input-inline w200" >
+							<input type="text" name="ordernum" placeholder="订单号、运单号、面单订单号" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">收件人</label>
+						<div class="layui-input-inline w160">
+							<input type="text" name="name" placeholder="姓名、手机号或座机号" autocomplete="" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">订单类型</label>
+						<div class="layui-input-inline w160">
+							<select name="ordertype">
+								<option value="">全部</option>
+								{if $auth_data=='all' || in_array('ShopProduct/*',$auth_data)}
+								<option value="shop">商城</option>
+								{/if}
+								{if $auth_data=='all' || in_array('TuangouProduct/*',$auth_data)}
+								<option value="tuangou">团购</option>
+								{/if}
+								{if $auth_data=='all' || in_array('SeckillProduct/*',$auth_data)}
+								<option value="seckill">秒杀</option>
+								{/if}
+								{if $auth_data=='all' || in_array('CollageProduct/*',$auth_data)}
+								<option value="collage">拼团</option>
+								{/if}
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">状态</label>
+						<div class="layui-input-inline w160">
+							<select name="status">
+								<option value=""></option>
+								<option value="1">正常</option>
+								<option value="2">已取消</option>
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-btn-replys layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+							查询
+						</button>
+					</div>
+				</div>
+                <div class="button-box">
+                    <button class="layui-btn layui-btn-primary" onclick="notice(0)">通知取件</button>
+                    {if $auth_data=='all' || in_array('EwaybillExcel',$auth_data)}
+                    <button class="layui-btn layui-btn-primary" onclick="plprint()">批量打印面单</button>
+                    <button class="layui-btn layui-btn-primary" data-form-export="{:url('excel')}">导出</button>
+                    {/if}
+                </div>
+
+            </div>
+            
+            <blockquote class="layui-elem-quote">
+                <p>1、电子面单取消：</p>
+                <p>（1）仅支持取消当天下单成功且未被快递员揽收的订单。</p>
+                <p>（2）支持快递公司：优速快递、德邦速递、京东快递、韵达速递、跨越速运。</p>
+                <p>2、通知取件：</p>
+                <p>（1）目前支持顺丰速运、中通快递、圆通速递、韵达速递、优速快递、申通快递。</p>
+                <p>（2）预约时间仅限当日。</p>
+            </blockquote>
+            <div class="layui-card-body">
+                <div class="layui-col-md12">
+                    <table id="tabledata" lay-filter="tabledata"></table>
+                </div>
+            </div>
+        </div>
+	</div>
+</div>
+{include file="public/js"/}
+<script src="__STATIC__/admin/js/jQuery.print.js"></script>
+<script>
+    var table = layui.table;
+    var datawhere = {};
+    //数据表
+    var tableIns = table.render({
+        elem: '#tabledata'
+        , url: "{$Request.url}" //数据接口
+        , page: true //开启分页
+        , cols: [[ //表头
+            {type: "checkbox"},
+            {field: 'id', title: 'ID', sort: true, width: 80},
+            {field: 'ordernum', title: '订单信息',templet(d){
+                var html = '<div>订单类型：'+ d.ordertypename +'</div>';
+                html += '<div>订单号：'+ d.ordernum +'</div>';
+                html += '<div>面单订单号：'+ d.order_code +'</div>';
+                return html;
+	        }},
+            {field: 'delivery_name', title: '快递信息', width: 180, templet: function (d) {
+                return d.express_com +'(' + d.shipper_code + ')' + '<br>' + (d.express_no ? d.express_no : '')
+            }},
+            {field: 'address', title: '收货信息',templet:function(d){
+                var html = '';
+                html += '<div style="font-weight:bold">' + d.receiver_name + ' ' + d.receiver_mobile + ' ' + d.receiver_tel + ' </div>';
+                html += '<div style="line-height:20px;font-size:12px">' + d.receiver_province + d.receiver_city + d.receiver_area + ' ' + d.receiver_address + '</div>';
+                return html;
+	        }},
+            {field: 'goods_detail', title: '商品信息'},
+            {field: 'is_notice', title: '揽件时间',templet(d) {
+                var html = '';
+                if(d.is_notice == 1){
+                    html = '<div style="color:green">已通知取件</div>';
+                }else{
+                    html = '<div>未通知取件</div>';
+                }
+                if(d.expect_start_time && d.expect_end_time){
+                    html += '<div>开始时间：' + d.expect_start_time +'</div>';
+                    html += '<div>结束时间：' + d.expect_end_time +'</div>';
+                }
+                return html;
+            }},
+            {field: 'createtime', title: '创建时间',width: 150, sort: true, templet: function (d) {
+                return date('Y-m-d H:i', d.createtime)
+            }},
+            {field: 'status', title: '状态', width: 100,templet: function (d) {
+                if (d.status == 1) {
+                    return '<span  class="status-btn status-green" >正常</span>';
+                } else {
+                    return '<span class="status-btn status-gray">已取消</span>';
+                }
+            }},
+            {field: 'operation', title: '操作',width: 150, templet: function (d) {
+                var html = '';
+                html += '<button class="table-btn" onclick="getorder(\'' + d.id + '\')">打印面单</button>';
+                if (d.status == 1) {
+                    html += '<button class="table-btn" onclick="getExpress(\'' + d.orderid + '\')">查看物流</button>';
+                }
+                html += '<button class="table-btn" onclick="showdetail('+d.id+')">详情</button>';
+                if (d.status == 1 && d.order_status != 3) {
+                    html += '<button class="table-btn" onclick="quxiao(\'' + d.id + '\')">取消</button>';
+                }
+                {if $auth_data=='all' || in_array('EwaybillDel',$auth_data)}
+                html += '<button class="table-btn" onclick="datadel(\'' + d.id + '\')">删除</button>';
+                {/if}
+                return html;
+            }}
+        ]]
+    });
+    //排序
+    table.on('sort(tabledata)', function (obj) {
+        datawhere.field = obj.field;
+        datawhere.order = obj.type;
+        tableIns.reload({
+            initSort: obj,
+            where: datawhere
+        });
+    });
+    //检索
+    layui.form.on('submit(LAY-app-forumreply-search)', function (obj) {
+        var field = obj.field
+        var olddatawhere = datawhere
+        datawhere = field
+        datawhere.field = olddatawhere.field
+        datawhere.order = olddatawhere.order
+        tableIns.reload({
+            where: datawhere,
+            page: {curr: 1}
+        });
+    })
+
+    //打印面单
+    function getorder(id) {
+        var index = layer.load();
+        $.post("{:url('getdetail')}", {id:id}, function (data) {
+            layer.close(index);
+            if (data.status == 0) {
+                dialog(data.msg, data.status);
+            } else {
+                var waybill = data.data.waybill;
+                var scopedHtml = waybill.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, function(match, styleContent) {
+                    let scoped = styleContent
+                        .replace(/\bhtml\b/g, '#printcontent')
+                        .replace(/\bbody\b/g, '#printcontent')
+                        .replace(/\*/g, '#printcontent *');
+                    scoped += `#printcontent {min-width: 300px ;min-height: 450px ;}`;
+                    return '<style>' + scoped + '</style>';
+                });
+                var wrappedHtml = '<div style="width:100%;height:100%;overflow:auto;padding:20px;box-sizing:border-box;display:flex;justify-content:center;align-items:center;">' + '<div id="printcontent">' +scopedHtml +'</div></div>';
+                layer.open({
+                    id: 'print-modal',
+                    type: 1,
+                    title: '运单详情' + (data.data.status == 2 ? ' - 该运单已取消' : ''),
+                    area: ['auto', 'auto'],
+                    content: wrappedHtml,
+                    resize: true,
+                    shadeClose: true,
+                    btn: ['打印'],
+                    yes: function () {
+                        $("#printcontent").print({})
+                    }
+                })
+            }
+        })
+    }
+
+    //取消
+    function quxiao(id) {
+        layer.confirm('确定要取消吗?', {icon: 7, title: '操作确认'}, function (index) {
+            layer.close(index);
+            var index = layer.load();
+            $.post("{:url('quxiaoOrder')}", {id: id}, function (data) {
+                layer.close(index);
+                dialog(data.msg, data.status);
+                tableIns.reload()
+            })
+        });
+    }
+
+    //删除
+    function datadel(id) {
+        var ids = [];
+        if (id == 0) {
+            var checkStatus = table.checkStatus('tabledata')
+            var checkData = checkStatus.data; //得到选中的数据
+            if (checkData.length === 0) {
+                return layer.msg('请选择数据');
+            }
+            for (var i = 0; i < checkData.length; i++) {
+                ids.push(checkData[i]['id']);
+            }
+        } else {
+            ids.push(id);
+        }
+        layer.confirm('确定要删除吗？删除后无法恢复！', {icon: 7, title: '操作确认'}, function (index) {
+            //do something
+            layer.close(index);
+            var index = layer.load();
+            $.post("{:url('del')}", {ids: ids}, function (data) {
+                layer.close(index);
+                dialog(data.msg, data.status);
+                tableIns.reload()
+            })
+        });
+    }
+
+    function notice(){
+        $.post("{:url('noticeInit')}", {}, function (res) {
+            let count = res.count;
+            let data = res.data;
+            if (count <= 0) {
+                layer.msg('暂无可通知取件的运单');
+                return;
+            }
+            if(count === 1){
+                let express = data[0];
+                layer.confirm('是否通知【' + express.name + '】上门取件？', {icon: 7, title: '操作确认'}, function (index) {
+                    layer.close(index);
+                    noticeSubmit(express.code);
+                })
+                return;
+            }
+
+            let html = `
+            <div style="padding:20px; min-height:200px;">
+                <p style="margin-bottom:15px; color:#666; font-weight:bold;">请选择要通知取件的快递公司：</p>
+                <form class="layui-form" lay-filter="notice_form">`;
+            data.forEach(function(item) {
+                html += `
+                <div class="layui-form-item" style="margin-bottom:12px;">
+                    <label>
+                        <input type="checkbox" name="express_check" value="${item.code}" title="${item.name}" lay-skin="primary">
+                    </label>
+                </div>
+            `;
+            });
+            html += '</form></div>';
+
+            layer.open({
+                type: 1,
+                title: '通知取件 - 选择快递公司',
+                content: html,
+                area: ['320px', 'auto'],
+                maxHeight: 500,
+                btn: ['确定', '取消'],
+                success: function(layero) {
+                    layui.form.render();
+                    layer.style(layero.index, { top: '15%' });
+                },
+                yes: function(index, layero) {
+                    let selectedCodes = [];
+                    layero.find('input[name="express_check"]:checked').each(function() {
+                        selectedCodes.push($(this).val());
+                    });
+
+                    if (selectedCodes.length === 0) {
+                        layer.msg('请至少选择一个快递公司');
+                        return;
+                    }
+
+                    layer.close(index);
+                    noticeSubmit(selectedCodes);
+                },
+                btn2: function(index) {
+                    layer.close(index);
+                }
+            });
+        })
+    }
+    function noticeSubmit(codes){
+        if (!Array.isArray(codes)) {
+            codes = [codes];
+        }
+        if (!codes || codes.length === 0) {
+            return layer.msg('请选择快递公司');
+        }
+        $.post("{:url('yuyueNotice')}",{codes:codes},function(data){
+            dialog(data.msg,data.status);
+        })
+    }
+    function getExpress(orderid){
+        var index = layer.load();
+        $.post("{:url('shopOrder/getExpress')}",{orderid:orderid},function(res){
+            layer.close(index);
+            //普通快递
+            layui.laytpl(logisticsTpl.innerHTML).render(res, function(html){
+                layer.open({type:1,title:'查看物流',content:html,area:"800px",shadeClose:true})
+            })
+        });
+    }
+
+    function showdetail(id){
+        layer.open({type:2,title:'电子面单详情',area:['900px','90%'],content:"{:url('Ewaybill/orderdetail')}/id/"+id,scrollbar:false});
+    }
+    //批量打印
+    function plprint() {
+        var checkStatus = table.checkStatus('tabledata');
+        var checkData = checkStatus.data;
+        if (checkData.length === 0) {
+            return layer.msg('请选择数据');
+        }
+        var ids = checkData.map(row => row.id);
+
+        $.post("{:url('printOrder')}", { ids: ids }, function (res) {
+            if (res.status !== 1) {
+                return layer.msg(res.msg || '获取面单失败');
+            }
+
+            var allHtml = '';
+            var printSelectors = [];
+
+            res.data.forEach(function(waybill, index) {
+                var scopedHtml = waybill.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, function(match, styleContent) {
+                    let scoped = styleContent
+                        .replace(/\bhtml\b/g, '#printcontent-' + index)
+                        .replace(/\bbody\b/g, '#printcontent-' + index)
+                        .replace(/\*/g, '#printcontent-' + index + ' *');
+                    scoped += `#printcontent-${index} { min-width: 300px; min-height: 450px;position: relative !important; }`;
+                    scoped += `
+                    #printcontent-${index} .item.text[style*="left:43px"][style*="top:356px"][style*="width:176px"][style*="height:13px"] {
+                        word-wrap: break-word;
+                    }
+                `;
+                    return '<style>' + scoped + '</style>';
+                });
+
+                var marginBottom = (index === res.data.length - 1) ? '0' : '52px';
+                var wrapped = `
+                    <div style="margin-bottom:${marginBottom};">
+                        <div id="printcontent-${index}">${scopedHtml}</div>
+                    </div>
+                `;
+
+                var datanum = res.datanum-1;
+                if(index<datanum){
+                    wrapped += '<div class="page-break"></div>';
+                }
+                allHtml += wrapped;
+                printSelectors.push('#printcontent-' + index);
+            });
+
+            layer.open({
+                id:'batch-print',
+	            type: 1,
+                title: '批量面单预览（' + res.data.length + ' 个）',
+                area: ['550px', '800px'],
+                content: '<div style="padding:0px;">' + allHtml  + '</div>',
+                shadeClose: false,
+                resize: true,
+                btn: ['批量打印'],
+                yes: function () {
+                    $("#batch-print").print({})
+                }
+            });
+        });
+    }
+    function putAway(obj){
+        $(obj).html($(obj).html().substring(0,2) == '收起' ? '展开 &#9660' : '收起 &#9650');
+        $(obj).prevAll().slice(0, $(obj).prevAll().length - 3).toggle();
+    }
+</script>
+<script id="logisticsTpl" type="text/html">
+	<div style="padding:5px"></div>
+	{{# if(d.data.length==0){ }}<div style="font-size:14px;color:#f05555;padding:10px;"><i class="fa fa-info-circle"></i> 暂未查到物流信息</div>{{# } }}
+	{{# if(d.data.length>0){ }}
+	<div class="layui-tab layui-tab-brief" lay-filter="mytab">
+		<ul class="layui-tab-title">
+			{{#  layui.each(d.data, function(index, item){ }}
+			<li  class="{{index==0?'layui-this':''}}" lay-id="{{index}}">{{item.express_com}}-{{item.express_no}}</li>
+			{{# }); }}
+		</ul>
+		<div class="layui-tab-content">
+			{{#  layui.each(d.data, function(index, item){ }}
+			<div class="layui-tab-item {{index==0?'layui-show':''}}">
+				{{# if((item.oglist).length>0){ }}
+				<div class="product" style='border-bottom:1px #e6e6e6 solid;padding-bottom: 10px'>
+					{{#  layui.each(item.oglist, function(index2, item2){ }}
+					<div class="content">
+						<div>
+							<img src="{{item2.pic}}"/>
+						</div>
+						<div class="detail">
+							<span class="t1">{{item2.name}}</span>
+							<span class="t2">{{item2.ggname}}</span>
+							{{# if(item2.refund_num>0){ }}
+							<div class="t3"><span class="x1 flex1">￥{{item2.sell_price}}</span><span class="x2">×{{item2.num}}</span><span class="x2">[退×{{item2.refund_num}}]</span></div>
+							{{# }else{ }}
+							<div class="t3"><span class="x1 flex1">￥{{item2.sell_price}}</span><span class="x2">×{{item2.num}}</span></div>
+							{{# } }}
+						</div>
+					</div>
+					{{# }); }}
+				</div>
+				{{# } }}
+				{{# if((item.express_data).length>0){ }}
+				<ul class="layui-timeline">
+					{{#  layui.each(item.express_data, function(index2, item2){ }}
+					<li class="layui-timeline-item">
+						<i class="layui-icon layui-timeline-axis {{index2==0?'on':''}}"></i>
+						<div class="layui-timeline-content layui-text">
+							<p>{{item2.time}}</p>
+							<p>
+								{{item2.context}}
+							</p>
+						</div>
+					</li>
+					{{# }); }}
+				</ul>
+				{{# }else{ }}
+				<div style="padding:20px 0 20px 0;font-size:16px">暂未查到物流信息</div>
+				{{# } }}
+			</div>
+			{{# }); }}
+		</div>
+	</div>
+	{{# } }}
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

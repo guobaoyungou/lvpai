@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{:t('佣金')}订单记录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+         	<div class="layui-card-header">
+         		<span class="breadcrumb_item">财务管理</span>
+         		<span class="margin-5">/</span>
+         		<span class="breadcrumb_item2">查看会员分销订单</span>
+         	</div>{if input('param.isopen')==1}<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}</div>
+			<div class="form-search-box">			
+				<div class="layui-form layui-form-search layui-col-md10">
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">{:t('会员')}ID</label>
+						<div class="layui-input-inline">
+							<input type="text" name="mid" autocomplete="off" class="layui-input" value="{$Request.param.mid}">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">状态</label>
+						<div class="layui-input-inline">
+							<select name="status">
+								<option value="">全部</option>
+								<option value="0" {if input('param.status')==='0'}selected{/if}>未发放</option>
+								<option value="1" {if input('param.status')==='1'}selected{/if}>已发放</option>
+								<option value="2" {if input('param.status')==='2'}selected{/if}>已退回</option>
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">订单类型</label>
+						<div class="layui-input-inline">
+							<select name="type">
+								<option value="">全部</option>
+								{foreach $order_types as $type_k=>$type_name}
+								<option value="{$type_k}" {if input('param.type')==$type_k}selected{/if}>{$type_name}</option>
+								{/foreach}
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">订单号</label>
+						<div class="layui-input-inline">
+							<input type="text" name="ordernum" autocomplete="off" placeholder="请先指定订单类型" class="layui-input" value="{$Request.param.ordernum}">
+						</div>
+					</div>
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">订单ID</label>
+						<div class="layui-input-inline">
+							<input type="text" name="orderid" autocomplete="off" class="layui-input" value="{$Request.param.orderid}">
+						</div>
+					</div>
+
+					<div class="layui-inline">
+						<label class="search-label">时间</label>
+						<div class="layui-input-inline" style="width:200px">
+							<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-btn-replys layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+							查询
+						</button>
+					</div>
+				</div>
+				<div class="button-box">
+					<button class="layui-btn layui-btn-primary layuiadmin-btn-list" data-form-export="{:url('orderRecord')}">导出</button>
+				</div>
+			</div>
+       
+			<div class="layui-card-body">
+				<div class="layui-col-md12">
+					<table id="tabledata" lay-filter="tabledata"></table>
+				</div>
+			</div>
+		</div>
+    </div>
+  </div>
+  <script type="text/html" id="leftbtn">
+	  <div class="layui-btn-container">
+		
+	  </div>
+  </script>
+	{include file="public/js"/}
+	<script>
+	layui.laydate.render({
+		elem: '#ctime',
+		trigger: 'click',
+		type:'datetime',
+		range: '~'
+	});
+  var table = layui.table;
+	var datawhere = {};
+	{if !empty($mid)}
+	datawhere.mid = "{$mid}";
+	{/if}
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{:url('orderRecord')}"
+	  ,where: datawhere
+	  ,toolbar: '#leftbtn'
+	  ,defaultToolbar: [
+		  'filter', // 列筛选
+	  ]
+    ,page: true
+    ,cols: [[
+		  {field: 'id', title: 'ID', width: 80},
+      {field: 'orderid', title: '订单ID', width: 80},
+      {field: 'merchant_name', title: '商家', width: 120},
+      {field: 'type_name', title: '订单类型', width: 110},
+		  {field: 'mid', title: '会员ID', width: 80},
+		  {field: 'frommid', title: '来源会员', templet: function(d){
+				  var html = '';
+				  if(d.headimg){
+					  html += '<img class="headimg" src="'+d.headimg+'" style="width:35px;height:35px;border-radius:50%;vertical-align:middle;margin-right:5px">';
+				  }
+				  html += (d.nickname || '') + '<br><span style="color:#999">ID:' + d.frommid + '</span>';
+				  return html;
+			  }, width: 150},
+      {field: 'goods_name', title: '商品信息', templet: function(d){
+        if(d.proid){
+			var html = '';
+			if(d.goods_pic){
+				html += '<img src="'+d.goods_pic+'" style="width:35px;height:35px;border-radius:50%;vertical-align:middle;margin-right:5px">';
+			}
+			html += (d.goods_name || '') + '<br><span style="color:#999">ID:' + d.proid + '</span>';
+			return html;
+        }
+        return d.goods_name || '';
+      }},
+      {field: 'ordernum', title: '订单号'},
+      {field: 'createtime_order', title: '下单时间', width: 160},
+
+      {field: 'level_text', title: '分销层级', width: 90},
+	  {field: 'real_level', title: '真实层级', width: 90},
+      {field: 'commission', title: '{:t("佣金")}', width: 100, sort: true},
+      {field: 'score', title: '{:t("积分")}', width: 100, sort: true},
+      {field: 'status_text', title: '状态', templet: function(d){
+        if(d.status == 0){
+          return '<span style="color:red">未发放</span>';
+        }else if(d.status == 1){
+          return '<span style="color:green">已发放</span>';
+        }else if(d.status == 2){
+          return '<span style="color:#aaa">已退回</span>';
+        }
+        return '';
+      }, width: 90},
+      {field: 'remark', title: '备注'},
+    ]]
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>短视频设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<style>
+.chblock{ }
+.chblock li{ display: flex; margin-right: 10px; padding-top:3px ; float: left;}
+.w200{ width:80px; margin:4px 10px 0 0 ; height: 31px; }
+</style>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+     	<div class="layui-card ">
+			<div class="layui-card-header">	
+				<span class="breadcrumb_item">短视频</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">短视频设置</span>
+			</div>
+		<div class="layui-card-body padt20" >
+			<div class="layui-form form-label-w8" lay-filter="">
+				<div class="layui-form-item">
+					<label class="layui-form-label">视频列表样式：</label>
+					<div class="layui-input-inline">
+						<input type="radio" name="info[list_type]" value="0" {if $info['list_type']==0}checked{/if} title="样式一" />
+						<input type="radio" name="info[list_type]" value="1" {if $info['list_type']==1}checked{/if} title="样式二"/>
+					</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">多商户视频：</label>
+					<div class="layui-input-inline">
+						<input type="radio" name="info[show_business_video]" value="1" {if $info['show_business_video']==1}checked{/if} title="显示"/>
+						<input type="radio" name="info[show_business_video]" value="0" {if $info['show_business_video']==0}checked{/if} title="不显示"/>
+					</div>
+					<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">平台视频链接，是否显示多商户视频</div>
+				</div>
+				<div class="layui-form-item">
+					<label class="layui-form-label">用户上传：</label>
+					<div class="layui-input-inline">
+						<input type="radio" name="info[can_upload]" value="1" {if $info['can_upload']==1}checked{/if} title="开启" lay-filter="can_upload"/>
+						<input type="radio" name="info[can_upload]" value="0" {if $info['can_upload']==0}checked{/if} title="关闭" lay-filter="can_upload"/>
+					</div>
+				</div>
+				<div id="can_uploadset" {if $info['can_upload']==0}style="display:none"{/if}>
+					<div class="layui-form-item">
+						<label class="layui-form-label">上传审核：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[upload_check]" value="1" {if $info['upload_check']==1}checked{/if} title="开启"/>
+							<input type="radio" name="info[upload_check]" value="0" {if $info['upload_check']==0}checked{/if} title="关闭"/>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">上传最大限制：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[upload_maxsize]" class="layui-input" value="{$info.upload_maxsize}">
+						</div>
+						<div class="layui-form-mid">kb</div>
+						<div class="layui-form-mid layui-word-aux">0表示不限制</div>
+					</div>
+					<!-- <div class="layui-form-item">
+						<label class="layui-form-label">上传最大时长：</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[upload_maxduration]" class="layui-input" value="{$info.upload_maxduration}">
+						</div>
+						<div class="layui-form-mid">秒</div>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">0表示不限制</div>
+					</div> -->
+				</div>
+
+				{if getcustom('shortvideo_mount_goods') && ($auth_data=='all' || in_array('ShortvideoMountGoods',$auth_data))}
+				挂载商品设置<hr/>
+				<div class="layui-form-item">
+					<label class="layui-form-label">挂载商品功能：</label>
+					<div class="layui-input-inline" style="width: 300px;">
+						<input type="radio" name="info[goods_status]" value="0" {if $info['goods_status']==0}checked{/if} title="关闭" lay-filter="goods-status"/>
+						<input type="radio" name="info[goods_status]" value="1" {if $info['goods_status']==1}checked{/if} title="开启" lay-filter="goods-status"/>
+					</div>
+					<div class="layui-form-mid layui-word-aux">功能开启后会员发布视频时可选择商品售卖</div>
+				</div>
+				<div id="goods-container" {if !$info['goods_status']}style="display:none;"{/if}>
+					<div class="layui-form-item">
+						<label class="layui-form-label">多商户：</label>
+						<div class="layui-input-inline" style="width: 300px;">
+							<input type="radio" name="info[goods_business]" value="0" {if $info['goods_business']==0}checked{/if} title="关闭"/>
+							<input type="radio" name="info[goods_business]" value="1" {if $info['goods_business']==1}checked{/if} title="开启"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux">开启会员可挂载多商户的商品</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">挂载商品类型：</label>
+						<div class="layui-input-inline" style="width:650px">
+							<input type="checkbox" name="info[goods_types][]" value="shop" title="商城商品" lay-skin="primary" {if in_array('shop',$info['goods_types'])}checked{/if}/>
+							<input type="checkbox" name="info[goods_types][]" value="collage" title="拼团商品" lay-skin="primary" {if in_array('collage',$info['goods_types'])}checked{/if}/>
+							<input type="checkbox" name="info[goods_types][]" value="kanjia" title="砍价商品" lay-skin="primary" {if in_array('kanjia',$info['goods_types'])}checked{/if}/>
+							<input type="checkbox" name="info[goods_types][]" value="seckill" title="秒杀商品" lay-skin="primary" {if in_array('seckill',$info['goods_types'])}checked{/if}/>
+							<input type="checkbox" name="info[goods_types][]" value="tuangou" title="团购商品" lay-skin="primary" {if in_array('tuangou',$info['goods_types'])}checked{/if}/>
+							<input type="checkbox" name="info[goods_types][]" value="yuyue" title="预约服务" lay-skin="primary" {if in_array('yuyue',$info['goods_types'])}checked{/if}/>
+						</div>
+						<div class="layui-form-mid layui-word-aux">会员发布视频时可选择销售的商品类型</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">分销设置：</label>
+						<div class="layui-input-inline" style="width: 300px;">
+							<input type="radio" name="info[goods_commission]" value="1" {if $info['goods_commission']==1}checked{/if} title="跟随商品" lay-filter="goods-commission"/>
+							<input type="radio" name="info[goods_commission]" value="2" {if $info['goods_commission']==2}checked{/if} title="不参与分销" lay-filter="goods-commission"/>
+						</div>
+					</div>
+					<div id="goods-commission-member" class="layui-form-item" {if empty($info['goods_commission']) || $info['goods_commission']==2}style="display:none;"{/if}>
+						<label class="layui-form-label">分销受益人：</label>
+						<div class="layui-input-inline" style="width: 300px;">
+							<input type="radio" name="info[goods_commission_member]" value="1" {if $info['goods_commission_member']==1}checked{/if} title="发帖人"/>
+							<input type="radio" name="info[goods_commission_member]" value="2" {if $info['goods_commission_member']==2}checked{/if} title="原推荐人"/>
+						</div>
+						<div class="layui-form-mid layui-word-aux">选择发帖人，按商品一级分销的佣金仅发放给发帖人；选择原推荐人，按商品设置的分销发放佣金。</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">参与范围：</label>
+						<div class="layui-input-inline" style="width:800px">
+							<input type="checkbox" name="info[goods_gettj][]" value="-1" title="所有人" lay-skin="primary" {if in_array('-1',$info['goods_gettj'])}checked{/if}/>
+							{foreach $levellist as $v}
+							<input type="checkbox" name="info[goods_gettj][]" value="{$v.id}" title="{$v.name}" lay-skin="primary" {if in_array($v['id'],$info['goods_gettj'])}checked{/if}/>
+							{/foreach}
+						</div>
+						<div class="layui-form-mid layui-word-aux">仅勾选的会员等级支持挂载商品</div>
+					</div>
+				</div>
+				{/if}
+
+				{if getcustom('shortvideo_play_give') && ($auth_data=='all' || in_array('ShortvideoPlayGive',$auth_data))}
+					观看奖励设置<hr/>
+					<div class="layui-form-item">
+						<label class="layui-form-label">观看奖励功能：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[award_status]" value="0" {if $info['award_status']==0}checked{/if} title="关闭" lay-filter="award-status"/>
+							<input type="radio" name="info[award_status]" value="1" {if $info['award_status']==1}checked{/if} title="开启" lay-filter="award-status"/>
+						</div>
+					</div>
+					<div id="award-container" {if !$info['award_status']}style="display:none;"{/if}>
+						<div class="layui-form-item">
+							<label class="layui-form-label">重复发奖：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[award_repeat]" value="0" {if $info['award_repeat']==0}checked{/if} title="关闭"/>
+								<input type="radio" name="info[award_repeat]" value="1" {if $info['award_repeat']==1}checked{/if} title="开启"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">若开启，同一个视频播放结束自动重播时继续触发奖励发放</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">观看时长：</label>
+							<div class="layui-input-inline" >
+								<input type="number" class="layui-input" value="{$info.award_duration}" name="info[award_duration]">
+							</div>
+							<div class="layui-form-mid">秒</div>
+							<div class="layui-form-mid layui-word-aux">达到观看时长则发放奖励。若观看时长大于视频时长或等于0，则观看完视频发放奖励。</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">活动时间：</label>
+							<div class="layui-input-inline" style="width:300px">
+								<input type="text" name="award_date_range" id="award-date-range" value="{$info['award_date_range']}" autocomplete="off" class="layui-input">
+							</div>
+							<div class="layui-form-mid layui-word-aux">若未设置该参数，则全时间段内可获得奖励</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">观看赠送{:t('积分')}：</label>
+							<div class="layui-input-inline" >
+								<input type="number" class="layui-input" value="{$info.read_give_score}" name="info[read_give_score]">
+							</div>
+							<div class="layui-form-mid">{:t('积分')}</div>
+							<div class="layui-form-mid layui-word-aux">观看完视频或达到观看时长赠送</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">观看赠送{:t('余额')}：</label>
+							<div class="layui-input-inline" >
+								<input type="number" class="layui-input" value="{$info.read_give_money}" name="info[read_give_money]">
+							</div>
+							<div class="layui-form-mid">{:t('余额')}</div>
+							<div class="layui-form-mid layui-word-aux">观看完视频或达到观看时长赠送</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">观看赠送{:t('优惠券')}：</label>
+							<div class="layui-input-inline" style="width:auto; overflow: hidden;">
+								<table class="layui-table choose-coupon edit_table" style="width:500px" id="choose-coupon">
+									<thead>
+									<tr>
+										<th>ID</th>
+										<th>名称</th>
+										<th>库存</th>
+										<th>发放数量</th>
+										<th>操作</th>
+									</tr>
+									</thead>
+									{if $couponList}
+									{foreach $couponList as $k=>$ff}
+									<tr class="choose-tr-list">
+										<td>{$ff.id}</td>
+										<td>{$ff.name}</td>
+										<td>{$ff.stock}</td>
+										<td>
+											<input type="hidden" name="info[coupon_list][coupon_id][]" value="{$ff.id}">
+											<input type="number" name="info[coupon_list][coupon_num][]" class="layui-input" value="{$ff.coupon_num}">
+										</td>
+										<td>
+											<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,{$ff.id})">删除</button>
+										</td>
+									</tr>
+									{/foreach}
+									{/if}
+									<tr class="choose-tr-add">
+										<td colspan="5"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showChooseCoupon()">添加</button></td>
+									</tr>
+								</table>
+								<div class="layui-form-mid layui-word-aux">请确认{:t('优惠券')}的有效期、库存有效</div>
+							</div>
+							<script>
+								var chooseCouponLayer;
+								function showChooseCoupon(){
+									chooseCouponLayer = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('Coupon/choosecoupon')}",area:['1000px','600px'],shadeClose:true});
+								}
+								function choosecoupon(res){
+									var detail = res;
+									var chooseClassName = '.choose-coupon';
+									layer.close(chooseCouponLayer);
+									var isadd = 0;
+									$(chooseClassName).find('.choose-tr-list').each(function(){
+										var thisfid = $(this).find('td:eq(0)').html();
+										if(thisfid == detail.id){
+											isadd = 1
+											dialog('该项已添加过了');
+										}
+									})
+									if(isadd == 0){
+										var tr = '<tr class="choose-tr-list">' +
+											'<td>'+detail.id+'</td>' +
+											'<td>'+detail.name+'</td>' +
+											'<td>'+detail.stock+'</td>' +
+											'<td>' +
+											'<input type="hidden" name="info[coupon_list][coupon_id][]" value="'+ detail.id+'"/>' +
+											'<input type="number" name="info[coupon_list][coupon_num][]" value="1" class="layui-input"/>' +
+											'</td>' +
+											'<td>' +
+											'<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,'+detail.id+')">删除</button>' +
+											'</td>' +
+											'</tr>';
+										$(chooseClassName).find('.choose-tr-add').before(tr);
+									}
+								}
+								function delChooseTr(obj,fid){
+									$(obj).closest('.choose-tr-list').remove();
+								}
+							</script>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">上传赠送{:t('积分')}：</label>
+							<div class="layui-input-inline" >
+								<input type="number" class="layui-input" value="{$info.add_give_score}" name="info[add_give_score]">
+							</div>
+							<div class="layui-form-mid">{:t('积分')}</div>
+							<div class="layui-form-mid layui-word-aux">每个会员上传视频且审核通过赠送</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日每条最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" value="{$info.mid_give_score}" name="info[mid_give_score]">
+							</div>
+							<div class="layui-form-mid">{:t('积分')}</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每日每条视频最多获得多少{:t('积分')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" value="{$info.day_give_score}" name="info[day_give_score]">
+							</div>
+							<div class="layui-form-mid">{:t('积分')}</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每天最多获得多少{:t('积分')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日每条最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" value="{$info.mid_give_money}" name="info[mid_give_money]">
+							</div>
+							<div class="layui-form-mid">{:t('余额')}</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每日每条视频最多获得多少{:t('余额')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" value="{$info.day_give_money}" name="info[day_give_money]">
+							</div>
+							<div class="layui-form-mid">{:t('余额')}</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每天最多获得多少{:t('余额')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日每条最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" step="1" min="0" value="{$info.mid_give_coupon|default=1}" name="info[mid_give_coupon]">
+							</div>
+							<div class="layui-form-mid">次</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每日每条视频最多可赠送{:t('优惠券')}次数</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">每日最多赠送：</label>
+							<div class="layui-input-inline">
+								<input type="number" class="layui-input" value="{$info.day_give_coupon|default=1}" name="info[day_give_coupon]">
+							</div>
+							<div class="layui-form-mid">次</div>
+							<div class="layui-form-mid layui-word-aux">每个会员每天最多可赠送{:t('优惠券')}次数</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">控制进度手势：</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[video_gesture]" value="1" {if $info['video_gesture']==1}checked{/if} title="开启"/>
+								<input type="radio" name="info[video_gesture]" value="0" {if $info['video_gesture']==0}checked{/if} title="关闭"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">开启后可按住拖动进度，如开启赠送请选择关闭</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">参与范围：</label>
+							<div class="layui-input-inline" style="width:800px">
+								<input type="checkbox" name="info[award_gettj][]" value="-1" title="所有人" lay-skin="primary" {if in_array('-1',$info['award_gettj'])}checked{/if}/>
+								{foreach $levellist as $v}
+								<input type="checkbox" name="info[award_gettj][]" value="{$v.id}" title="{$v.name}" lay-skin="primary" {if in_array($v['id'],$info['award_gettj'])}checked{/if}/>
+								{/foreach}
+							</div>
+						</div>
+					</div>
+				{/if}
+				{if getcustom('yx_shortvideo_jindubag')}
+					<div class="layui-form-item">
+						<label class="layui-form-label">底部分享：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[showshare]" value="1" {if $info['showshare']==1}checked{/if} title="开启"/>
+							<input type="radio" name="info[showshare]" value="0" {if $info['showshare']==0}checked{/if} title="关闭"/>
+						</div>
+						<div class="layui-form-mid">显示：分享者头像/名称、分享按钮、立即领取按钮/价格，多商户店铺门店信息可点击导航</div>
+					</div>
+				{/if}
+				<div class="layui-form-item">
+					<label class="layui-form-label"></label>
+					<div class="layui-input-block">
+						<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.on('radio(can_upload)', function(data){
+		if(data.value == '1'){
+			$('#can_uploadset').show();
+		}else{
+			$('#can_uploadset').hide();
+		}
+	})
+	{if getcustom('shortvideo_mount_goods')}
+	// 商品挂载
+	layui.form.on('radio(goods-status)', function(data){
+		if(data.value == '1'){
+			$('#goods-container').show();
+		}else{
+			$('#goods-container').hide();
+		}
+	})
+	// 分销设置
+	layui.form.on('radio(goods-commission)', function(data){
+		if(data.value == '1'){
+			$('#goods-commission-member').show();
+		}else{
+			$('#goods-commission-member').hide();
+		}
+	})
+	{/if}
+	{if getcustom('shortvideo_play_give')}
+	layui.form.on('radio(award-status)', function(data){
+		if(data.value == '1'){
+			$('#award-container').show();
+		}else{
+			$('#award-container').hide();
+		}
+	})
+	layui.laydate.render({
+		elem: '#award-date-range',
+		type: 'datetime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	{/if}
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		//console.log(field)
+		$.post("{:url('save')}",field,function(data){
+			dialog(data.msg,data.status,data.url);
+		})
+	})
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AI照相馆模板</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.layui-table-body .layui-table .layui-table-cell{height:auto;line-height:auto}
+	.tpl-cover{width:64px;height:80px;object-fit:cover;border-radius:4px;border:1px solid #eee;background:#f6f7f9}
+	.tpl-cover-empty{display:inline-flex;width:64px;height:80px;align-items:center;justify-content:center;border-radius:4px;border:1px dashed #dcdfe6;color:#999;font-size:11px;background:#fafafa}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">AI配置</span>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">AI照相馆模板</span>
+			</div>
+		 <div class="layui-card-body">
+			<form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+				<div class="layui-inline">
+					<input type="text" name="keyword" placeholder="模板名称关键词" autocomplete="off" class="layui-input">
+				</div>
+				<div class="layui-inline">
+					<select name="media_type">
+						<option value="">全部媒体</option>
+						<option value="photo">照片</option>
+						<option value="video">视频</option>
+					</select>
+				</div>
+				<div class="layui-inline">
+					<select name="cate_id">
+						<option value="">全部分类</option>
+						{foreach $cateOptions as $o}
+						<option value="{$o.id}">{$o.pre}{$o.name}</option>
+						{/foreach}
+					</select>
+				</div>
+				<div class="layui-inline">
+					<button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+				</div>
+			</form>
+			<div class="flex-between" style="margin-top:10px;">
+				<div class="layui-col-md8 layui-option-but">
+					<button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-del" type="button" onclick="datadel(0)">批量删除</button>
+				</div>
+				<a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">添加模板</a>
+			</div>
+			<div class="layui-col-md12 float-initial">
+				<table id="tabledata" lay-filter="tabledata"></table>
+			</div>
+		</div>
+     	</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true
+    ,limit: 20
+    ,cols: [[ //表头
+			{type:"checkbox"},
+      {field: 'id', title: 'ID', width:70},
+      {field: 'cover_url', title: '样片封面', width:100, templet: function(d){
+				if(d.cover_url) return '<img class="tpl-cover" src="'+d.cover_url+'" onerror="this.outerHTML=\'<span class=tpl-cover-empty>加载失败</span>\'">';
+				return '<span class="tpl-cover-empty">未设置</span>';
+			}},
+      {field: 'name', title: '模板名称', minWidth:160},
+      {field: 'cate_text', title: '分类', width:100, templet: function(d){
+				return d.cate_text || d.category_text || '<span style="color:#999">-</span>';
+			}},
+      {field: 'loc_text', title: '地域标签', width:150, templet: function(d){
+				return d.loc_text || '<span style="color:#999">-</span>';
+			}},
+      {field: 'media_type', title: '媒体类型', width:90, templet: function(d){
+				return d.media_type=='video' ? '<span class="status-btn status-blue">视频</span>' : '<span class="status-btn">照片</span>';
+			}},
+      {field: 'price', title: '价格', width:90, templet: function(d){
+				return d.price>0 ? '¥'+d.price : '<span style="color:#10b981">免费</span>';
+			}},
+      {field: 'workflow_id', title: '生成工作流ID', minWidth:150},
+      {field: 'sort', title: '序号', width:70, sort:true},
+      {field: 'status', title: '状态', width:80, templet: function(d){
+				return d.status==1?'<span class="status-btn status-green">上架</span>':'<span class="status-btn status-red">下架</span>';
+			}},
+      {field: 'operation', title: '操作', width:160, templet: '<div><button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/{{d.id}}\')">编辑</button><button class="table-btn" onclick="setst({{d.id}},{{d.status}})">{{# if(d.status==1){ }}下架{{# }else{ }}上架{{# } }}</button><button class="table-btn" onclick="datadel({{d.id}})">删除</button></div>'}
+    ]]
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		datawhere = obj.field;
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//上下架快捷切换（前端即时反馈，不进编辑页）
+	function setst(id,st){
+		var to = st==1 ? 0 : 1;
+		$.post("{:url('setst')}",{id:id,st:to},function(data){
+			if(data.status==1){
+				dialog((to==1?'上架':'下架')+'成功',1);
+				tableIns.reload();
+			}else{
+				dialog(data.msg||'操作失败',0);
+			}
+		});
+	}
+	//删除
+	function datadel(id){
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data;
+			if(checkData.length === 0){
+				 return layer.msg('请选择数据');
+			}
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要删除吗？删除后 C 端立即不可见，无法恢复！',{icon: 7, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('del')}",{ids:ids},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

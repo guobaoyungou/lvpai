@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "添加/编辑水卡",
+  "component": true,
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

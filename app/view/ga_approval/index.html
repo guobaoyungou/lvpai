@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>审批中心</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-tip{margin:0 0 12px;padding:9px 12px;border-left:3px solid #FA8C16;background:#fff8ef;color:#8a6116;font-size:12px;line-height:1.8;border-radius:0 4px 4px 0}
+	.ga-tip b{font-weight:600;color:#c46f00}
+	.ga-detail{font-size:13px;line-height:2;color:#4a5568;padding:6px 4px}
+	.ga-detail b{color:#1f2733;font-weight:600}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">审批中心</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-tip">
+            <b>「已超时」只是展示层派生。</b>列表打开、翻页、刷新都不会改写任何审批单；
+            只有点「标记超时」才会把审批单落为超时（approve_uid 保持 0，表示并非人工审批结论）。
+          </div>
+          <form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
+            <div class="layui-inline">
+              <select name="status">
+                <option value="">全部状态</option>
+                {foreach $statusMap as $k => $v}
+                <option value="{$k}">{$v}</option>
+                {/foreach}
+              </select>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="search-btn">搜索</button>
+              <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="tableIns.reload()">刷新</button>
+            </div>
+          </form>
+          <div class="layui-col-md12 float-initial" style="margin-top:12px;">
+            <table id="tabledata" lay-filter="tabledata"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var tableIns = table.render({
+		elem: '#tabledata'
+		,url: "{$Request.url}" //数据接口
+		,page: true
+		,limit: 20
+		,cols: [[ //表头
+			{field: 'id', title: 'ID', width:70},
+			{field: 'content_title', title: '内容标题', minWidth:240, templet: function(d){
+				if(!d.content_title){
+					return '<span style="color:#bbb">'+(d.content_id > 0 ? '内容已删除' : '—')+'</span>';
+				}
+				return d.content_title;
+			}},
+			{field: 'type_text', title: '审批类型', width:100},
+			{field: 'submit_name', title: '提交人', width:130},
+			{field: 'status_text', title: '状态', width:100, templet: function(d){
+				//超时是派生展示：原始 status 仍为 0，仅这里换红色徽标
+				if(d.is_timeout) return '<span class="status-btn status-red">已超时</span>';
+				var cls = {'待审':'status-orange','通过':'status-green','驳回':'status-red','超时':'status-gray'};
+				return '<span class="status-btn '+(cls[d.status_text]||'status-gray')+'">'+d.status_text+'</span>';
+			}},
+			{field: 'create_time_text', title: '提交时间', width:150},
+			{field: 'timeout_text', title: '超时时间', width:160, templet: function(d){
+				if(!d.timeout_text) return '<span style="color:#bbb">不超时</span>';
+				return d.is_timeout ? '<span class="text-red">'+d.timeout_text+'</span>' : d.timeout_text;
+			}},
+			{field: 'operation', title: '操作', width:230, templet: function(d){
+				var html = '';
+				if(d.status == 0){
+					html += '<button class="table-btn" lay-event="approve">通过</button>';
+					html += '<button class="table-btn" lay-event="reject">驳回</button>';
+				}
+				if(d.is_timeout) html += '<button class="table-btn" lay-event="timeout">标记超时</button>';
+				html += '<button class="table-btn" lay-event="detail">详情</button>';
+				return html;
+			}}
+		]]
+	});
+	//检索
+	layui.form.on('submit(search-btn)', function(obj){
+		tableIns.reload({
+			where: obj.field,
+			page: {curr: 1}
+		});
+		return false;
+	});
+	//行内动作：用 lay-event 拿整行数据，详情弹层不必再发一次请求
+	table.on('tool(tabledata)', function(obj){
+		var d = obj.data;
+		if(obj.event === 'approve') doapprove(d);
+		else if(obj.event === 'reject') doreject(d);
+		else if(obj.event === 'timeout') dotimeout(d);
+		else if(obj.event === 'detail') showdetail(d);
+	});
+	function doapprove(d){
+		layer.confirm('确定通过审批单 #'+d.id+'？通过后内容状态会变为「已通过」，可在发布任务中选择。',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			postaction("{:url('approve')}", {id:d.id});
+		});
+	}
+	function doreject(d){
+		layer.prompt({title:'驳回意见（必填，最多 500 字）', formType:2, maxlength:500, area:['440px','200px']}, function(value, index){
+			if($.trim(value) === ''){
+				layer.msg('请填写驳回意见：需要说明具体修改点');
+				return; //不关闭输入框，避免用户重填
+			}
+			layer.close(index);
+			postaction("{:url('reject')}", {id:d.id, remark:value});
+		});
+	}
+	function dotimeout(d){
+		layer.confirm('审批单 #'+d.id+' 已超过超时时间（'+d.timeout_text+'），标记后可保持审批链路清晰。确定标记为超时？',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			postaction("{:url('marktimeout')}", {id:d.id});
+		});
+	}
+	function postaction(url, data){
+		var load = layer.load();
+		$.post(url, data, function(res){
+			layer.close(load);
+			dialog(res.msg, res.status);
+			if(res.status == 1) tableIns.reload();
+		});
+	}
+	//详情：所有文本已在服务端转义（remark 亦然），这里只负责换行，避免二次转义把 &amp; 显示成字面量
+	function showdetail(d){
+		var html = '<div class="ga-detail">'
+			+ '<div><b>审批单：</b>#'+d.id+'　<b>版本：</b>V'+(d.version||1)+'</div>'
+			+ '<div><b>内容：</b>'+(d.content_title || (d.content_id > 0 ? '内容已删除' : '—'))+'</div>'
+			+ '<div><b>类型：</b>'+(d.type_text||'')+'　<b>状态：</b>'+(d.status_text||'')+(d.is_timeout?'（展示为已超时）':'')+'</div>'
+			+ '<div><b>提交人：</b>'+(d.submit_name||'—')+'　<b>提交时间：</b>'+(d.create_time_text||'—')+'</div>'
+			+ '<div><b>审批人：</b>'+(d.approve_name||'—')+'　<b>最近更新：</b>'+(d.update_time_text||'—')+'</div>'
+			+ '<div><b>超时时间：</b>'+(d.timeout_text||'不超时')+'</div>'
+			+ '<div><b>审批意见：</b>'+(d.remark ? d.remark.replace(/\n/g,'<br>') : '—')+'</div>'
+			+ '</div>';
+		layer.open({type:1, title:'审批单详情', area:'580px', content:html});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

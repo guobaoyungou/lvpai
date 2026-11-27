@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "dp-product-xunjia": "/components/dp-product-xunjia/dp-product-xunjia",
+    "loading": "/components/loading/loading"
+  }
+}

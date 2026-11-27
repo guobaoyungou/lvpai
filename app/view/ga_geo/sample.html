@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>录入 GEO 采样</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-box{margin:0 0 14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	.ga-box b{color:#c46f00;font-weight:600}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          <i class="fa fa-paste"></i> 录入采样
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form" lay-filter="">
+            <div class="ga-box">
+              <b>请粘贴引擎的原始回答，不要手工润色。</b>
+              保存时会立即从回答里抽取 <code>http/https</code> 链接写入引用明细；
+              同问题 + 同引擎 + 回答完全相同的记录会被拒绝，避免重复录入把平均值稀释。<br>
+              提醒：本轮是人工采样，<b>API 侧结果不等于 App 侧真实回答</b>，这里的数据只能看趋势。
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">问题：</label>
+              <div class="layui-input-inline" style="width:520px;">
+                <select name="info[prompt_id]" lay-filter="promptsel" lay-verify="required" lay-verType="tips">
+                  <option value="">请选择问题（来自本商户的问题集）</option>
+                  {foreach $promptList as $p}
+                  <option value="{$p.id}" data-q="{$p.title_attr}" data-engine="{$p.platform}" {if intval($info['prompt_id'])==$p['id']}selected{/if}>{$p.title_attr}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">下拉只列启用的问题；问题集为空时请先到「问题集」新增</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">引擎：</label>
+              <div class="layui-input-inline">
+                <select name="info[engine]" lay-verify="required" lay-verType="tips">
+                  <option value="">请选择采集引擎</option>
+                  {foreach $engineMap as $k => $v}
+                  <option value="{$k}" {if $info['engine']==$k}selected{/if}>{$v}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">从哪个引擎拿到的回答；同一问题建议每个引擎各采一条</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">模型名：</label>
+              <div class="layui-input-inline" style="width:260px;">
+                <input type="text" name="info[model_name]" value="{$info.model_name}" autocomplete="off" class="layui-input" placeholder="如 doubao-pro / deepseek-chat">
+              </div>
+              <div class="layui-form-mid layui-word-aux">可留空；引擎版本迭代快，记下模型名便于日后解释数据波动</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">采样时间：</label>
+              <div class="layui-input-inline" style="width:220px;">
+                <input type="text" name="info[sample_time]" id="sample_time" value="{$info.sample_time}" autocomplete="off" class="layui-input" readonly>
+              </div>
+              <div class="layui-form-mid layui-word-aux">默认当前时间；补录请改成实际提问时间（「近 30 天」按这个字段统计）</div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">问题文本：</label>
+              <div class="layui-input-block">
+                <textarea name="info[question]" class="layui-textarea" style="height:66px;"
+                  placeholder="留空则用所选问题的原文；实际提问与该问题有出入时，以这里为准">{$info.question}</textarea>
+                <div class="layui-form-mid layui-word-aux">切换问题时会自动覆盖为问题原文；采样记录保存的是当时的提问快照</div>
+              </div>
+            </div>
+            <div class="layui-form-item layui-form-text">
+              <label class="layui-form-label">回答全文：</label>
+              <div class="layui-input-block">
+                <textarea name="info[answer]" class="layui-textarea" style="height:300px;" lay-verify="required" lay-verType="tips"
+                  placeholder="把引擎返回的完整回答整段粘进来（含小标题、列表、链接）。不需要删掉「以下是…」这类开场白，也不要补写引用来源。"></textarea>
+                <div class="layui-form-mid layui-word-aux">
+                  链接抽取只看带协议的地址：回答里裸写的域名（如 example.com）不会被计入引用；
+                  每条样本最多保留 200 条引用
+                </div>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">成本（元）：</label>
+              <div class="layui-input-inline" style="width:160px;">
+                <input type="text" name="info[cost]" value="{$info.cost}" autocomplete="off" class="layui-input" placeholder="0.0000">
+              </div>
+              <div class="layui-form-mid layui-word-aux">可留空；手工采样通常为 0，P1 接入 API 后按实际计费回填</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">保存并解析引用</button>
+                <span class="ga-note" style="margin-left:10px;">保存后回列表，可在「详情」里查看回答全文与引用列表</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	//采样时间用 laydate 的 datetime 选择器，避免手输格式不一致导致 strtotime 解析失败
+	laydate.render({elem: '#sample_time', type: 'datetime'});
+
+	//切换问题：把问题原文与平台带过来。
+	//覆盖而不是只在空值时填充——切换问题后旧的问题文本已经不对应当前样本了
+	layui.form.on('select(promptsel)', function(data){
+		var opt = $(data.elem).find('option:selected');
+		var q = opt.attr('data-q') || '';
+		var engine = opt.attr('data-engine') || '';
+		$('textarea[name="info[question]"]').val(q);
+		if(engine && $('select[name="info[engine]"]').val() === ''){
+			$('select[name="info[engine]"]').val(engine);
+			layui.form.render('select');
+		}
+	});
+
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('sampleSave')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					//采样与引用同时落库，列表和统计都要重算
+					if(parent.refreshLists) parent.refreshLists(); else if(parent.tableIns) parent.tableIns.reload();
+				},1000)
+			}
+		})
+		return false;
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

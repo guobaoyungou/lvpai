@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{:t('token')}购买</title>
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    {include file="public/css"/}
+    <style>
+        .package-row { display:flex; flex-wrap:wrap; }
+        .package-row .layui-col-md4 { float:none; display:flex; }
+        .package-card { display:flex; flex-direction:column; flex:1; border:1px solid #e6e6e6; border-radius:2px; padding:15px 20px; margin-bottom:15px; }
+        .package-card .name { font-size:16px; font-weight:bold; }
+        .package-card .desc { color:#999; font-size:13px; margin:8px 0; }
+        .package-card .buy-btn { margin-top:auto; }
+    </style>
+</head>
+<body>
+<div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card layui-col-md12">
+            <div class="layui-card-header">
+                <i class="fa"></i> {:t('token')}购买
+                {if input('param.isopen')==1}<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}
+            </div>
+            <div class="layui-card-body" pad15>
+                <blockquote class="layui-elem-quote">
+                    <div style="overflow:hidden;">
+                        <div style="float:left;">
+                            当前{:t('token')}余额：<span style="font-size:28px;font-weight:bold;color:#1E9FFF;">{$tokens}</span>
+                        </div>
+                        <div style="float:right;text-align:right;line-height:36px;">
+                            账户余额：<span style="font-size:20px;color:#FF5722;">¥{$balance}</span>
+                        </div>
+                    </div>
+                </blockquote>
+
+                <fieldset class="layui-elem-field layui-field-title">
+                    <legend>选择套餐</legend>
+                </fieldset>
+
+                {if empty($packages)}
+                <div style="text-align:center;padding:30px;color:#999;">暂无可用套餐，请联系平台管理员</div>
+                {else}
+                <div class="layui-row layui-col-space20 package-row">
+                    {foreach $packages as $p}
+                    <div class="layui-col-md4">
+                        <div class="package-card">
+                            <div class="name">{$p.name}</div>
+                            <div style="margin-top:5px;">
+                                <span style="font-size:28px;font-weight:bold;color:#1E9FFF;">{$p.tokens}</span>
+                                <span style="font-size:13px;color:#999;">{:t('token')}</span>
+                            </div>
+                            <div class="price" style="font-size:16px;color:#FF5722;margin-top:5px;">¥{$p.price}</div>
+                            {if $p.description}
+                            <div class="desc">{$p.description}</div>
+                            {else}
+                            <div class="desc"></div>
+                            {/if}
+                            <button class="layui-btn layui-btn-normal buy-btn" data-id="{$p.id}">立即购买</button>
+                        </div>
+                    </div>
+                    {/foreach}
+                </div>
+                {/if}
+            </div>
+        </div>
+    </div>
+</div>
+{include file="public/js"/}
+<script>
+layui.use(['layer'], function() {
+    var $ = layui.$;
+    var layer = layui.layer;
+
+    $('.buy-btn').click(function() {
+        var id = $(this).data('id');
+        var name = $(this).closest('.package-card').find('.name').text();
+        var price = $(this).closest('.package-card').find('.price').text();
+        layer.confirm('确认购买「' + name + '」？<br>将从账户余额中直接扣除 ' + price + '。', {
+            btn: ['确认购买', '取消'],
+            title: '购买确认'
+        }, function(index) {
+            $.post("{:url('AiToken/buy')}", {package_id: id}, function(res) {
+                layer.close(index);
+                if (res.status == 1) {
+                    layer.msg(res.msg, {icon: 1});
+                    setTimeout(function() {
+                        parent.layer.closeAll();
+                        parent.tableIns.reload();
+                    }, 1500);
+                } else {
+                    layer.msg(res.msg, {icon: 2});
+                }
+            });
+        });
+    });
+});
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

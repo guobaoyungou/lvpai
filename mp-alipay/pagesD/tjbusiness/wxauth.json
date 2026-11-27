@@ -1,0 +1,7 @@
+{
+  "defaultTitle": "微信实名认证",
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

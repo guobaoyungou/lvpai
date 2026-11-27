@@ -1,0 +1,54 @@
+<div class="layui-form-item">
+    <div class="layui-form-label">背景模式</div>
+    <div class="layui-input-inline">
+        <input class="radio" type="radio" name="{{Edit.id}}_bgmode" title="图片" value="1" ng-model="Edit.params.bgmode" />
+        <input class="radio" type="radio" name="{{Edit.id}}_bgmode" title="纯色" value="2" ng-model="Edit.params.bgmode" />
+        <input class="radio" type="radio" name="{{Edit.id}}_bgmode" title="渐变色" value="3" ng-model="Edit.params.bgmode" />
+    </div>
+</div>
+<div class="layui-form-item" ng-show="Edit.params.bgmode==1">
+    <div class="layui-form-label">背景图片</div>
+    <div ng-if="Edit.temp=='coupon'" class="layui-input-inline flex-y-center" style="background: #F7F7F7;">
+        <input class="layui-input" value="{{Edit.params.bgimg}}" ng-model="Edit.params.bgimg" placeholder="图片链接"/>
+        <div class="icon-input" ng-click="uploadImg(Edit.id,'bgimg')">
+            <img src="{$Think.const.PRE_URL}/static/admin/img/diyadd.png"/>
+        </div>
+    </div>
+    <div ng-if="Edit.temp!='coupon'" class="layui-input-inline flex-y-center" style="background: #F7F7F7;">
+        <input class="layui-input" value="{{Edit.params.bgpic}}" ng-model="Edit.params.bgpic" placeholder="图片链接"/>
+        <div class="icon-input" ng-click="uploadImg(Edit.id,'bgpic')">
+            <img src="{$Think.const.PRE_URL}/static/admin/img/diyadd.png"/>
+        </div>
+    </div>
+</div>
+<div class="layui-form-item" ng-show="Edit.params.bgmode==1">
+    <div class="layui-form-label">背景图显示</div>
+    <div class="layui-input-inline">
+        <input class="radio" type="radio" name="{{Edit.id}}_pictype" title="重复平铺" value="2" ng-model="Edit.params.pictype" />
+        <input class="radio" type="radio" name="{{Edit.id}}_pictype" title="单张显示" value="1" ng-model="Edit.params.pictype" />
+    </div>
+	<span class="layui-form-mid layui-word-aux" style="float: left;">重复平铺：图片重复拼接并铺满整个背景；单张显示：背景只显示一张图片，不重复</span>
+</div>
+
+
+<div class="layui-form-item" ng-show="Edit.params.bgmode==2">
+    <div class="layui-form-label">背景颜色</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="layui-input" value="{{Edit.params.bgcolor}}" ng-model="Edit.params.bgcolor"/>
+    </div>
+    <div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgcolor"></div>
+</div>
+<div class="layui-form-item" ng-show="Edit.params.bgmode==3">
+    <div class="layui-form-label">起始色</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="layui-input" value="{{Edit.params.bgtopcolor}}" ng-model="Edit.params.bgtopcolor"/>
+    </div>
+    <div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgtopcolor"></div>
+</div>
+<div class="layui-form-item" ng-show="Edit.params.bgmode==3">
+    <div class="layui-form-label">结束色</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="layui-input" value="{{Edit.params.bgbottomcolor}}" ng-model="Edit.params.bgbottomcolor"/>
+    </div>
+    <div class="colorpicker" coloralpha="1" ng-model="Edit.params.bgbottomcolor"></div>
+</div>

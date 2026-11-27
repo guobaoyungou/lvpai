@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "视力档案",
+  "component": true,
+  "usingComponents": {
+    "loading": "/components/loading/loading",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "defaultTitle": "",
+  "usingComponents": {
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

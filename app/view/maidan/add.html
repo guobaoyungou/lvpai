@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>买单扣费</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	/* 买单扣费 - 收银台风格 */
+	:root{
+		--cashier-primary:#2D7BFF;
+		--cashier-primary-deep:#1456F0;
+		--cashier-primary-light:#EAF1FF;
+		--cashier-text:#252C32;
+		--cashier-text-sub:#90979C;
+		--cashier-border:#E7EAEE;
+	}
+
+	.cashier-card{max-width:760px;margin:24px auto 60px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(35,45,60,.07);border:1px solid var(--cashier-border);overflow:hidden;}
+
+	/* 顶部面包屑 */
+	.cashier-header{padding:18px 28px;border-bottom:1px solid var(--cashier-border);background:linear-gradient(180deg,#FCFDFF 0%,#FFFFFF 100%);}
+	.cashier-header .crumb-1{color:var(--cashier-text-sub);font-size:14px;}
+	.cashier-header .sep{margin:0 8px;color:#C6CBD1;}
+	.cashier-header .crumb-2{color:var(--cashier-text);font-size:16px;font-weight:600;}
+
+	.cashier-body{padding:24px 28px 30px;}
+
+	/* 分区 */
+	.cashier-section + .cashier-section{margin-top:26px;padding-top:24px;border-top:1px dashed var(--cashier-border);}
+	.cashier-section-title{font-size:14px;font-weight:600;color:var(--cashier-text);margin-bottom:16px;position:relative;padding-left:12px;}
+	.cashier-section-title::before{content:"";position:absolute;left:0;top:2px;width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--cashier-primary) 0%,var(--cashier-primary-deep) 100%);}
+
+	/* 手机号查找行 */
+	.cashier-telrow{display:flex;gap:12px;}
+	.cashier-input{flex:1;height:46px;line-height:46px;padding:0 16px;font-size:15px;color:var(--cashier-text);background:#fff;border:1px solid var(--cashier-border);border-radius:10px;outline:none;transition:border-color .18s,box-shadow .18s;box-sizing:border-box;}
+	.cashier-input::placeholder{color:#B9BFC6;}
+	.cashier-input:focus{border-color:var(--cashier-primary);box-shadow:0 0 0 3px rgba(45,123,255,.14);}
+	.cashier-btn-search{flex:0 0 auto;height:46px;padding:0 22px;font-size:15px;font-weight:500;color:#fff;background:linear-gradient(135deg,var(--cashier-primary) 0%,var(--cashier-primary-deep) 100%);border:none;border-radius:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,filter .16s;box-shadow:0 4px 12px rgba(45,123,255,.24);}
+	.cashier-btn-search:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 8px 18px rgba(45,123,255,.3);}
+	.cashier-btn-search:active{transform:translateY(0);}
+
+	/* 会员只读信息条 */
+	.cashier-member{display:flex;align-items:center;margin-top:14px;padding:16px 18px;background:#F6F8FA;border-radius:12px;transition:background .2s;}
+	.cashier-member-empty{font-size:13px;color:var(--cashier-text-sub);line-height:22px;}
+	.cashier-member.is-empty .cashier-member-item{display:none;}
+	.cashier-member:not(.is-empty) .cashier-member-empty{display:none;}
+	.cashier-member-item{flex:1;min-width:0;}
+	.cashier-member-item + .cashier-member-item{border-left:1px solid #E7EAEE;margin-left:18px;padding-left:18px;}
+	.cashier-member-item .label{display:block;font-size:13px;color:var(--cashier-text-sub);margin-bottom:6px;}
+	.cashier-member-item .value{display:block;font-size:16px;font-weight:600;color:var(--cashier-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+	.cashier-member-item .value.money{font-size:24px;font-weight:700;color:var(--cashier-primary);font-variant-numeric:tabular-nums;}
+
+	/* 收款信息 - 门店 */
+	.cashier-field{display:flex;align-items:center;}
+	.cashier-label{flex:0 0 100px;font-size:14px;color:var(--cashier-text);}
+	.cashier-select-wrap{position:relative;flex:1;max-width:320px;}
+	.cashier-select{width:100%;height:46px;line-height:46px;padding:0 40px 0 16px;font-size:15px;color:var(--cashier-text);background:#fff;border:1px solid var(--cashier-border);border-radius:10px;outline:none;appearance:none;-webkit-appearance:none;cursor:pointer;transition:border-color .18s,box-shadow .18s;box-sizing:border-box;}
+	.cashier-select:focus{border-color:var(--cashier-primary);box-shadow:0 0 0 3px rgba(45,123,255,.14);}
+	.cashier-select-wrap::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid #A8AFB6;border-bottom:2px solid #A8AFB6;transform:rotate(45deg);pointer-events:none;}
+
+	/* 支付金额 - 大号突出 */
+	.cashier-amount{margin-top:18px;padding:20px 22px;background:linear-gradient(135deg,#F5F8FF 0%,#EAF1FF 100%);border:1px solid #DEE8FF;border-radius:14px;transition:box-shadow .2s,border-color .2s;}
+	.cashier-amount.is-focus{border-color:var(--cashier-primary);box-shadow:0 0 0 3px rgba(45,123,255,.14);}
+	.cashier-amount-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+	.cashier-amount-head .name{font-size:14px;color:var(--cashier-text);font-weight:600;}
+	.cashier-amount-head .unit{font-size:12px;color:var(--cashier-primary);background:#fff;border:1px solid #DEE8FF;border-radius:20px;padding:2px 10px;}
+	.cashier-amount-box{display:flex;align-items:baseline;}
+	.cashier-amount-symbol{font-size:26px;font-weight:600;color:var(--cashier-primary);margin-right:8px;}
+	.cashier-amount-input{flex:1;min-width:0;height:56px;font-size:40px;font-weight:700;color:var(--cashier-text);background:transparent;border:none;outline:none;font-variant-numeric:tabular-nums;letter-spacing:-.5px;}
+	.cashier-amount-input::placeholder{color:#C6D5F5;font-weight:600;}
+	.cashier-amount-tip{margin-top:8px;font-size:12px;color:var(--cashier-text-sub);}
+
+	/* 提交区 */
+	.cashier-submit{margin-top:26px;}
+	.cashier-btn-submit{display:block;width:100%;height:50px;font-size:17px;font-weight:600;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,var(--cashier-primary) 0%,var(--cashier-primary-deep) 100%);border:none;border-radius:12px;cursor:pointer;transition:transform .16s,box-shadow .16s,filter .16s;box-shadow:0 8px 20px rgba(45,123,255,.28);}
+	.cashier-btn-submit:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 12px 26px rgba(45,123,255,.34);}
+	.cashier-btn-submit:active{transform:translateY(0);box-shadow:0 6px 14px rgba(45,123,255,.26);}
+
+	@media (max-width:640px){
+		.cashier-body{padding:18px 16px 24px;}
+		.cashier-header{padding:14px 16px;}
+		.cashier-telrow{flex-wrap:wrap;}
+		.cashier-btn-search{width:100%;}
+		.cashier-field{flex-direction:column;align-items:stretch;}
+		.cashier-label{flex:none;margin-bottom:10px;}
+		.cashier-select-wrap{max-width:none;}
+		.cashier-amount-input{font-size:32px;}
+	}
+	</style>
+</head>
+<body>
+	<div class="layui-fluid">
+		<div class="cashier-card">
+			<div class="cashier-header">
+				<span class="crumb-1">买单收款</span>
+				<span class="sep">/</span>
+				<span class="crumb-2">买单扣费</span>
+			</div>
+			<div class="cashier-body">
+				<div class="layui-form form-label-w6" lay-filter="">
+					<!-- 会员信息 -->
+					<div class="cashier-section">
+						<div class="cashier-section-title">会员信息</div>
+						<div class="cashier-telrow">
+							<input type="text" name="tel" value="" class="cashier-input" placeholder="请输入{:t('会员')}手机号">
+							<button type="button" class="cashier-btn-search" onclick="search()">查找{:t('会员')}</button>
+						</div>
+						<!-- 昵称 / 余额：只读展示 -->
+						<div class="cashier-member is-empty" id="memberBox">
+							<div class="cashier-member-empty">请输入手机号后点击「查找{:t('会员')}」，将自动带出{:t('会员')}昵称与{:t('余额')}</div>
+							<div class="cashier-member-item">
+								<span class="label">昵称</span>
+								<span class="value" id="mname">-</span>
+							</div>
+							<div class="cashier-member-item">
+								<span class="label">{:t('余额')}</span>
+								<span class="value money" id="mmoney">-</span>
+							</div>
+						</div>
+					</div>
+					<!-- 收款信息 -->
+					<div class="cashier-section">
+						<div class="cashier-section-title">收款信息</div>
+						<div class="cashier-field">
+							<label class="cashier-label">所属门店</label>
+							<div class="cashier-select-wrap">
+								<select name="mdid" class="cashier-select" lay-ignore>
+									<option value="0">请选择</option>
+									{foreach $mendian as $k=>$v}
+									<option value="{$v.id}">{$v.name}</option>
+									{/foreach}
+								</select>
+							</div>
+						</div>
+						<div class="cashier-amount" id="amountBox">
+							<div class="cashier-amount-head">
+								<span class="name">支付金额</span>
+								<span class="unit">仅支持{:t('余额')}支付</span>
+							</div>
+							<div class="cashier-amount-box">
+								<span class="cashier-amount-symbol">¥</span>
+								<input type="text" name="money" id="money" value="0" class="cashier-amount-input">
+							</div>
+							<div class="cashier-amount-tip">输入收款金额，{:t('会员')}{:t('余额')}将按实付金额扣减</div>
+						</div>
+					</div>
+<!--					<div class="layui-form-item">-->
+<!--						<label class="layui-form-label">实付金额：</label>-->
+<!--						<div class="layui-input-inline"><input type="text" name="paymoney" readonly value="0" class="layui-input"></div>-->
+<!--						<div class="layui-form-mid layui-word-aux">自动计算 无需输入</div>-->
+<!--					</div>-->
+					<input type="hidden" name="mid" value="0">
+					<div class="cashier-submit">
+						<button type="button" class="cashier-btn-submit" lay-submit lay-filter="formsubmit">提 交</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	{include file="public/js"/}
+	<script>
+
+	//幂等：页面加载生成一次性订单号，重复提交/网络重试沿用同一订单号，后端据此查重防止重复收款
+	var ordernum = newMaidanOrdernum();
+
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		field.ordernum = ordernum;
+		if(field.tel==''){
+			layer.msg('请输入{:t('会员')}手机号');return;
+		}
+		if(field.money<=0){
+			layer.msg('请输入正确的金额');return;
+		}
+		var index = layer.load();
+		$.post("{:url('add')}",field,function(res){
+			layer.close(index);
+			if(res.status!=1){
+				dialog(res);return;
+			}
+			//收款成功：重新生成订单号，避免下一次收款复用同一订单号被幂等拦截
+			ordernum = newMaidanOrdernum();
+			//收款成功：提供「查看买单记录」入口，关闭弹窗后刷新页面清空表单
+			var torecord = false;
+			layer.open({
+				icon:1,
+				content:res.msg,
+				btn:['查看买单记录','关闭'],
+				yes:function(layerindex){
+					torecord = true;
+					layer.close(layerindex);
+					location.href = "{:url('index')}";
+				},
+				end:function(){
+					if(!torecord) reload();
+				}
+			});
+		})
+	})
+
+	function search()
+	{
+		var tel = $("input[name='tel']").val();
+		$.post("{:url('getMemberByTel')}",{tel:tel},function(res){
+			if(res.status == 1){
+				$("input[name='mid']").val(res.data.id);
+				$("#mname").text(res.data.nickname);
+				$("#mmoney").text('¥'+res.data.money);
+				$("#memberBox").removeClass('is-empty');
+			}else{
+				dialog(res);
+			}
+		})
+	}
+
+	//金额框聚焦高亮
+	$("input[name='money']").on('focus',function(){
+		$("#amountBox").addClass('is-focus');
+	}).on('blur',function(){
+		$("#amountBox").removeClass('is-focus');
+	}).on('keydown',function(e){
+		if(e.keyCode==13) $(".cashier-btn-submit").trigger('click');
+	})
+	//手机号回车查找
+	$("input[name='tel']").on('keydown',function(e){
+		if(e.keyCode==13) search();
+	})
+
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

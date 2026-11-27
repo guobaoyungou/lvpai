@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>清理缓存</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header"><i class="fa fa-cog"></i> 清理缓存</div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form form-label-w8" lay-filter="">
+            <div class="layui-form-item">
+              <label class="layui-form-label">清理内容：</label>
+              <div class="layui-input-inline" id="clean_types_box" style="width:640px">
+                <input type="checkbox" name="clean_types[]" value="setting_all"  title="全部设置缓存" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="sysset"  title="控制台-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="admin_set"  title="所有用户-系统-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="shop_sysset"  title="所有用户-商城-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="business_sysset"  title="所有用户-商户-系统设置" lay-skin="primary">
+                <input type="checkbox" name="clean_types[]" value="all"  title="全局缓存(高风险)" lay-skin="primary">
+              </div>
+              <div class="layui-form-mid layui-word-aux layui-clear">
+                <span style="color: #999;">【全部设置缓存】只清控制台/系统/商城/商户这 4 张设置表的缓存，日常刷新设置用这个，不影响会员登录态与其他缓存。</span>
+                <div style="color: red; line-height:22px; margin-top:4px;">
+                  特别注意：选择【全局缓存】会清空 runtime/cache 下的全部缓存，影响如下：<br>
+                  1、所有用户端(会员/H5/小程序)登录状态失效，会员需重新登录，请勿在业务高峰期操作；<br>
+                  2、各用户(系统/商城/商户)系统设置缓存同时失效，清理后首次访问会回源数据库重建，短时间访问会变慢；<br>
+                  3、微信开放平台令牌(component_verify_ticket、component_access_token、authorizer_access_token)与管理员/员工绑定 token 会自动保留，不受影响；<br>
+                  4、第三方接口令牌会失效并自动重新获取，相关接口短时间可能变慢。
+                </div>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layui-card">
+        <div class="layui-card-header"><i class="fa fa-search"></i> 测试获取缓存数据</div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form form-label-w8">
+            <div class="layui-form-item">
+              <label class="layui-form-label">设置分类：</label>
+              <div class="layui-input-inline" style="width:250px">
+                <select name="cache_category" lay-filter="cache_category" lay-search="">
+                  <option value="">请选择设置分类</option>
+                  <option value="wxpayset">服务商配置</option>
+                  <option value="component">开放平台配置</option>
+                  <option value="webinfo">系统设置</option>
+                  <option value="remote">附件设置</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">设置参数：</label>
+              <div class="layui-input-inline" style="width:350px">
+                <select name="cache_field" lay-filter="cache_field" lay-search="">
+                  <option value="">请先选择分类</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn layui-btn-normal" id="cacheQueryBtn" type="button">查 询</button>
+              </div>
+            </div>
+            <div class="layui-form-item" id="cache_result_area" style="display:none;">
+              <label class="layui-form-label">查询结果：</label>
+              <div class="layui-input-block">
+                <div style="display:inline-block;">
+                  <table class="layui-table" style="width:auto;min-width:500px;">
+                    <thead>
+                      <tr><th style="width:120px;"></th><th>值</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><b>缓存值</b></td><td><pre id="cacheVal" style="margin:0;padding:0;background:none;border:none;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;"></pre></td></tr>
+                      <tr><td><b>数据库值</b></td><td><pre id="dbVal" style="margin:0;padding:0;background:none;border:none;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;"></pre></td></tr>
+                    </tbody>
+                  </table>
+                  <div id="cache_diff_tip" style="margin-top:5px;padding-left:10px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  {include file="public/js"/}
+
+  <script>
+    // 设置参数映射（后端PHP数组转为JS对象）
+    var settingParams = {$settingParams|raw};
+
+    //获取勾选的清理类型（layui 提交事件里会把 checkbox 的 name 改写为 clean_types[0]，不能按 name 取）
+    function getCleanTypes(){
+      var types = [];
+      $('#clean_types_box input[type="checkbox"]').each(function(){
+        if(this.checked) types.push(this.value);
+      });
+      return types;
+    }
+
+    //提交清理
+    function submitClean(types){
+      var index = layer.load();
+      $.post("{:url('clearcache')}",{clean_types:types},function(data){
+        layer.close(index);
+        dialog(data.msg,data.status);
+      })
+    }
+
+    layui.form.on('submit(formsubmit)', function(){
+      var types = getCleanTypes();
+      if(types.length == 0){
+        dialog('请选择清理缓存类型', 0);
+        return false;
+      }
+      //全局缓存会清空 runtime/cache，提交前二次确认
+      if(types.indexOf('all') >= 0){
+        var tip = '【全局缓存】会清空 runtime/cache 下全部缓存：<br>'
+          + '1、所有用户端(会员/H5/小程序)登录状态失效，会员需重新登录；<br>'
+          + '2、各用户系统设置缓存失效，首次访问会回源数据库重建；<br>'
+          + '3、微信令牌、管理员/员工绑定 token 已自动保留，不受影响。<br>'
+          + '<span style="color:red;">确定继续清理全局缓存吗？</span>';
+        layer.confirm(tip, {title:'风险提示', btn:['确定清理','取消']}, function(index){
+          layer.close(index);
+          submitClean(types);
+        });
+        return false;
+      }
+      submitClean(types);
+      return false;
+    })
+
+    // 联动下拉：分类变更时更新参数列表
+    layui.form.on('select(cache_category)', function(data){
+      var category = data.value;
+      var $fieldSelect = $('select[name="cache_field"]');
+      $fieldSelect.empty();
+      if(category && settingParams[category]){
+        $fieldSelect.append('<option value="">请选择参数</option>');
+        $.each(settingParams[category], function(key, label){
+          $fieldSelect.append('<option value="'+key+'">'+label+' ('+key+')</option>');
+        });
+      } else {
+        $fieldSelect.append('<option value="">请先选择分类</option>');
+      }
+      layui.form.render('select');
+    });
+
+    // 格式化输出值
+    function formatVal(v){
+      if(v === null || v === undefined) return '<span style="color:#999;">null（未设置）</span>';
+      if(typeof v === 'object') return '<code>' + JSON.stringify(v, null, 2).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+      return '<code>' + String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</code>';
+    }
+
+    // 查询按钮点击
+    $('#cacheQueryBtn').on('click', function(){
+      var category = $('select[name="cache_category"]').val();
+      var field = $('select[name="cache_field"]').val();
+
+      if(!category){
+        dialog('请选择设置分类', 0);
+        return;
+      }
+      if(!field){
+        dialog('请选择查询参数', 0);
+        return;
+      }
+
+      var loadIndex = layer.load();
+      $.post("{:url('cachetest')}", {
+        category: category,
+        field: field
+      }, function(res){
+        layer.close(loadIndex);
+        if(res.status == 1){
+          $('#cacheVal').html(formatVal(res.cacheValue));
+          $('#dbVal').html(formatVal(res.dbValue));
+          var isSame = JSON.stringify(res.cacheValue) === JSON.stringify(res.dbValue);
+          var tipHtml = isSame
+            ? '<span style="color:green;">✓ 缓存与数据库一致</span>'
+            : '<span style="color:red;">✗ 缓存与数据库不一致</span>';
+          tipHtml += ' <span style="color:#999;font-size:12px;">分类: '+res.category+' | 参数: '+res.field+'</span>';
+          $('#cache_diff_tip').html(tipHtml);
+          $('#cache_result_area').show();
+        } else {
+          dialog(res.msg, 0);
+        }
+      }, 'json').fail(function(){
+        layer.close(loadIndex);
+        dialog('请求失败，请重试', 0);
+      });
+    });
+  </script>
+</body>
+</html>

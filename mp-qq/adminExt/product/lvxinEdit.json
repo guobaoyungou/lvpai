@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "售后录入",
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

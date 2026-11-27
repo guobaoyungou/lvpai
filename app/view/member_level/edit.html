@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{:t('会员')}等级设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	#ggtable .layui-input{ display:inline;}
+	#ggtable .layui-btn{ margin-top:-3px;margin-left:1px}
+	.layui-imgbox .layui-imgbox-close{z-index: 6;}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					{if !$info['id']}<i class="fa fa-plus"></i> 添加{:t('会员')}等级{else}<i class="fa fa-pencil"></i> 编辑{:t('会员')}等级{/if}
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form form-label-w8" lay-filter="">
+						<input type="hidden" name="info[id]" value="{$info.id}"/>
+						<span style="color:#333">基础设置</span><hr/>
+						<div class="layui-form-item">
+							<label class="layui-form-label">排序</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[sort]" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.sort}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">用于升级顺序判断，数字越大等级越高</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">等级名称</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[name]" class="layui-input" value="{$info.name}" lay-verify="required" lay-verType="tips">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">等级图标</label>
+							<button style="float:left;" type="button" class="layui-btn layui-btn-primary" onclick="uploader(this)" upload-input="icon" upload-preview="iconPreview">上传图片</button>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">建议尺寸：50×50像素</div>
+							<div id="iconPreview" class="picsList-class-padding">
+								<div class="layui-imgbox imgbox-required">
+									<a {if $info['icon']}style="display: block;" {else /} style="display: none;" {/if} class="layui-imgbox-close" href="javascript:void(0)" onclick="$(this).parent().find('img').attr('src','').hide();getpicsval('icon','picPreview');$(this).hide();" title="删除"><i class="layui-icon layui-icon-close-fill-opaque"></i></a>
+									<div class="layui-imgbox-img">
+										<img src="{$info['icon']}"/>
+									</div>
+									<input autocomplete='off' type="text" id="icon" name="info[icon]" lay-verType="tips" value="{$info['icon']}" style="cursor:default;">
+								</div>
+							</div>
+						</div>
+						{if getcustom('plug_sanyang')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">分组</label>
+							<div class="layui-input-inline">
+								<select name="info[cid]" lay-filter="changeCategory">
+									{foreach $catList as $v}
+									<option value="{$v.id}" {if $v['id'] == $info['cid']}selected{/if}>{$v.name}</option>
+									{/foreach}
+								</select>
+								<input type="hidden" name="default_cat_id" id="default_cat_id" value="{$default_cat.id}">
+							</div>
+						</div>
+						{/if}
+						<div class="layui-form-item notDefaultShow" {if !$isdefault_cat} style="display: none;" {/if}>
+							<label class="layui-form-label">等级折扣</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[discount]" class="layui-input" value="{$info['id']?$info['discount']:10}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">购买商品时打多少折，10表示不打折，9.5表示打九五折</div>
+						</div>
+
+					{if getcustom('member_level_price_rate')}
+					<div class="layui-form-item notDefaultShow" {if !$isdefault_cat} style="display: none;" {/if}>
+						<label class="layui-form-label">价格倍率</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[price_rate]" class="layui-input" value="{$info['price_rate']?$info['price_rate']:1}">
+						</div>
+						<div class="layui-form-mid layui-word-aux">等级价格倍率，开启会员价后可使用此费率计算填充价格（成本价*费率）</div>
+					</div>
+			 		{/if}
+						{if getcustom('member_friend')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">加好友</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[is_add_friend]" value="1" title="开启" {if $info['is_add_friend']==1}checked{/if}>
+								<input type="radio" name="info[is_add_friend]" value="0" title="关闭" {if !$info['id'] || $info['is_add_friend']==0}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，该等级下的会员，可进行添加好友操作</div>
+						</div>
+						{/if}
+						{if getcustom('kecheng_discount')}
+						<div class="layui-form-item notDefaultShow" {if !$isdefault_cat} style="display: none;" {/if}>
+							<label class="layui-form-label">知识付费等级折扣</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[kecheng_discount]" class="layui-input" value="{$info['id']?$info['kecheng_discount']:10}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">购买知识付费商品时打多少折，10表示不打折，9.5表示打九五折</div>
+						</div>
+						{/if}
+						{if getcustom('level_product_show_image')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">限制大图</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[show_image]" value="1" title="开启" {if $info['show_image']==1}checked{/if}>
+								<input type="radio" name="info[show_image]" value="0" title="关闭" {if !$info['id'] || $info['show_image']==0}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后，产品详情图片模糊 点击跳转到会员升级</div>
+						</div>
+						{/if}
+						{if getcustom('level_business_apply')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">商户入驻</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[business_apply]" value="1" title="开启" {if !$info['id'] || $info['business_apply']==1}checked{/if}>
+								<input type="radio" name="info[business_apply]" value="0" title="关闭" {if $info['business_apply']==0}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux">关闭后该等级无法申请入驻商户</div>
+						</div>
+						{/if}
+
+						{if getcustom('levelup_apply_range')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">申请升级等级范围</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[apply_level_range]" value="1" title="所有等级" {if $info['apply_level_range']==1}checked{/if}>
+								<input type="radio" name="info[apply_level_range]" value="2" title="小于等于推荐人等级" {if $info['apply_level_range']==2}checked{/if}>
+								<input type="radio" name="info[apply_level_range]" value="3" title="小于推荐人等级" {if $info['apply_level_range']==3}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux">无推荐人时可申请所有等级</div>
+						</div>
+						{/if}
+
+					{if $info['isdefault'] != 1}
+					<!--非默认等级 可配置升级等 start-->
+					<div class="layui-form-item notDefaultShow" {if !$isdefault_cat} style="display: none;" {/if}>
+						<label class="layui-form-label">人数限制</label>
+						<div class="layui-input-inline">
+							<input type="text" name="info[maxnum]" class="layui-input" value="{$info['id']?$info['maxnum']:0}">
+						</div>
+						<div class="layui-form-mid layui-word-aux">达到人数限制将不可申请和自动升级到该等级，0表示不限制</div>
+					</div>
+
+					 {if getcustom('member_level_price_show')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">商品处显示{:t('会员')}价</label>
+						 <div class="layui-input-inline">
+							 <input type="radio" name="info[price_show]" value="1" title="开启" {if $info['price_show']==1}checked{/if} lay-filter="price_show">
+							 <input type="radio" name="info[price_show]" value="0" title="关闭" {if !$info['price_show']}checked{/if} lay-filter="price_show">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">开启，则此等级在开启会员价的商城商品{if getcustom('restaurant')}、餐饮商品(点餐、外卖){/if}列表、详情页面显示等级价格</div>
+					 </div>
+					 <div class="layui-form-item" id="priceshowtextset" style="{if !$info['price_show'] || $info['price_show']!=1}display: none;{/if}" >
+						 <label class="layui-form-label">此等级价格小字</label>
+						 <div class="layui-input-inline" >
+						 	<input type="text" name="info[price_show_text]" class="layui-input" value="{$info['id']?$info['price_show_text']:''}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">显示在价格后面的文字，如: ￥20 {:t('会员')}价</div>
+					 </div>
+					 {/if}
+					 {if getcustom('level_shop_title')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">首页标题</label>
+						 <div class="layui-input-inline">
+							 <input type="text" name="info[home_title]" class="layui-input" value="{$info.home_title}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">留空则不覆盖原有标题</div>
+					 </div>
+					 {/if}
+					 {if getcustom('level_business_independent')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">独立商户</label>
+						 <div class="layui-input-inline">
+							 <input type="radio" name="info[business_independent]" value="1" title="是" {if $info['business_independent']==1} checked {/if}">
+							 <input type="radio" name="info[business_independent]" value="0" title="否" {if $info['business_independent']==0} checked {/if}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">当前等级下的商户推荐关系为独立。需要开启商家推荐人独立</div>
+					 </div>
+					 {/if}
+						{if getcustom('cloud_warehouse') && ($auth_data == 'all' || in_array('CloudWarehouse/*',$auth_data))}
+						<div class="layui-form-item">
+							<label class="layui-form-label">云仓功能</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[cloud_warehouse_status]" value="1" title="开启" {if $info['cloud_warehouse_status']==1} checked {/if}">
+								<input type="radio" name="info[cloud_warehouse_status]" value="0" title="关闭" {if $info['cloud_warehouse_status']==0} checked {/if}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">当前等级下的{:t('会员')}可以使用云仓功能</div>
+						</div>
+						{/if}
+
+						<span style="color:#333">升级设置</span><hr/>
+						<div class="layui-form-item">
+							<label class="layui-form-label">申请升级</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[can_apply]" value="1" title="开启" {if $info['can_apply']==1}checked{/if} lay-filter="can_apply">
+								<input type="radio" name="info[can_apply]" value="0" title="关闭" {if $info['can_apply']!=1}checked{/if} lay-filter="can_apply">
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后{:t('会员')}可以主动提交资料申请升为该级别</div>
+						</div>
+						<div id="can_applyset" style="border:0px dashed #f0cccc;padding-top:10px;margin-bottom:20px;{if $info['can_apply']!=1}display:none{/if}">
+							<div class="layui-form-item">
+								<label class="layui-form-label">申请条件</label>
+								<!-- <div class="layui-input-inline layui-module-itemL">
+										<div>微信支付金额满</div>
+									<input type="text" name="info[apply_wxpaymoney]" class="layui-input" value="{$info.apply_wxpaymoney}">
+								</div> -->
+								
+								<div class="layui-input-inline layui-module-itemL">
+									<div>商城订单金额满</div>
+									<input type="text" name="info[apply_ordermoney]" class="layui-input" value="{$info.apply_ordermoney}">
+									或
+								</div>
+								<div class="layui-input-inline layui-module-itemL">
+									<div>充值金额满</div>
+									<input type="text" name="info[apply_rechargemoney]" class="layui-input" value="{$info.apply_rechargemoney}">
+									{if getcustom('levelup_code')}
+									或
+									{/if}
+								</div>
+								{if getcustom('levelup_code')}
+								<div class="layui-input-inline layui-module-itemL">
+									<div>验证码</div>
+									<input type="text" name="info[apply_code]" class="layui-input" value="{$info.apply_code}">
+								</div>
+								{/if}
+								{if getcustom('taocan_product')}
+								<div class="layui-input-inline layui-module-itemL">
+									或&nbsp;
+									<div>购买套餐商品ID</div>
+									<input type="text" name="info[apply_taocan_proid]" class="layui-input" value="{$info.apply_taocan_proid}">
+								</div>
+								{/if}
+								<div class="layui-form-mid layui-word-aux layui-clear">用户申请成为该级别需要满足的条件，不填写则不需要申请条件</div>
+							</div>
+							<div class="layui-form-item" style="margin-bottom:0">
+								<label class="layui-form-label">升级费用</label>
+								<div class="layui-input-inline">
+									<input type="text" name="info[apply_paymoney]" class="layui-input" value="{$info.apply_paymoney}">
+								</div>
+								<div class="layui-form-mid ">元</div>
+								<div style="float:left;">
+									<div class="layui-form-mid">自定义文字</div>
+									<div class="layui-input-inline" style="width:100px"><input type="text" name="info[apply_paytxt]" value="{$info.apply_paytxt|default='升级费用'}" class="layui-input"></div>
+								</div>
+								<div class="layui-form-mid layui-word-aux layui-clear">提交申请时需要交升级费，0代表免费申请（升级费用仅限于会员权益使用，严禁跟分销权限挂钩）</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">升级费用分销</label>
+								<div class="layui-input-inline" style="width:270px">
+									<input type="radio" name="info[apply_payfenxiao]" value="1" title="跟随分销设置" {if $info['apply_payfenxiao']==1}checked{/if} lay-filter="apply_payfenxiao">
+									<input type="radio" name="info[apply_payfenxiao]" value="0" title="不参与分销" {if !$info['apply_payfenxiao']}checked{/if} lay-filter="apply_payfenxiao">
+								</div>
+								<div class="layui-form-mid layui-word-aux">升级费用是否参与分销</div>
+							</div>
+
+							<div class="layui-form-item">
+								<label class="layui-form-label">申请资料审核</label>
+								<div class="layui-input-inline">
+									<input type="radio" name="info[apply_check]" value="1" title="审核" {if $info['apply_check']==1}checked{/if}>
+									<input type="radio" name="info[apply_check]" value="0" title="免审" {if $info['apply_check']!=1}checked{/if}>
+								</div>
+								<div class="layui-form-mid layui-word-aux">申请资料是否需要后台审核</div>
+							</div>
+							<div class="layui-form-item">
+								<label class="layui-form-label">申请资料设置</label>
+								<div class="layui-input-inline" style="width:900px !important">
+									<div class="layui-form-item">
+										<!-- <label class="layui-form-label" style="width:100px">添加表单项：</label> -->
+										<div class="layui-input-inline" style="width:auto;margin-top:5px">
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('input','','',1)"><i class="icon-plus"></i>单行输入</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('textarea','','',1)"><i class="icon-plus"></i>多行输入</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('radio','','',1)"><i class="icon-plus"></i>单项选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('checkbox','','',1)"><i class="icon-plus"></i>多项选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('selector','','',1)"><i class="icon-plus"></i>普通选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('time','','',1)"><i class="icon-plus"></i>时间选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('date','','',1)"><i class="icon-plus"></i>日期选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('region','','',1)"><i class="icon-plus"></i>省市区选择</button>
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addelement('upload','','',1)"><i class="icon-plus"></i>上传图片</button>
+											{if getcustom('member_level_add_apply_mendian')}
+											<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" onclick="addmendian()"><i class="icon-plus"></i>{:t('门店')}申请设置</button>
+											{/if}
+										</div>
+									</div>
+									<table class="layui-table edit_table" style="width:900px;table-layout:fixed" id="ggtable">
+										<thead>
+										<tr>
+											<th style="width:100px">字段类型</th>
+											<th style="width:150px">字段名称</th>
+											<th style="width:280px">字段内容</th>
+											<th style="width:100px">是否必填</th>
+											<th style="width:140px">操作</th>
+										</tr>
+										</thead>
+										<tbody id="datatable">
+
+										</tbody>
+									</table>
+								</div>
+							</div>
+
+							{if getcustom('member_levelup_apply_sendcoupon')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">付款后赠送{:t('优惠券')}</label>
+								<div class="layui-input-inline" style="width:100px">
+									<input type="text" name="info[apply_send_couponid]" class="layui-input" value="{$info.apply_send_couponid}">
+								</div>
+								<div class="layui-input-inline" >
+									<input type="text" id="apply_send_couponname" class="layui-input" value="{$info.apply_send_couponname|default=''}" disabled readonly>
+								</div>
+								<div class="layui-input-inline"><button class="layui-btn layui-btn-primary" onclick="selectcoupon()">选择{:t('优惠券')}</button></div>
+								<div class="layui-form-mid layui-word-aux layui-clear">
+									这个功能仅适用于申请升级里支付的升级费用<br>前端会员付款后会按此{:t('优惠券')}设置的条件赠送购买用户，无需审核通过，不符合{:t('优惠券')}设置的条件则不会赠送给用户</div>
+							</div>
+							{/if}
+						</div>
+						<!--can_applyset end-->
+						<div class="layui-form-item">
+							<label class="layui-form-label">自动升级</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[can_up]" value="1" title="开启" {if $info['can_up']==1}checked{/if} lay-filter="can_up">
+								<input type="radio" name="info[can_up]" value="0" title="关闭" {if $info['can_up']!=1}checked{/if} lay-filter="can_up">
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后{:t('会员')}达到设置条件自动升级为该级别</div>
+						</div>
+
+						<div id="can_upset" style="border:0px dashed #f0cccc;padding-top:10px;margin-bottom:20px;{if $info['can_up']!=1}display:none{/if}">
+						<div class="layui-form-item">
+							<label class="layui-form-label">自动升级条件显示</label>
+							<div class="layui-input-inline">
+								<input type="radio" name="info[up_condition_show]" value="1" title="显示" {if $info['up_condition_show']==1}checked{/if}>
+								<input type="radio" name="info[up_condition_show]" value="0" title="隐藏" {if $info['up_condition_show']!=1}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux">控制前端是否显示升级条件</div>
+						</div>
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<label class="layui-form-label">升级条件</label>
+							
+							<div class="layui-input-inline layui-module-itemL">
+								<div>微信支付累计金额满</div>
+								<input type="text" name="info[up_wxpaymoney]" class="layui-input" value="{$info.up_wxpaymoney}">
+								或
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>商城订单金额累计满</div>
+								<input type="text" name="info[up_ordermoney]" class="layui-input" value="{$info.up_ordermoney}">
+								或
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>充值金额累计满</div>
+								<input type="text" name="info[up_rechargemoney]" class="layui-input" value="{$info.up_rechargemoney}">
+								或
+							</div>
+							{if getcustom('levelup_perpaymoney')}
+							<div class="layui-input-inline layui-module-itemL">
+								<div>单次消费满</div><!--微信官方支付的任何订单或者商城订单-->
+								<input type="text" name="info[up_perpaymoney]" class="layui-input" value="{$info.up_perpaymoney}">
+								或
+							</div>
+							{/if}
+							<div class="layui-module-color">领取会员卡</div>
+							<div class="layui-input-inline" style="width: 100px;margin-left: 5px;">
+								<input type="checkbox" name="info[up_getmembercard]" value="1" lay-text="开启|关闭" lay-skin="switch" {if $info['up_getmembercard']==1}checked{/if}>
+							</div>
+						</div>
+
+						{if getcustom('member_levelup_orderprice')}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">
+								<select name="info[up_orderprice_condition]">
+									<option value="or" {if $info['up_orderprice_condition'] == 'or'}selected{/if}>或</option>
+									<option value="and" {if $info['up_orderprice_condition'] == 'and'}selected{/if}>且</option>
+								</select>
+							</div>
+
+							<div class="layui-input-inline layui-module-itemL">
+								<div>商城订单单笔金额满</div>
+								<input type="text" name="info[up_orderprice]" class="layui-input" value="{$info.up_orderprice}">
+							</div>
+						</div>
+						{/if}
+
+
+						{if getcustom('up_cat_ordermoney')}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<label class="layui-form-label">或</label>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>购买分类商品（分类ID）</div>
+								<input type="text" name="info[up_catid]" class="layui-input" value="{$info.up_catid}">
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>单笔订单金额满</div>
+								<input type="text" name="info[up_cat_ordermoney]" class="layui-input" value="{$info.up_cat_ordermoney}">
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">此分类下商品单笔订单满xx金额升级，分类ID：多个用英文逗号分隔</div>
+						</div>
+						{/if}
+
+						{if getcustom('up_downbuyprocount')}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<label class="layui-form-label">或</label>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>下级购买数量满</div>
+								<input type="text" name="info[up_downbuypronum]" class="layui-input" value="{$info.up_downbuypronum}">
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>商品ID</div>
+								<input type="text" name="info[up_downbuyproid]" class="layui-input" value="{$info.up_downbuyproid}">
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>级数</div>
+								<input type="text" name="info[up_downbuyprolvnum]" class="layui-input" value="{$info.up_downbuyprolvnum}">
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">多个商品ID用英文逗号分隔</div>
+						</div>
+						{/if}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">							
+								<select name="info[up_buygoods_condition]">
+									<option value="or" {if $info['up_buygoods_condition'] == 'or'}selected{/if}>或</option>
+									<option value="and" {if $info['up_buygoods_condition'] == 'and'}selected{/if}>且</option>
+								</select>							
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>购买商品(商品ID)</div>
+								<input type="text" name="info[up_proid]" class="layui-input" value="{$info.up_proid}">
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>购买数量</div>
+								<input type="text" name="info[up_pronum]" class="layui-input" value="{$info.up_pronum}">
+							</div>
+							{if getcustom('levelup_pro_extend_time')}
+							<div class="layui-form-mid" style="margin-left:20px">复购累加等级有效期</div>
+							<div class="layui-input-inline" style="width:150px">
+								<input type="radio" name="info[up_pro_extend_time]" value="0" {if $info['up_pro_extend_time']==0}checked{/if} title="否"/>
+								<input type="radio" name="info[up_pro_extend_time]" value="1" {if $info['up_pro_extend_time']==1}checked{/if} title="是"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">过期时间+有效期天数=过期时间</div>
+							{/if}
+
+							{if getcustom('levelup_pro_keep_time')}
+							<div class="layui-form-mid" style="margin-left:20px">复购保持等级有效期</div>
+							<div class="layui-input-inline" style="width:150px">
+								<input type="radio" name="info[up_pro_keep_time]" value="0" {if $info['up_pro_keep_time']==0}checked{/if} title="否"/>
+								<input type="radio" name="info[up_pro_keep_time]" value="1" {if $info['up_pro_keep_time']==1}checked{/if} title="是"/>
+							</div>
+							<div class="layui-form-mid layui-word-aux">购买时间+有效期天数=过期时间</div>
+							{/if}
+
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								商品ID：多个ID用英文逗号分隔，对应的购买数量也用英文逗号分隔，用法1：多个商品ID多个购买数量表示任一商品购买数量≥对应数量即满足条件，用法2：多个商品ID一个购买数量表示所有商品的购买总量≥数量即满足条件
+
+							</div>
+						</div>
+
+						{if getcustom('levelup_wx_channels')}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">
+									<select name="info[up_wxchannels_buygoods_condition]">
+										<option value="or" {if !$info['up_wxchannels_buygoods_condition'] || $info['up_wxchannels_buygoods_condition'] == 'or'}selected{/if}>或</option>
+										<option value="and" {if $info['up_wxchannels_buygoods_condition'] == 'and'}selected{/if}>且</option>
+									</select>
+								</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>购买小店指定商品(商品ID)</div>
+								<input type="text" name="info[up_wxchannels_proid]" class="layui-input" value="{$info.up_wxchannels_proid}">
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>购买数量</div>
+								<input type="text" name="info[up_wxchannels_pronum]" class="layui-input" value="{$info.up_wxchannels_pronum}">
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">
+								小店商品ID：多个ID用英文逗号分隔，对应的购买数量也用英文逗号分隔，用法1：多个商品ID多个购买数量表示任一商品购买数量≥对应数量即满足条件，用法2：多个商品ID一个购买数量表示所有商品的购买总量≥数量即满足条件
+							</div>
+						</div>
+						
+						{/if}
+
+							<!--levelup_teamnum_peoplenum end-->
+							{if getcustom('member_up_binding_tel')}
+							<div class="layui-form-item" style="margin-bottom:5px">
+								<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">
+									<select name="info[up_binding_tel_condition]">
+										<option value="or" {if $info['up_binding_tel_condition'] == 'or'}selected{/if}>或</option>
+										<option value="and" {if $info['up_binding_tel_condition'] == 'and'}selected{/if}>且</option>
+									</select>
+								</div>
+								<div class="layui-module-color">绑定手机号</div>
+								<div class="layui-input-inline" style="width: 70px;margin-left: 5px;">
+									<input type="checkbox" name="info[up_binding_tel]" value="1" lay-text="开启|关闭" lay-skin="switch" {if $info['up_binding_tel']==1}checked{/if}>
+								</div>
+								<div class="layui-form-mid layui-word-aux ">开启后必须绑定手机号才能自动升级</div>
+							</div>
+							{/if}
+						{if getcustom('member_levelup_becomebusiness')}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">
+								<select name="info[up_becomebusiness_condition]">
+									<option value="or" {if !$info['up_becomebusiness_condition'] || $info['up_becomebusiness_condition'] == 'or'}selected{/if}>或</option>
+									<option value="and" {if $info['up_becomebusiness_condition'] == 'and'}selected{/if}>且</option>
+								</select>
+							</div>
+							<div class="layui-module-color">入驻成为商家</div>
+							<div class="layui-input-inline" style="width: 70px;margin-left: 5px;">
+								<input type="checkbox" name="info[up_becomebusiness]" value="1" lay-text="开启|关闭" lay-skin="switch" {if $info['up_becomebusiness']==1}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux ">
+								开启后入驻成为商家（前端审核和后台添加都算），则商家的主管理账号会员自动升为此等级；<br>
+								若主账号更换为其他会员也会自动升为此等级
+							</div>
+						</div>
+						{/if}
+							{if getcustom('member_levelup_totalscore')}
+							<div class="layui-form-item" style="margin-bottom:5px">
+								<div class="layui-input-inline" style="width: 70px;margin-left: 80px;">
+									<select name="info[up_totalscore_condition]">
+										<option value="or" {if !$info['up_totalscore_condition'] || $info['up_totalscore_condition'] == 'or'}selected{/if}>或</option>
+										<option value="and" {if $info['up_totalscore_condition'] == 'and'}selected{/if}>且</option>
+									</select>
+								</div>
+								<div class="layui-module-color">累计获得{:t('积分')}</div>
+								<div class="layui-input-inline" style="width: 70px;margin-left: 5px;">
+									<input type="text" name="info[up_totalscore]" class="layui-input" value="{$info.up_totalscore}" style="margin-right:0">
+								</div>
+								<div class="layui-form-mid layui-word-aux ">
+
+								</div>
+							</div>
+							{/if}
+						<div class="layui-form-item" style="margin-bottom:5px">
+							<div class="layui-form-mid layui-word-aux layui-clear">不填写则不能自动升级为该级别；每行一个条件</div>
+						</div>
+							{if getcustom('levelup_from_levelid')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">前置等级</label>
+								<div class="layui-input-inline" style="width:800px">
+									<input type="checkbox" name="info[gettj][]" value="-1" title="所有等级" lay-skin="primary" {if in_array('-1',$info['gettj'])}checked{/if} />
+									{foreach $levellist as $v}
+									<input type="checkbox" name="info[gettj][]" value="{$v.id}" title="{$v.name}" lay-skin="primary" {if in_array($v['id'],$info['gettj'])}checked{/if}/>
+									{/foreach}
+								</div>
+								<div class="layui-form-mid layui-word-aux layui-clear">只有勾选的等级才可以升级到该级别，不勾选代表不限制</div>
+							</div>
+							{/if}
+
+					</div>
+
+
+					<!--升级送优惠券Start-->
+		 			{if getcustom('up_give_coupon')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">升级奖励{:t('优惠券')}</label>
+						 <div class="layui-input-inline" style="width:auto; overflow: hidden;">
+							<div class="layui-tab">
+							 <ul class="layui-tab-title">
+								 {if $auth_data=='all' || in_array('Coupon/*',$auth_data)}
+								 <li class="layui-this">商城{:t('优惠券')}</li>
+								 {/if}
+								 {if $auth_data=='all' || in_array('RestaurantCoupon/*',$auth_data)}
+								 <li>餐饮{:t('优惠券')}</li>
+								 {/if}
+							 </ul>
+							 <div class="layui-tab-content">
+								 <!--商城优惠券Start-->
+								 {if $auth_data=='all' || in_array('Coupon/*',$auth_data)}
+								 <div class="layui-tab-item layui-show give-coupon-shop">
+								 	<table class="layui-table choose-coupon-up edit_table" style="width:500px" id="choose-coupon-up">
+									 <thead>
+									 <tr>
+										 <th>ID</th>
+										 <th>名称</th>
+										 <th>库存</th>
+										 <th>获得数量</th>
+										 <th>操作</th>
+									 </tr>
+									 </thead>
+									 {if $upcouponList}
+									 {foreach $upcouponList as $k=>$item}
+									 <tr class="choose-tr-list">
+										 <td>{$item.id}</td>
+										 <td>{$item.name}</td>
+										 <td>{$item.stock}</td>
+										 <td>
+											 <input type="hidden" name="info[up_give_coupon][ids][]" value="{$item.id}">
+											 <input type="text" name="info[up_give_coupon][nums][]" value="{$item.num}" class="layui-input" style="width:70px"/>
+										 </td>
+										 <td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTrUp(this)">删除</button></td>
+									 </tr>
+									 {/foreach}
+									 {/if}
+									 <tr class="choose-tr-add">
+										 <td colspan="5" align="center"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showChooseCouponUp()">添加</button></td>
+									 </tr>
+								 	</table>
+										 <script>
+											 var chooseCouponLayer;
+											 function showChooseCouponUp(){
+												 chooseCouponLayer = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('Coupon/choosecoupon')}/callback/choosecouponup",area:['1000px','600px'],shadeClose:true});
+											 }
+											 function choosecouponup(res,args){
+												 var detail = res;
+												 var chooseClassName = '.choose-coupon-up';
+												 layer.close(chooseCouponLayer);
+												 var isadd = 0;
+												 $(chooseClassName).find('.choose-tr-list').each(function(){
+													 var thisfid = $(this).find('td:eq(0)').html();
+													 if(thisfid == detail.id){
+														 isadd = 1
+														 dialog('该项已添加过了');
+													 }
+												 });
+												 if(isadd == 0){
+													 var tr = '<tr class="choose-tr-list">' +
+															 '<td>'+detail.id+'</td>' +
+															 '<td>'+detail.name+'</td>' +
+															 '<td>'+detail.stock+'</td>' +
+															 '<td><input type="hidden" name="info[up_give_coupon][ids][]" value="'+detail.id+'"><input type="text" name="info[up_give_coupon][nums][]" value="1" class="layui-input" style="width:70px"/></td>' +
+															 '<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTrUp(this)">删除</button></td>' +
+															 '</tr>';
+													 $(chooseClassName).find('.choose-tr-add').before(tr);
+												 }
+											 }
+											 function delChooseTrUp(obj){
+												 $(obj).closest('.choose-tr-list').remove();
+											 }
+										 </script>
+									 </div>
+								 {/if}
+								 <!--商城优惠券End-->
+								 <!--餐饮优惠券Start-->
+								 {if $auth_data=='all' || in_array('RestaurantCoupon/*',$auth_data)}
+								 <div class="layui-tab-item give-coupon-restaurant">
+									 <table class="layui-table choose-coupon-upr edit_table" style="width:500px" id="choose-coupon-upr">
+										 <thead>
+										 <tr>
+											 <th>ID</th>
+											 <th>名称</th>
+											 <th>库存</th>
+											 <th>获得数量</th>
+											 <th>操作</th>
+										 </tr>
+										 </thead>
+										 {if $upcouponRList}
+										 {foreach $upcouponRList as $k=>$item}
+										 <tr class="choose-tr-list">
+											 <td>{$item.id}</td>
+											 <td>{$item.name}</td>
+											 <td>{$item.stock}</td>
+											 <td>
+												 <input type="hidden" name="info[up_give_restaurant_coupon][ids][]" value="{$item.id}">
+												 <input type="text" name="info[up_give_restaurant_coupon][nums][]" value="{$item.num}" class="layui-input" style="width:70px"/>
+											 </td>
+											 <td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTrUp(this)">删除</button></td>
+										 </tr>
+										 {/foreach}
+										 {/if}
+										 <tr class="choose-tr-add">
+											 <td colspan="5" align="center"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showChooseCouponUpR()">添加</button></td>
+										 </tr>
+									 </table>
+									 <script>
+										 var chooseCouponLayer;
+										 function showChooseCouponUpR(){
+											 chooseCouponLayer = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('RestaurantCoupon/choosecoupon')}/callback/choosecouponupr",area:['1000px','600px'],shadeClose:true});
+										 }
+										 function choosecouponupr(res,args){
+											 var detail = res;
+											 var chooseClassName = '.choose-coupon-upr';
+											 layer.close(chooseCouponLayer);
+											 var isadd = 0;
+											 $(chooseClassName).find('.choose-tr-list').each(function(){
+												 var thisfid = $(this).find('td:eq(0)').html();
+												 if(thisfid == detail.id){
+													 isadd = 1
+													 dialog('该项已添加过了');
+												 }
+											 });
+											 if(isadd == 0){
+												 var tr = '<tr class="choose-tr-list">' +
+														 '<td>'+detail.id+'</td>' +
+														 '<td>'+detail.name+'</td>' +
+														 '<td>'+detail.stock+'</td>' +
+														 '<td><input type="hidden" name="info[up_give_restaurant_coupon][ids][]" value="'+detail.id+'"><input type="text" name="info[up_give_restaurant_coupon][nums][]" value="1" class="layui-input" style="width:70px"/></td>' +
+														 '<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTrUpR(this)">删除</button></td>' +
+														 '</tr>';
+												 $(chooseClassName).find('.choose-tr-add').before(tr);
+											 }
+										 }
+										 function delChooseTrUpR(obj){
+											 $(obj).closest('.choose-tr-list').remove();
+										 }
+									 </script>
+								 </div>
+								 <!--餐饮优惠券End-->
+								 {/if}
+							 </div>
+							</div>
+						 </div>
+					 </div>
+					{/if}
+		 			<!--升级送优惠券End-->
+					 {if getcustom('coupon_xianxia_buy')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">转入优惠券数量</label>
+						 <div class="layui-input-inline">
+							 <input type="text" name="info[up_get_couponnum]" class="layui-input" value="{$info.up_get_couponnum}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">一次转入优惠券数量大于设置时进行升级，大于0生效</div>
+					 </div>
+					 {/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励{:t('积分')}</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[up_give_score]" class="layui-input" value="{$info.up_give_score}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">升到此等级，奖励{:t('积分')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励{:t('余额')}</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[up_give_money]" class="layui-input" value="{$info.up_give_money}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">升到此等级，奖励{:t('余额')}</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励{:t('佣金')}</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[up_give_commission]" class="layui-input" value="{$info.up_give_commission}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">升到此等级，奖励{:t('佣金')}</div>
+						</div>
+						{if getcustom('coupon_pack')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励券包</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[up_give_couponpack]" class="layui-input" value="{$info.up_give_couponpack}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">升到此等级，奖励券包<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" style="margin-left: 10px;" onclick="showChooseCoupon()">添加</button></div>
+							<script>
+								 var chooseCouponLayer2;
+								 function showChooseCoupon(){
+									 chooseCouponLayer2 = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('Coupon/choosecoupon')}/type/20",area:['1000px','600px'],shadeClose:true});
+								 }
+								 function choosecoupon(res){
+									 $("input[name='info[up_give_couponpack]']").val(res.id);
+								 }
+							 </script>
+						</div>
+						{/if}
+
+						{if getcustom('member_levelup_parentcommission')}
+							<div class="layui-form-item">
+							 <label class="layui-form-label">升级奖励上级佣金</label>
+							{foreach $levelup_levelist as $level}	
+							 <div class="layui-input-inline  layui-module-itemL margin-bottom-10">
+								 <div>{$level.name}：</div>
+								 <input type="hidden" name="levelup_parentcommission[levelid][]" value="{$level.id}">
+								 <input type="text" name="levelup_parentcommission[money][]" class="layui-input" value="{$level.money}">
+							 </div>
+							{/foreach}
+							</div>
+						{else}
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励上级{:t('佣金')}</label>
+							<div class="layui-input-inline">
+								<input type="number" min="0" name="info[up_give_parent_money]" class="layui-input" value="{$info.up_give_parent_money}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">升到此等级，给推荐人奖励{:t('佣金')}</div>
+						</div>
+						{/if}
+					
+						{if getcustom('member_levelup_auth')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励权限</label>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>总额度：</div>
+								<input type="number" min="0" name="info[give_level_totalmoney]" class="layui-input" value="{$info.give_level_totalmoney}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">在线售卖和转赠会员等级的总额度（小于本等级）</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">可售卖或转赠的等级</label>
+							<div class="layui-input-inline" style="width:800px">
+								{foreach $levellist as $v}
+								<input type="checkbox" name="info[saletj][]" value="{$v.id}" title="{$v.name}" lay-skin="primary" {if in_array($v['id'],$info['saletj'])}checked{/if}/>
+								{/foreach}
+							</div>
+						</div>
+						{/if}
+						
+						<!--升级送优惠券2 Start-->
+						{if getcustom('member_levelup_givecoupon')}
+							<div class="layui-form-item">
+								<label class="layui-form-label">升级奖励{:t('优惠券')}</label>
+								<div class="layui-input-inline" style="width:auto; ">
+									<table class="layui-table choose-coupon1 edit_table" style="width:700px;" id="choose-coupon2">
+										<thead>
+										<tr>
+											<th>ID</th>
+											<th>名称</th>
+											<th>库存</th>
+											<th>赠送周期类型</th>
+											<th>每周期数量</th>
+											<th>赠送周期数量</th>
+											<th>操作</th>
+										</tr>
+										</thead>
+										{foreach $givecoupondata as $k=>$v}
+										<tr class="choose-tr-list">
+											<td>{$v.coupon_id}<input type="hidden" value='{$v.coupon_id}' name="coupon_id[]"></td>
+											<td>{$v.name}</td>
+											<td>{$v.stock}</td>
+											<td>
+												<select name="cycletype[]" >
+													<option value="1" {if $v.cycletype==1}selected{/if}>单次</option>
+													<option value="2" {if $v.cycletype==2}selected{/if}>每周</option>
+													<option value="3" {if $v.cycletype==3}selected{/if}>每月</option>
+												</select>
+											</td>
+											<td><input type="text" name="coupon_num[]" value="{$v.coupon_num}" class="layui-input" style="width:70px"/></td>
+											<td><input type="text" name="cyclenum[]" value="{$v.cyclenum}" class="layui-input" style="width:70px"/></td>
+											<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,{$ff.id})">删除</button></td>
+										</tr>
+										{/foreach}
+							
+										<tr class="choose-tr-add">
+											<td colspan="7" align="center"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showChooseCoupon1()">添加</button></td>
+										</tr>
+									</table>
+								</div>
+								<script>
+									var chooseCouponLayer;
+									function showChooseCoupon1(){
+										 chooseCouponLayer = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('Coupon/choosecoupon')}/callback/choosecoupon1",area:['1000px','600px'],shadeClose:true});
+									}
+									function choosecoupon1(res){
+										var detail = res;
+										var chooseClassName = '.choose-coupon1';
+										layer.close(chooseCouponLayer);
+										var objIds = [];
+										var isadd = 0;
+										$(chooseClassName).find('.choose-tr-list').each(function(){
+											var thisfid = $(this).find('td:eq(0)').html();
+											if(thisfid == detail.id){
+												isadd = 1
+												dialog('该项已添加过了');
+											}
+											objIds.push(thisfid)
+										});
+										if(isadd == 0){
+											objIds.push(detail.id)
+						
+											var html='';
+											html+='<tr class="choose-tr-list">';
+											html+='<td>'+detail.id+'</td>';
+											html+='<td>'+detail.name+'<input type="hidden" value='+detail.id+' name="coupon_id[]"></td>';
+											html+='<td>'+detail.stock+'</td>';
+											html+='	<td><div class="layui-input-inline" style="width: 100px;"><select name="cycletype[]" >';
+											html+='			<option value="1">单次</option>';
+											html+='			<option value="2">每周</option>';
+											html+='			<option value="3">每月</option>';
+											html+='		</select></div></td>';
+											html+='<td><input type="text" name="cyclenum[]" value="1" class="layui-input" style="width:70px"/></td>';
+											html+='<td><input type="text" name="coupon_num[]" value="1" class="layui-input" style="width:70px"/></td>';
+											html+= '<td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,'+detail.id+')">删除</button></td></tr>';
+			
+											$(chooseClassName).find('.choose-tr-add').before(html);
+										}
+										layui.form.render();
+									}
+									function delChooseTr(obj,fid){
+										$(obj).closest('.choose-tr-list').remove();
+										var objIds = [];
+										$('#choose-coupon2').find('.choose-tr-list').each(function(){
+											objIds.push($(this).find('td:eq(0)').html())
+										})
+							
+									}
+								</script>
+							</div>
+						{/if}
+						<!--升级送优惠券2End-->
+
+						{if getcustom('coupon_xianxia_buy')}
+						<fieldset class="layui-elem-field">
+							<legend>线下每组{:t('优惠券')}奖励</legend>
+							<div class="layui-form-item">
+							 <label class="layui-form-label"></label>
+								<div class="layui-input-inline" style="width: 82%">
+								 {foreach $nodefault_level_list as $level}
+								 <div class="layui-input-inline layui-module-itemL" style="margin: 10px 0;">
+									 <div style="width: 90px">{$level.name}：</div>
+									 <input type="hidden" name="xianxia[levelid][]" value="{$level.id}">
+									 <input type="text" name="xianxia[money][]" class="layui-input" value="{$level.money}">
+								 </div>
+								 {/foreach}
+								</div>
+								<div class="layui-form-mid layui-word-aux">不设置不生效</div>
+							</div>
+						</fieldset>
+						<fieldset class="layui-elem-field">
+							<legend>线下{:t('优惠券')}奖励上级</legend>
+							<div class="layui-form-item">
+							 <div class="layui-input-inline" style="width: 80%">
+								 {foreach $prv_level_list as $level}
+								 <div class="layui-form-item" >
+									 <label class="layui-form-label" style="width: 150px;margin-right: 10px">推荐人等级 {$level.name}:</label>
+									 <div style="display:inline-block;width: 85%;">
+										 {foreach $level['children'] as $children}
+										 <div class="layui-input-inline layui-module-itemL" style="margin: 10px 0;">
+											 <div style="width: 90px">{$children.name}：</div>
+											 <input type="hidden" name="xianxiatj[{$level['id']}][levelid][]" value="{$children.id}">
+											 <input type="text" name="xianxiatj[{$level['id']}][money][]" class="layui-input" value="{$children.money}">
+										 </div>
+										 {/foreach}
+									 </div>
+								 </div>
+								 {/foreach}
+							 </div>
+							 <div class="layui-form-mid layui-word-aux" style="margin-left: 100px">推荐人上级最近对应等级奖励，不设置不生效</div>
+							</div>
+						</fieldset>
+						<div class="layui-form-item">
+						 <label class="layui-form-label">线下{:t('优惠券')}超出奖励</label>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>推荐人等级ID：</div>
+							 <input type="text" class="layui-input" name="xianxia_full[levelid]" value="{$xianxia_full.levelid}">
+						 </div>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>满：</div>
+							 <input type="text" class="layui-input" name="xianxia_full[num]" value="{$xianxia_full.num}">
+						 </div>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>奖励：</div>
+							 <input type="text" class="layui-input" name="xianxia_full[money]" value="{$xianxia_full.money}">/组
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">不设置不生效</div>
+						</div>
+						{/if}
+						{if getcustom('up_give_parent_coupon')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">升级奖励上级{:t('优惠券')}</label>
+							<div class="layui-input-inline" style="width:auto; overflow: hidden;">
+								<table class="layui-table choose-coupon edit_table" style="width:500px" id="choose-coupon">
+									<thead>
+									<tr>
+										<th>ID</th>
+										<th>名称</th>
+										<th>库存</th>
+										<th>赠送数量</th>
+										<th>操作</th>
+									</tr>
+									</thead>
+									{if $couponList}
+									{foreach $couponList as $k=>$ff}
+									<tr class="choose-tr-list"><td>{$ff.id}</td><td>{$ff.name}</td><td>{$ff.stock}</td><td><input type="text" name="info[up_give_parent_coupon_nums][]" value="{$up_give_parent_coupon_nums[$k]}" class="layui-input" style="width:70px"/></td><td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,{$ff.id})">删除</button></td></tr>
+									{/foreach}
+									{/if}
+									<tr class="choose-tr-add">
+										<td colspan="5" align="center"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showChooseCoupon()">添加</button></td>
+									</tr>
+								</table>
+								<input type="hidden" name="info[up_give_parent_coupon_ids]" value="{$info.up_give_parent_coupon_ids}"/>
+							</div>
+							<script>
+								var chooseCouponLayer;
+								function showChooseCoupon(){
+									chooseCouponLayer = layer.open({type:2,title:'选择{:t(\'优惠券\')}',content:"{:url('Coupon/choosecoupon')}",area:['1000px','600px'],shadeClose:true});
+								}
+								function choosecoupon(res){
+									var detail = res;
+									var chooseClassName = '.choose-coupon';
+									layer.close(chooseCouponLayer);
+									var objIds = [];
+									var isadd = 0;
+									$(chooseClassName).find('.choose-tr-list').each(function(){
+										var thisfid = $(this).find('td:eq(0)').html();
+										if(thisfid == detail.id){
+											isadd = 1
+											dialog('该项已添加过了');
+										}
+										objIds.push(thisfid)
+									});
+									if(isadd == 0){
+										objIds.push(detail.id)
+										$("input[name='info[up_give_parent_coupon_ids]']").val(objIds.join(','));
+										var tr = '<tr class="choose-tr-list"><td>'+detail.id+'</td><td>'+detail.name+'</td><td>'+detail.stock+'</td><td><input type="text" name="info[up_give_parent_coupon_nums][]" value="1" class="layui-input" style="width:70px"/></td><td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delChooseTr(this,'+detail.id+')">删除</button></td></tr>';
+										$(chooseClassName).find('.choose-tr-add').before(tr);
+									}
+								}
+								function delChooseTr(obj,fid){
+									$(obj).closest('.choose-tr-list').remove();
+									var objIds = [];
+									$('#choose-coupon').find('.choose-tr-list').each(function(){
+										objIds.push($(this).find('td:eq(0)').html())
+									})
+									console.log(objIds)
+									$("input[name='info[up_give_parent_coupon_ids]']").val(objIds.join(','));
+								}
+							</script>
+						</div>
+						{/if}
+
+						{if getcustom('buy_selectmember')}
+						<div class="layui-form-item"><!--下单时选择某个会员 给这个会员按一级设置的分销提成-->
+							<label class="layui-form-label">允许下单选择</label>
+							<div class="layui-input-inline" style="width:150px;">
+								<input type="radio" name="info[can_buyselect]" value="1" title="开启" {if $info['can_buyselect']==1}checked{/if}>
+								<input type="radio" name="info[can_buyselect]" value="0" title="关闭" {if $info['can_buyselect']!=1}checked{/if}>
+							</div>
+							<div class="layui-input-inline layui-module-itemL">
+								<div>被选奖励(%)</div>
+								<input type="text" name="info[buyselect_commission]" class="layui-input" value="{$info.buyselect_commission}">
+							</div>
+							<div class="layui-form-mid layui-word-aux">开启后用户在商城中下单时可选择该级别{:t('会员')}，发放一级分销提成</div>
+						</div>
+						{/if}
+
+						{/if}
+	  					<!--非默认等级 可配置升级等  end end-->
+
+						<div id="can_commission" {if !$isdefault_cat} style="display: none;" {/if}>
+							<span style="color:#333">分销设置</span><hr/>
+							<div class="layui-form-item">
+								<label class="layui-form-label">分销权限</label>
+								<div class="layui-input-inline" style="width:70%">
+									<input type="radio" name="info[can_agent]" value="0" title="无权限" {if $info['can_agent']==0 || $info['can_agent']==''}checked{/if} lay-filter="can_agent">
+									<input type="radio" name="info[can_agent]" value="1" title="一级分销" {if $info['can_agent']==1}checked{/if} lay-filter="can_agent">
+									<input type="radio" name="info[can_agent]" value="2" title="二级分销" {if $info['can_agent']==2}checked{/if} lay-filter="can_agent">
+								</div>
+								<div class="layui-form-mid layui-word-aux layui-clear">开启则表示该级别的{:t('会员')}有分销权限，可以发展下级，拿相应提成</div>
+							</div>
+						{if getcustom('member_level_parent_not_commission')}
+						<div class="layui-form-item">
+						 <label class="layui-form-label">上级无任何分销奖励</label>
+						 <div class="layui-input-inline" style="width:70%">
+							 <input type="radio" name="info[parent_not_commission]" value="0" title="关闭" {if $info['parent_not_commission']==0}checked{/if} >
+							 <input type="radio" name="info[parent_not_commission]" value="1" title="开启" {if $info['parent_not_commission']==1}checked{/if}>
+						 </div>
+						 <div class="layui-form-mid layui-word-aux layui-clear">开启后该等级购买下单，他的上级不享受任何分销奖励（限商城订单）</div>
+						</div>
+						{/if}	
+							<div class="layui-form-item" id="can_agentset" style="border:0px dashed #f0cccc;padding-top:10px;margin-bottom:20px;{if $info['can_agent']==0 || $info['can_agent']==''}display:none{/if}">
+								{if getcustom('commission_max')}
+								<div class="layui-form-item canAgentF">
+									<label class="layui-form-label">奖励上限</label>
+									<div class="layui-input-inline" style="width:250px">
+										<input type="number" step="1" min="0" name="info[commission_max]" lay-verify="number|Ndouble" class="layui-input" value="{$info['commission_max']?$info['commission_max']:0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux">达到奖励上限不再发放任何{:t('佣金')}，0表示不限制</div>
+								</div>
+								{/if}
+								<div class="layui-form-item">
+									<label class="layui-form-label">提成方式</label>
+									<div class="layui-input-inline" style="width:250px">
+										<input type="radio" class="canAgentF-radio" name="info[commissiontype]" value="0" title="百分比" {if $info['commissiontype']==0}checked{/if} lay-filter="commissiontype">
+										<input type="radio" class="canAgentF-radio" name="info[commissiontype]" value="1" title="固定金额" {if $info['commissiontype']==1}checked{/if} lay-filter="commissiontype">
+									</div>
+									<div class="layui-form-mid layui-word-aux">设置固定金额时按单返{:t('佣金')}，和购买数量无关</div>
+								</div>
+								<div class="layui-form-item" id="tichengBox1" {if $info.commissiontype==2}style="display:none;"{/if}>
+									<label class="layui-form-label">提成金额</label>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1 >一级(<span class="commissionunit">{$info['commissiontype']==1 ? '元':'%'}</span>) </div>
+										<input type="text" name="info[commission1]" class="layui-input" value="{$info.commission1}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission2 style="{if $info['can_agent']<2}display:none;{/if}">
+										<div commission2 style="{if $info['can_agent']<2}display:none;{/if}">二级(<span class="commissionunit">{$info['commissiontype']==1 ? '元':'%'}</span>)</div>
+										<input type="text" name="info[commission2]" class="layui-input" value="{$info.commission2}">
+									</div>
+									{if getcustom('commission_appointlevelid')}
+									<div class="layui-input-inline layui-module-itemL">
+										<div>指定等级ID</div>
+										<input type="text" name="info[commission_appointlevelid]" class="layui-input" value="{$info.commission_appointlevelid}">
+									</div>
+									{/if}
+									<div class="layui-form-mid layui-word-aux layui-clear">用户直接推荐的是一级，用户的下级推荐的是二级<br>
+										* 当商家开启独立收款并且开启商家返款扣除分销佣金时，提成金额比例+平台抽成金额比例不能超过30%（微信支付分账限制）
+									</div>
+								</div>
+
+
+								<div class="layui-form-item">
+									<label class="layui-form-label">推荐{:t('积分')}</label><!--推荐积分-->
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1> 一级({:t('积分')}) </div>
+										<input type="text" name="info[score1]" class="layui-input" value="{$info.score1|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission2 style="{if $info['can_agent']<2}display:none;{/if}">
+										<div commission2 style="{if $info['can_agent']<2}display:none;{/if}">二级({:t('积分')})</div>
+										<input type="text" name="info[score2]" class="layui-input" value="{$info.score2|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1>最高限制({:t('积分')})</div>
+										<input type="text" name="info[scoremax]" class="layui-input" value="{$info.scoremax|default=0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">每推荐一个人奖励多少{:t('积分')}；最高限制指每个人通过推荐获得最高{:t('积分')}数，高于此设置将不再获得推荐{:t('积分')}，0表示不限制</div>
+								</div>
+								{if getcustom('commission_invite')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">推荐{:t('佣金')}</label><!--推荐佣金-->
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1> 一级({:t('佣金')}) </div>
+										<input type="text" name="info[invite_give_commission1]" class="layui-input" value="{$info.invite_give_commission1|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission2 style="{if $info['can_agent']<2}display:none;{/if}">
+										<div commission2 style="{if $info['can_agent']<2}display:none;{/if}">二级({:t('佣金')})</div>
+										<input type="text" name="info[invite_give_commission2]" class="layui-input" value="{$info.invite_give_commission2|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1>最高限制({:t('佣金')})</div>
+										<input type="text" name="info[invite_give_commission_max]" class="layui-input" value="{$info.invite_give_commission_max|default=0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">每推荐一个人奖励多少{:t('佣金')}；最高限制指每个人通过推荐获得最高{:t('佣金')}数，高于此设置将不再获得推荐{:t('佣金')}，0表示不限制</div>
+								</div>
+								{/if}
+								{if getcustom('member_shougou_parentreward')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">首购推荐奖励</label>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1> 一级(%) </div>
+										<input type="text" name="info[commissionsg1]" class="layui-input" value="{$info.commissionsg1|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission2 style="{if $info['can_agent']<2}display:none;{/if}">
+										<div commission2 style="{if $info['can_agent']<2}display:none;{/if}">二级(%)</div>
+										<input type="text" name="info[commissionsg2]" class="layui-input" value="{$info.commissionsg2|default=0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">按当前购买者等级设置，返给推荐人奖励</div>
+								</div>
+								{/if}
+								{if getcustom('maidan_commission_score')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">买单提成{:t('积分')}</label>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1>一级(%) </div>
+										<input type="text" name="info[maidan_commission_score1]" class="layui-input" value="{$info.maidan_commission_score1|default=0}">
+									</div>
+									<div class="layui-input-inline layui-module-itemL" commission2 style="{if $info['can_agent']<2}display:none;{/if}">
+										<div commission2 style="{if $info['can_agent']<2}display:none;{/if}">二级(%)</div>
+										<input type="text" name="info[maidan_commission_score2]" class="layui-input" value="{$info.maidan_commission_score2|default=0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">买单成功后奖励{:t('积分')}，奖励积分后，不再计算提成金额；0表示不赠送</div>
+								</div>
+								{/if}
+								{if getcustom('member_realname_verify')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">推荐实名认证{:t('佣金')}</label>
+									<div class="layui-input-inline layui-module-itemL" commission1>
+										<div commission1> 一级({:t('佣金')}) </div>
+										<input type="text" name="info[realname_commission1]" class="layui-input" value="{$info.realname_commission1|default=0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">每推荐一个人实名认证奖励多少{:t('佣金')}</div>
+								</div>
+								{/if}
+								<div class="layui-form-item">
+									<label class="layui-form-label">推荐规则</label>
+									<div class="layui-input-inline" style="width:800px">
+										<input type="radio" name="info[agent_rule]" value="0" title="初次进入即绑定推荐关系" {if $info['agent_rule']==0 || $info['agent_rule']==''}checked{/if}>
+										<input type="radio" name="info[agent_rule]" value="1" title="有推荐人时绑定推荐关系" {if $info['agent_rule']==1}checked{/if}>
+										<input type="radio" name="info[agent_rule]" value="2" title="不绑定推荐关系" {if $info['agent_rule']==2}checked{/if}>
+										<input type="radio" name="info[agent_rule]" value="3" title="首次消费后绑定推荐关系" {if $info['agent_rule']==3}checked{/if}>
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">初次进入即绑定推荐关系：只有没有进入过平台的新{:t('会员')}才能被推荐，并且初次进入就确定了推荐人，终身绑定，不会再被其他人推荐；<br/>有推荐人时绑定推荐关系：没有推荐人时可以被推荐，一旦有了推荐人，该{:t('会员')}的推荐人就确定了，不会再被其他人推荐；<br/>不绑定推荐关系：即使该{:t('会员')}有推荐人，当被另一个人推荐时，TA的推荐人就会变成后来推荐TA的人。<br/>首次消费后绑定推荐关系：即{:t('会员')}在未消费前，当被另一个人推荐时，TA的推荐人就会变成后来推荐TA的人。</div>
+								</div>
+								<div class="layui-form-item">
+									<label class="layui-form-label">自己拿一级提成</label>
+									<div class="layui-input-inline" style="width:500px">
+										<input type="radio" name="info[commission1own]" value="1" title="开启" {if $info['commission1own']==1}checked{/if}>
+										<input type="radio" name="info[commission1own]" value="0" title="关闭" {if $info['commission1own']==0 || $info['commission1own']==''}checked{/if}>
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">开启后一级为自己，即自己购买商品自己拿一级{:t('佣金')}</div>
+								</div>
+								<div class="layui-form-item">
+									<label class="layui-form-label">我的团队权限</label>
+									<div class="layui-input-inline" style="width:60%">
+										<input type="checkbox" name="info[team_showtel]" value="1" {if $info['team_showtel']==1}checked{/if} title="查看下级手机号" lay-skin="primary">
+										<input type="checkbox" name="info[team_givemoney]" value="1" {if $info['team_givemoney']==1}checked{/if} title="给下级转余额" lay-skin="primary">
+										<input type="checkbox" name="info[team_givescore]" value="1" {if $info['team_givescore']==1}checked{/if} title="给下级转积分" lay-skin="primary">
+										{if getcustom('member_levelup_givechild')}
+										{if $auth_data=='all' || in_array('MemberLevel/memberlevelupgivechild',$auth_data)}
+										<input type="checkbox" name="info[team_levelup]" value="1" {if $info['team_levelup']==1}checked{/if} title="给下级升级" lay-skin="primary" lay-filter="team_levelup">
+										{/if}
+										{/if}
+										
+										{if getcustom('member_level_downorder_collect')}
+										
+										<input type="checkbox" name="info[downorder_list]" value="1" {if $info['downorder_list']==1}checked{/if} title="下级订单" lay-skin="primary" lay-filter="downorder_list">
+										
+										<input type="checkbox" name="info[downorder_collect]" value="1" {if $info['downorder_collect']==1}checked{/if} title="给下级订单确认收货" lay-skin="primary" lay-filter="downorder_collect">
+										{/if}
+
+										{if getcustom('member_levelup_team_score')}
+										<input type="checkbox" name="info[team_score]" value="1" {if $info['team_score']==1}checked{/if} title="查看下级{:t('积分')}" lay-skin="primary" lay-filter="primary">
+										{/if}
+										{if getcustom('yx_shortvideo_jindubag')}
+											{if $auth_data=='all' || in_array('Shortvideo',$auth_data)}
+												<input type="checkbox" name="info[team_shortvideo]" value="1" {if $info['team_shortvideo']==1}checked{/if} title="查看下级短视频记录" lay-skin="primary">
+											{/if}
+										{/if}
+										{if getcustom('team_view_down_to_down')}
+											<input type="checkbox" name="info[team_view_down_to_down]" value="1" {if $info['team_view_down_to_down']==1}checked{/if} title="查看团队人员的下级" lay-skin="primary">
+										{/if}
+										{if getcustom('team_view_zhitui_member_num')}
+											<input type="checkbox" name="info[team_view_zhitui_member_num]" value="1" {if $info['team_view_zhitui_member_num']==1}checked{/if} title="查看一级直推人数" lay-skin="primary">
+										{/if}
+										{if getcustom('team_update_member_info')}
+											<input type="checkbox" name="info[team_update_member_info]" value="1" {if $info['team_update_member_info']==1}checked{/if} title="修改下级成员资料" lay-skin="primary">
+										{/if}
+										{if getcustom('team_tel_hide_middle_four')}
+											<input type="checkbox" name="info[team_tel_hide_middle_four]" value="1" {if $info['team_tel_hide_middle_four']==1}checked{/if} title="隐藏会员电话号码中间4位" lay-skin="primary">
+										{/if}
+										{if getcustom('team_show_down_order')}
+											<input type="checkbox" name="info[team_show_down_order]" value="1" {if $info['team_show_down_order']==1}checked{/if} title="查看下级推广订单数" lay-skin="primary">
+										{/if}
+										{if getcustom('team_list_level_search')}
+											<input type="checkbox" name="info[team_show_level_tab]" value="1" {if $info['team_show_level_tab']==1}checked{/if} title="显示级别标签切换" lay-skin="primary">
+										{/if}
+										{if getcustom('team_yeji_current_month')}
+											<input type="checkbox" name="info[team_yeji_current_month]" value="1" {if $info['team_yeji_current_month']==1}checked{/if} title="当月团队业绩" lay-skin="primary" lay-filter="team_yeji_current_month">
+										{/if}
+
+										{if getcustom('team_member_history_switch')}
+											{if $auth_data=='all' || in_array('TeamMemberHuaxiang',$auth_data)}
+											<input type="checkbox" name="info[team_member_history_switch]" value="1" {if $info['team_member_history_switch']==1}checked{/if} title="查看下级足迹" lay-skin="primary">
+											{/if}
+										{/if}
+										{if getcustom('team_member_favorite')}
+											{if $auth_data=='all' || in_array('TeamMemberHuaxiang',$auth_data)}
+											<input type="checkbox" name="info[team_member_favorite_switch]" value="1" {if $info['team_member_favorite_switch']==1}checked{/if} title="查看下级收藏" lay-skin="primary">
+											{/if}
+										{/if}
+										{if getcustom('team_member_orderlist')}
+											{if $auth_data=='all' || in_array('TeamMemberHuaxiang',$auth_data)}
+											<input type="checkbox" name="info[team_member_orderlist_switch]" value="1" {if $info['team_member_orderlist_switch']==1}checked{/if} title="查看下级订单" lay-skin="primary">
+											{/if}
+										{/if}
+									</div>
+
+									<div class="layui-form-mid layui-word-aux layui-clear">前端“我的团队”页面权限开关</div>
+								</div>
+								{if getcustom('team_yeji_current_month')}
+								<div class="layui-form-item" id="team_yeji_current_month_cengji" style="{if $info['team_yeji_current_month']!=1} display:none {/if}">
+									<label class="layui-form-label">当月团队业绩层级</label>
+									<div class="layui-input-inline layui-module-itemL">
+										<div>计算层级</div>
+										<input type="number" name="info[team_yeji_current_month_cengji]" class="layui-input" value="{$info['id']?$info['team_yeji_current_month_cengji']:0}">
+									</div>
+									<div class="layui-form-mid layui-word-aux">当月团队业绩的计算层级，0表示不限制层级</div>
+								</div>
+								{/if}
+								{if getcustom('member_levelup_givechild')}
+								{if $auth_data=='all' || in_array('MemberLevel/memberlevelupgivechild',$auth_data)}
+								<div class="layui-form-item team_levelup_div" style="{if $info['team_levelup']!=1} display:none {/if}">
+									<label class="layui-form-label">给下级升级设置</label>
+									<!-- <div class="layui-input-inline layui-module-itemL">
+										<div>等级ID</div>
+										<input type="text" name="info[team_levelup_id]" class="layui-input" value="{$info.team_levelup_id}">
+									</div>
+									<div class="layui-form-mid"></div>
+									<div class="layui-input-inline layui-module-itemL">
+										<div>数量</div>
+										<input type="text" name="info[team_levelup_num]" class="layui-input" value="{$info.team_levelup_num}">
+									</div> -->
+									
+									<div style="float:left;" >
+										<div class="layui-input-inline" style="width:auto">
+											<table id="setcategorydiv" class="layui-table edit_table" style="width:400px">
+												<thead>
+												<tr>
+													<th style="width:100px">名称</th>
+													<th style="width:100px">升级数量</th>
+												</tr>
+												</thead>
+												{if $levellist}
+												{foreach $levellist as $v}
+												<tr><td>{$v['name']}</td><td><input type="number" name="team_levelup_data[{$v['id']}]" value="{$team_levelup_data[$v['id']]|default=0}" class="layui-input" style="width:70px" /></td></tr>
+												{/foreach}
+												{/if}
+											</table>
+										</div>
+									</div>
+									<div class="layui-form-mid layui-word-aux">可以给下级升级的等级和数量，只能给比自己低的等级升级，升级后可升级的数量累计</div>
+								</div>
+								{/if}
+								{/if}
+								{if getcustom('plug_huangfeihong')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">业绩统计</label>
+									<div class="layui-input-inline" style="width:500px">
+										<input type="radio" name="info[tongji_yeji]" value="0" title="关闭" {if $info['tongji_yeji']==0 || $info['tongji_yeji']==''}checked{/if}>
+										<input type="radio" name="info[tongji_yeji]" value="1" title="开启" {if $info['tongji_yeji']==1}checked{/if}>
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">开启后统计自己和所有下级的指定商品购买数量</div>
+								</div>
+								<div class="layui-form-item">
+									<label class="layui-form-label">业绩统计商品ID</label>
+									<div class="layui-input-inline">
+										<input type="text" name="info[tongji_yeji_proids]" class="layui-input" value="{$info.tongji_yeji_proids}">
+									</div>
+									<div class="layui-form-mid layui-word-aux">商品ID多个使用英文逗号“,”分隔，不指定则统计所有购买商品</div>
+								</div>
+								{/if}
+
+								{if getcustom('maidan_qrcode')}
+									<div class="layui-form-item" >
+										<label class="layui-form-label">买单分成</label>
+										<div class="layui-input-inline layui-module-itemL">
+											<div>直推人扫码分成(%) </div>
+											<input type="text" name="info[maidan_zt_ratio]" class="layui-input" value="{$info.maidan_zt_ratio|default=0}">
+										</div>
+										<div class="layui-input-inline layui-module-itemL">
+											<div> 直推人间接消费分成(%) </div>
+											<input type="text" name="info[maidan_zt_payother_ratio]" class="layui-input" value="{$info.maidan_zt_payother_ratio|default=0}">
+										</div>
+										<div class="layui-input-inline layui-module-itemL">
+											<div> 非直推人收款分成(%) </div>
+											<input type="text" name="info[maidan_nzt_payself_ratio]" class="layui-input" value="{$info.maidan_nzt_payself_ratio|default=0}">
+										</div>
+									</div>
+								{/if}
+								{if getcustom('business_agent')}
+									<div class="layui-form-item" >
+										<label class="layui-form-label">推荐商家提成</label>
+										<div class="layui-input-inline layui-module-itemL">
+											<div>直推(%) </div>
+											<input type="text" name="info[business_zt_ratio]" class="layui-input" value="{$info.business_zt_ratio|default=0}">
+										</div>
+										<div class="layui-input-inline layui-module-itemL">
+											<div>间推(%) </div>
+											<input type="text" name="info[business_jt_ratio]" class="layui-input" value="{$info.business_jt_ratio|default=0}">
+										</div>
+
+										<div class="layui-form-mid layui-word-aux layui-clear">可以按结算金额、按平台抽成金额、按利润金额，获得商家所有类型订单的提成</div>
+									</div>
+								{/if}
+
+								{if getcustom('member_level_set_invite_levelid')}
+								<div class="layui-form-item" >
+									<label class="layui-form-label">指定下级等级</label>
+									<div class="layui-input-inline">
+										<select name="info[invite_levelid]">
+											<option value="0">请选择</option>
+											{foreach $levellist as $v}
+											<option value="{$v.id}" {if $info.invite_levelid == $v.id}selected{/if}>{$v.name}</option>
+											{/foreach}
+										</select>
+									</div>
+								</div>
+								{/if}
+							</div>
+						 {if getcustom('coupon_xianxia_buy')}
+						 <div id="giveset_div">
+							 {php} $yeji_reward_data = json_decode($info['yeji_reward_data'],true);{/php}
+							 {if $yeji_reward_data}
+							 {foreach $yeji_reward_data as $k=>$give}
+							 <div class="layui-form-item">
+								 <label class="layui-form-label">{if $k==0}优惠券业绩奖励{/if}</label>
+								 <div class="layui-form-mid">业绩满</div>
+								 <div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_limit[]" value="{$give.limit}" class="layui-input"></div>
+								 <div class="layui-form-mid">元，奖励</div>
+								 <div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_reward[]" value="{$give.reward}" class="layui-input"></div>
+								 <div class="layui-form-mid">%</div>
+								 {if $k==0}
+								 <button type="button" class="layui-btn layui-btn-primary" onclick="adddata()">新增</button>
+								 {else}
+								 <button type="button" class="layui-btn layui-btn-primary" onclick="deldata(this)">删除</button>
+								 {/if}
+							 </div>
+							 {/foreach}
+							 {else}
+							 <div class="layui-form-item">
+								 <label class="layui-form-label">优惠券业绩奖励</label>
+								 <div class="layui-form-mid">业绩满</div>
+								 <div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_limit[]" value="" class="layui-input"></div>
+								 <div class="layui-form-mid">元，奖励</div>
+								 <div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_reward[]" value="" class="layui-input"></div>
+								 <div class="layui-form-mid">%</div>
+								 <button type="button" class="layui-btn layui-btn-primary" onclick="adddata()">新增</button>
+							 </div>
+							 {/if}
+						
+						 </div>
+						 <script>
+							 function adddata(){
+								 var html = '';
+								 html+='<div class="layui-form-item">';
+								 html+='	<label class="layui-form-label"></label>';
+								 html+='	<div class="layui-form-mid">业绩满</div>';
+								 html+='	<div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_limit[]" value="" class="layui-input"></div>';
+								 html+='	<div class="layui-form-mid">元，奖励</div>';
+								 html+='	<div class="layui-input-inline" style="width:70px"><input type="text" name="yeji_reward[]" value="" class="layui-input"></div>';
+								 html+='	<div class="layui-form-mid">%</div>';
+								 html+='	<button type="button" class="layui-btn layui-btn-primary" onclick="deldata(this)">删除</button>';
+								 html+='</div>';
+								 $('#giveset_div').append(html);
+							 }
+							 function deldata(obj){
+								 $(obj).parent().remove();
+							 }
+						 </script>
+						 {/if}
+						 {if getcustom('member_create_child_order')}
+						 {if $create_child_order}
+						 <div class="layui-form-item">
+							 <label class="layui-form-label">代客下单</label>
+							 <div class="layui-input-inline" style="width:500px">
+								 <input type="radio" name="info[create_child_order_status]" value="1" title="开启" {if !$info['id'] || $info['create_child_order_status']==1}checked{/if}>
+								 <input type="radio" name="info[create_child_order_status]" value="0" title="关闭" {if $info['id'] && $info['create_child_order_status']==0}checked{/if}>
+							 </div>
+						 </div>
+						 {/if}
+						 {/if}
+						 {if getcustom('member_level_zhitui_number_limit')}
+						 <div class="layui-form-item">
+						 	<label class="layui-form-label">直推人数限制</label>
+							 <div class="layui-input-inline">
+								 <input type="text" name="info[zt_member_limit]" class="layui-input" value="{$info['zt_member_limit']}">
+							 </div>
+						 	<div class="layui-form-mid layui-word-aux">0:不限制 限制直推下级人数</div>
+						 </div>
+						 {/if}
+
+							{if getcustom('commission_down_firstone_order')}
+								<div class="layui-form-item">
+									<label class="layui-form-label">只拿下级首单{:t('佣金')}</label>
+									<div class="layui-input-inline" style="width:500px">
+										<input type="radio" name="info[commission_first_order]" value="0" title="否" {if $info['commission_first_order']==0 || $info['commission_first_order']==''}checked{/if}>
+										<input type="radio" name="info[commission_first_order]" value="1" title="是" {if $info['commission_first_order']==1}checked{/if}>
+									</div>
+									<div class="layui-form-mid layui-word-aux layui-clear">开启则表示分销仅首单有分销{:t('佣金')} （拿每个下级的第一单）</div>
+								</div>
+							{/if}
+						</div>
+						<span style="color:#333">其他设置</span><hr/>
+						{if $info['isdefault'] != 1}
+						<div class="layui-form-item">
+							<label class="layui-form-label">等级有效期</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[yxqdate]" class="layui-input" value="{$info.yxqdate}" lay-verType="tips">
+							</div>
+							<div class="layui-form-mid">天</div>
+							<div class="layui-form-mid layui-word-aux">升级成为该等级后多少天自动变回默认等级，0表示长期</div>
+						</div>
+						{/if}
+					 	{if getcustom('levelup_add_parent_time') && $info['isdefault'] != 1}
+						<div class="layui-form-item">
+							<label class="layui-form-label">每直推一个</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[upadd_pidtime_levelids]" class="layui-input" value="{$info.upadd_pidtime_levelids}">
+							</div>
+							<div class="layui-form-mid">等级</div>
+							<div class="layui-form-mid layui-word-aux">（0表示不限制等级，多个用英文逗号","分隔）</div>
+							<div style="float:left;">
+								<div class="layui-form-mid">{:t('会员')}增加有效期</div>
+								<div class="layui-input-inline" style="width:100px"><input type="number" name="info[upadd_pidtime_num]" value="{$info.upadd_pidtime_num}" class="layui-input" min="0"></div>
+							</div>
+							<div class="layui-form-mid">天</div>
+						</div>
+					 	{/if}
+					 {if getcustom('level_auto_up')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label"></label>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>降级后自动升级考核天数(天)</div>
+							 <input type="text" name="info[up_level_days]" class="layui-input" value="{$info.up_level_days}">
+						 </div>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>升级考核团队业绩</div>
+							 <input type="text" name="info[up_level_teamyeji]" class="layui-input" value="{$info.up_level_teamyeji}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux layui-clear">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">降级后X天内团队业绩达到条件恢复等级</div>
+					 </div>
+					 {/if}
+					 {if getcustom('level_auto_down_xiaofei') && ($auth_data=='all' || in_array('level_auto_down_xiaofei',$auth_data))}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label"></label>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>降级考核个人消费金额(元)</div>
+							 <input type="text" name="info[down_level_xiaofei_num]" class="layui-input" value="{$info.down_level_xiaofei_num}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">
+							 等级有效期内个人消费金额不满足自动降级（消费金额统计仅包含商城订单、买单订单）
+						 </div>
+					 </div>
+					 {/if}
+					 {if getcustom('level_auto_down')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label"></label>
+						 <div class="layui-input-inline layui-module-itemL">
+								<div>降级考核推广人数(人)</div>
+							 <input type="text" name="info[down_level_tjr]" class="layui-input" value="{$info.down_level_tjr}">
+						 </div>
+						 <div class="layui-input-inline" style="width: 100px;">
+							 <select name="info[tjr_level_id]">
+								 {foreach $all_level as $level}
+								 <option value="{$level['id']}" {if $info['tjr_level_id']==$level['id']}selected{/if}>{$level['name']}</option>
+								 {/foreach}
+							 </select>
+						 </div>
+						 <div class="layui-input-inline layui-module-itemL">
+								<div>降级考核团队业绩</div>
+							 <input type="text" name="info[down_level_teamyeji]" class="layui-input" value="{$info.down_level_teamyeji}">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux layui-clear">
+						 </div>
+					 </div>
+
+					 {/if}
+				 {if getcustom('level_auto_down') || (getcustom('level_auto_down_xiaofei') && ($auth_data=='all' || in_array('level_auto_down_xiaofei',$auth_data)))}
+				 <div class="layui-form-item">
+					 <label class="layui-form-label">考核方式</label>
+					 <div class="layui-input-inline" style="width:500px">
+						 <input type="radio" name="info[check_type]" value="0" title="不考核" {if $info['check_type']==0 || $info['check_type']==''}checked{/if}>
+						 <input type="radio" name="info[check_type]" value="1" title="一次性考核" {if $info['check_type']==1}checked{/if}>
+						 <input type="radio" name="info[check_type]" value="2" title="周期考核" {if $info['check_type']==2}checked{/if}>
+					 </div>
+					 <div class="layui-form-mid layui-word-aux layui-clear">【一次性考核】为第一次考核通过后更改为长期有效，【周期考核】为每次考核通过后考核时间按等级有效期向后推移</div>
+				 </div>
+				 {/if}
+					 {if getcustom('member_level_down_commission')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label"></label>
+						 <div class="layui-input-inline layui-module-itemL">
+								<div>累计业绩达到</div>
+							 <input type="text" name="info[down_level_totalcommission]" class="layui-input" value="{$info.down_level_totalcommission}">
+						 </div>
+						 <div class="layui-form-mid">元降为 </div>
+						 <div class="layui-input-inline" style="width: 100px;">
+							 <select name="info[down_level_id2]">
+								 {foreach $all_level as $level}
+								 <option value="{$level['id']}" {if $info['down_level_id2']==$level['id']}selected{/if}>{$level['name']}</option>
+								 {/foreach}
+							 </select>
+						 </div>
+					 </div>
+					 <style>
+						 .layui-form-select dl {z-index:1000}
+					 </style>
+					 	 <div class="layui-form-item">
+						 <label class="layui-form-label">恢复条件</label>
+						 <div class="layui-input-inline layui-module-itemL">
+							 <div>购买商品ID</div>
+							 <input type="text" name="info[recovery_level_proid]" class="layui-input" value="{$info.recovery_level_proid}">
+						 </div>
+						 <div class="layui-form-mid">降级后购买此商品ID后恢复等级，多个商品用，隔开 </div>
+					 </div>
+					 {/if}
+
+						{if getcustom('next_level_set') || getcustom('level_auto_down') || getcustom('level_auto_down_xiaofei')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">到期等级</label>
+							<div class="layui-input-inline">
+								<span id="next_level_name" style="line-height: 40px;background: #eb8025;padding: 3px 6px;color: #fff;">{$info.next_level_name|default="默认等级"}</span>
+								<input type="hidden" id="next_level_id" name="info[next_level_id]" class="layui-input" value="{$info.next_level_id}">
+							</div>
+							<div class="layui-input-inline">
+								<button class="layui-btn layui-btn-primary" onclick="showChooseLevel()">选择等级</button>
+							</div>
+							<div class="layui-form-mid layui-word-aux">该等级到期后，指定下个等级，如果不指定，即回到默认等级</div>
+						</div>
+						<script>
+							var chooseLevelLayer;
+							function showChooseLevel(){
+								chooseLevelLayer = layer.open({type:2,title:'选择{:t(\'等级\')}',content:"{:url('MemberLevel/chooselevel')}",area:['1000px','600px'],shadeClose:true});
+							}
+							function chooselevel(res,args){
+								$('#next_level_name').html(res.name)
+								$('#next_level_id').val(res.id)
+							}
+						</script>
+						{/if}
+						{if $plug_businessqr}
+						<div class="layui-form-item">
+							<label class="layui-form-label">显示在商家</label>
+							<div class="layui-input-inline" style="width:500px">
+								<input type="radio" name="info[show_business]" value="0" title="否" {if $info['show_business']==0 || $info['show_business']==''}checked{/if}>
+								<input type="radio" name="info[show_business]" value="1" title="是" {if $info['show_business']==1}checked{/if}>
+							</div>
+							<div class="layui-form-mid layui-word-aux layui-clear">关闭后商家编辑商品等不显示此等级</div>
+						</div>
+						{/if}
+						{if getcustom('level_comwithdraw')}
+						<div class="layui-form-item">
+							<label class="layui-form-label">佣金提现</label>
+							<div class="layui-input-inline" style="width:500px">
+								<input type="radio" name="info[comwithdraw]" value="1" title="开启" {if !$info['id'] || $info['comwithdraw']==1}checked{/if}>
+								<input type="radio" name="info[comwithdraw]" value="0" title="关闭" {if $info['id'] && $info['comwithdraw']==0}checked{/if}>
+							</div>
+						</div>
+						{/if}
+						{if getcustom('article_files')}
+						<div class="layui-form-item">
+						 <label class="layui-form-label">查看文章资源</label>
+						 <div class="layui-input-inline" style="width:500px">
+							 <input type="radio" name="info[is_look_resource]" value="1" title="开启" {if !$info['id'] || $info['is_look_resource']==1}checked{/if}>
+							 <input type="radio" name="info[is_look_resource]" value="0" title="关闭" {if $info['id'] && $info['is_look_resource']==0}checked{/if}>
+						 </div>
+						</div>
+						<div class="layui-form-item">
+						 <label class="layui-form-label">下载文章素材</label>
+						 <div class="layui-input-inline" style="width:500px">
+							 <input type="radio" name="info[is_download_resource]" value="1" title="开启" {if !$info['id'] || $info['is_download_resource']==1}checked{/if}>
+							 <input type="radio" name="info[is_download_resource]" value="0" title="关闭" {if $info['id'] && $info['is_download_resource']==0}checked{/if}>
+						 </div>
+						</div>
+						{/if}
+						{if getcustom('shop_zthx_backmoney')}
+						 <div class="layui-form-item">
+							 <label class="layui-form-label">订单自提核销返现</label>
+							 <div class="layui-input-inline">
+								 <input type="text" name="info[zthx_backmoney]" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.zthx_backmoney|default = 0}">
+							 </div>
+							 <div class="layui-form-mid">%</div>
+							 <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">自提核销的时候发放商品总金额（不含会员折扣等优惠）的百分比给买家到余额</div>
+						 </div>
+					 {/if}
+ 					 {if getcustom('score_transfer_sxf')}
+						 <div class="layui-form-item">
+							 <label class="layui-form-label">{:t('积分')}转赠手续费比例</label>
+							 <div class="layui-input-inline">
+								 <input type="text" name="info[score_transfer_sxf_ratio]" lay-verify="required" lay-verType="tips" class="layui-input" value="{$info.score_transfer_sxf_ratio|default = 0.00}">
+							 </div>
+							 <div class="layui-form-mid">%</div>
+							 <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">积分转赠时支付的手续费比例</div>
+						 </div>
+					 {/if}
+					 {if getcustom('kecheng_category_free_memberlevel')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">免费观看课程：</label>
+						 <div class="layui-input-inline" style="width:auto">
+							 <table id="setvideocategorydiv" class="layui-table edit_table" style="width:500px">
+								 <thead>
+								 <tr>
+									 <th>分类ID</th>
+									 <th>分类名称</th>
+									 <th>操作</th>
+								 </tr>
+								 </thead>
+								 {if $kecheng_categorydata}
+								 {foreach $kecheng_categorydata as $k=>$ff}
+								 <tr class="kechengcategorylisttr"><td>{$ff.id}</td><td>{$ff.name}</td><td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delKchengCategory(this,{$ff.id})">删除</button></td></tr>
+								 {/foreach}
+								 {/if}
+								 <tr id="kechengcategoryaddtr">
+									 <td colspan="3"><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="showKechengCategory()">添加</button></td>
+								 </tr>
+							 </table>
+							 <input type="hidden" name="info[kecheng_categoryids]" value="{$info.kecheng_categoryids}"/>
+						 </div>
+						 <script>
+							 var chooseKechengCategoryLayer;
+							 function showKechengCategory(){
+								 chooseKechengCategoryLayer = layer.open({type:2,title:'选择课程分类',content:"{:url('KechengCategory/choosecategory')}",area:['1000px','600px'],shadeClose:true});
+							 }
+							 function chooseKechengCategory(fid,fname){
+								 layer.close(chooseKechengCategoryLayer);
+								 var kecheng_categoryids = [];
+								 var isadd = 0;
+								 $('.kechengcategorylisttr').each(function(){
+									 var thisfid = $(this).find('td:eq(0)').html();
+									 if(thisfid == fid){
+										 isadd = 1
+										 dialog('该分类已添加过了');
+									 }
+									 kecheng_categoryids.push(thisfid)
+								 })
+								 if(isadd == 0){
+									 kecheng_categoryids.push(fid)
+									 $("input[name='info[kecheng_categoryids]']").val(kecheng_categoryids.join(','));
+									 $('#kechengcategoryaddtr').before('<tr class="kechengcategorylisttr"><td>'+fid+'</td><td>'+fname+'</td><td><button type="button" class="layui-btn layui-btn-sm layui-btn-primary" onclick="delKchengCategory(this,'+fid+')">删除</button></td></tr>');
+								 }
+								 console.log(kecheng_categoryids)
+							 }
+							 function delKchengCategory(obj,fid){
+								 $(obj).parent().parent().remove();
+								 var kecheng_categoryids = [];
+								 $('.kechengcategorylisttr').each(function(){
+									 kecheng_categoryids.push($(this).find('td:eq(0)').html())
+								 })
+								 $("input[name='info[kecheng_categoryids]']").val(kecheng_categoryids.join(','));
+							 }
+						 </script>
+					 </div>
+					 {/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label">特权说明</label>
+							<div class="layui-input-inline" style="width:500px">
+								<script id="explain" name="info[explain]" type="text/plain" style="width:100%;height:400px">{$info.explain}</script>
+							</div>
+						</div>
+					 {if getcustom('up_level_agree') || getcustom('up_level_agree2') || getcustom('up_level_agree3')}
+					 <div class="layui-form-item">
+						 <label class="layui-form-label">升级协议</label>
+						 <div class="layui-input-inline">
+							 <input type="radio" name="info[is_agree]" class="is_agree" value="1" title="开启" {if $info['is_agree']==1}checked{/if} lay-filter="is_agree">
+							 <input type="radio" name="info[is_agree]" class="is_agree" value="0" title="关闭" {if !$info['id'] || $info['is_agree']!=1}checked{/if} lay-filter="is_agree">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">{$agree_desc}{if getcustom('extend_tencent_qian')}；升级协议和腾讯电子签仅能开启其中一个升级模式{/if}</div>
+					 </div>
+					 <div id="is_agreeset" class="layui-form-item" style="display:{if !$info['id'] || $info['is_agree']!=1}none;{/if}">
+						 <label class="layui-form-label">升级协议</label>
+						 <div class="layui-input-inline" style="width:500px">
+							 <script id="agree_content" name="info[agree_content]" type="text/plain" style="width:100%;height:400px">{$info.agree_content}</script>
+						 </div>
+					 </div>
+					 {/if}
+
+					 {if getcustom('extend_tencent_qian')}
+						<div class="layui-form-item">
+						 <label class="layui-form-label">腾讯电子签</label>
+						 <div class="layui-input-inline">
+							 <input type="radio" name="info[tencent_qian]" class="tencent_qian" value="1" title="开启" {if $info['tencent_qian']==1}checked{/if} lay-filter="tencent_qian">
+							 <input type="radio" name="info[tencent_qian]" class="tencent_qian" value="0" title="关闭" {if $info['tencent_qian']!=1}checked{/if} lay-filter="tencent_qian">
+						 </div>
+						 <div class="layui-form-mid layui-word-aux">开启后，用户需要签署腾讯电子签才能升级；{if getcustom('up_level_agree')}升级协议和腾讯电子签仅能开启其中一个升级模式{/if}</div>
+					 </div>
+					 <div id="tencent_qianset" class="layui-form-item" style="display:{if !$info['id'] || $info['tencent_qian']!=1}none;{/if}">
+						 <label class="layui-form-label">模板签署ID</label>
+						 <div class="layui-input-inline">
+							 <input type="text" name="info[tencent_qian_createflowid]" id="createflowid" value="{$info['tencent_qian_createflowid']}" class="layui-input"/>
+						 </div>
+						 <div class="layui-form-mid layui-word-aux"><a href="javascript:void(0)" onclick="chooseCreateflow()">选择模板签署ID</a></div>
+					 </div>
+					 {/if}
+						<div class="layui-form-item">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-block">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+							</div>
+						</div>
+
+					</div>
+				</div>
+			</div>
+		</div>
+ </div>
+	{include file="public/js"/}
+	<script>
+	var ueditor = UE.getEditor('explain',{imageScaleEnabled:false});
+	{if getcustom('up_level_agree') || getcustom('up_level_agree2') || getcustom('up_level_agree3')}
+	var ueditor2 = UE.getEditor('agree_content',{imageScaleEnabled:false});
+	{/if}
+
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field
+		//return;
+		field['info[explain]'] = ueditor.getContent();
+		{if getcustom('up_level_agree') || getcustom('up_level_agree2') || getcustom('up_level_agree3')}
+		field['info[agree_content]'] = ueditor2.getContent();
+		{/if}
+		if(!field['info[up_getmembercard]']) field['info[up_getmembercard]'] = 0
+		if(!field['info[team_showtel]']) field['info[team_showtel]'] = 0
+		if(!field['info[team_givemoney]']) field['info[team_givemoney]'] = 0
+		if(!field['info[team_givescore]']) field['info[team_givescore]'] = 0
+		if(!field['info[team_levelup]']) field['info[team_levelup]'] = 0
+		var index = layer.load();
+	 // console.log(obj)
+	 //return;
+		$.post("{:url('save')}",obj.field,function(data){
+			layer.close(index);
+			dialog(data.msg,data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.tableIns.reload()
+				},1000)
+			}
+		})
+	})
+	//自定义表单验证
+	layui.form.verify({
+		Ndouble:[
+			/^[0-9]\d*$/
+			,'只能输入整数哦'
+		]
+	});
+	layui.form.on('select(changeCategory)', function(data){
+		var default_cat_id = $("#default_cat_id").val();
+		if(data.value == default_cat_id){
+			$('#can_commission').show();
+			$('.notDefaultShow').show();
+		}else{
+			$('#can_commission').hide();
+			$('.notDefaultShow').hide();
+		}
+	})
+	layui.form.on('radio(can_apply)', function(data){
+		if(data.value == '1'){
+			$('#can_applyset').show();
+		}else{
+			$('#can_applyset').hide();
+		}
+	})
+	layui.form.on('radio(can_agent)', function(data){
+		if(data.value != '0'){
+			if(data.value=='1'){
+				$('*[commission2]').hide();
+			}else if(data.value=='2'){
+				$('*[commission2]').show();
+			}else if(data.value=='3'){
+				$('*[commission2]').show();
+			}
+			$('#can_agentset').show();
+		}else{
+			$('#can_agentset').hide();
+		}
+		if(data.value==99){
+			$('.canAgent99').show();
+			$('.canAgentF').hide();
+			$('.canAgentF-radio').attr('disabled','disabled');
+			$('.canAgent99-radio').attr('disabled',false);
+			layui.form.render('radio')
+		}else{
+			$('.canAgent99').hide();
+			$('.canAgentF').show();
+			$('.canAgentF-radio').attr('disabled',false);
+			$('.canAgent99-radio').attr('disabled','disabled');
+			layui.form.render('radio');
+		}
+	})
+
+	layui.form.on('radio(can_up)', function(data){
+		if(data.value == '1'){
+			$('#can_upset').show();
+		}else{
+			$('#can_upset').hide();
+		}
+	})
+	layui.form.on('radio(commissiontype)', function(data){
+		if(data.value == '1'){
+			$('.commissionunit').html('元');
+		}else{
+			$('.commissionunit').html('%');
+		}
+		if(data.value==2){
+			$('#tichengBox2').show();
+			$('#tichengBox1').hide();
+		}else {
+			$('#tichengBox1').show();
+			$('#tichengBox2').hide();
+		}
+	})
+		layui.form.on('radio(commissionpj)', function(data){
+			if(data.value == '1'){
+				$('.commissionpj').show();
+			}else{
+				$('.commissionpj').hide();
+			}
+		})
+	layui.form.on('checkbox(team_levelup)', function(data){
+		// console.log(data.elem.checked );
+		if(data.elem.checked){
+			$('.team_levelup_div').show();
+		}else{
+			$('.team_levelup_div').hide();
+		}
+	})
+
+	layui.form.on('radio(openyjset)', function(data){
+		if(data.value == '1'){
+			$('#openyj').show();
+		}else{
+			$('#openyj').hide();
+		}
+	})
+
+	var dhdata = {$info['apply_formdata']};
+	$(function(){
+		for(var i=0;i<dhdata.length;i++){
+			addelement(dhdata[i].key,dhdata[i].val1,dhdata[i].val2,dhdata[i].val3,dhdata[i].val4,dhdata[i].val6,dhdata[i].addmendian,dhdata[i].name)
+		}
+	});
+	function toup(obj){
+		var onthis=$(obj).parent().parent();
+		var getUp=onthis.prev();
+		if (getUp.length<=0) {
+			layer.msg("到顶了");
+			return;
+		}
+		onthis.after(getUp);
+	}
+	function todown(obj){
+		var onthis=$(obj).parent().parent();
+		var getdown=onthis.next();
+		if (getdown.length<=0){
+			layer.msg("到底了");
+			return;
+		}
+		getdown.after(onthis);
+	}
+	{if getcustom('member_level_add_apply_mendian')}
+		var mendian = {$info['mendian']};
+		function addmendian(){
+			for(var i=0;i<mendian.length;i++){
+				addelement(mendian[i].key,mendian[i].val1,mendian[i].val2,mendian[i].val3,mendian[i].val4,mendian[i].val6,1,mendian[i].name)
+			}
+		}
+	{/if}
+	var ekey = 0;
+	//添加元素
+	function addelement(type,val1,val2,val3,val4,extVal6='',addmendian=0,mendianname=''){
+		if(type=='input'){
+			var name = '单行输入';
+		}else if(type=='textarea'){
+			var name = '多行输入';
+		}else if(type=='radio'){
+			var name = '单项选择';
+		}else if(type=='checkbox'){
+			var name = '多项选择';
+		}else if(type=='selector'){
+			var name = '普通选择';
+		}else if(type=='time'){
+			var name = '时间选择';
+		}else if(type=='date'){
+			var name = '日期选择';
+		}else if(type=='region'){
+			var name = '省市区选择';
+		}else if(type=='switch'){
+			var name = '开关选择';
+		}else if(type=='upload'){
+			var name = '上传图片';
+		}else if(type=='zuobiao'){
+			var name = '坐标选择';
+		}else if(type=='region2'){
+			var name = '省市区街道';
+		}
+		var addhtml = '';
+		addhtml += '<tr>'
+		{if getcustom('member_level_add_apply_mendian')}
+			if(addmendian == 1){
+				addhtml += '<input type="hidden" name="addmendian['+ekey+']" value="1"/>'
+				addhtml += '<input type="hidden" name="mendian_name['+ekey+']" value="'+mendianname+'"/>'
+			}
+		{/if}
+		addhtml += '<td>'+name+'<input type="hidden" name="datatype['+ekey+']" value="'+type+'"/></td>'
+		addhtml += '<td><input class="layui-input" type="text" style="width:120px" name="dataval1['+ekey+']" value="'+val1+'" placeholder="请输入字段名称"></td>'
+		addhtml += '<td>'
+		if(type=='input'){
+			addhtml += '<input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+']" value="'+val2+'" placeholder="请输入提示信息">'
+			{if getcustom('member_up_binding_tel')}
+			var authhtml = '';
+			addhtml += '<div style="display: inline-block"><p style="width: 85px;display: inline-block" class="input_fied"><select style="width:80px" name="dataval4['+ekey+']" lay-filter="selectItemChange"><option value="0">文本</option><option value="2" '+(val4==2?'selected="selected"':'')+'>手机号</option></select></p>';
+			if(val4==2){
+				 authhtml = '<input type="checkbox" name="dataval6['+ekey+']" value="1" lay-skin="switch" lay-text="开启验证码|关闭验证码" '+(extVal6==1?'checked':'')+'>'
+			}
+			addhtml += '<div class="auth_tel">'+authhtml+'</div></div>';
+			{/if}
+		}else if(type=='textarea'){
+			addhtml += '<input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+']" value="'+val2+'" placeholder="请输入提示信息">'
+		}else if(type=='radio' || type=='checkbox' || type=='selector'){
+			if(val2){
+				for(var i=0;i<val2.length;i++){
+					addhtml += '<div class="input-btn-align"><input class="layui-input" type="text" style="width:180px" name="dataval2['+ekey+'][]" value="'+val2[i]+'" placeholder="请输入选项名称">';
+					if(i==0){
+						addhtml += '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="addxuanxiang(this,'+ekey+')"><i class="fa fa-plus"></i></button></div>'
+					}else{
+						addhtml += '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="$(this).parent().remove()"><i class="fa fa-minus"></i></button></div>'
+					}
+				}
+			}else{
+				addhtml += '<div class="input-btn-align"><input class="layui-input" type="text" style="width:180px" name="dataval2['+ekey+'][]" value="" placeholder="请输入选项名称">';
+				addhtml += '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="addxuanxiang(this,'+ekey+')"><i class="fa fa-plus"></i></button></div>'
+			}
+		}else if(type == 'time'){
+
+			addhtml += '<div><input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+'][0]" value="'+(val2[0]?val2[0]:'00:00')+'" placeholder=\'开始时间，格式为"hh:mm"\'>';
+			addhtml += '<div><input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+'][1]" value="'+(val2[1]?val2[1]:'23:59')+'" placeholder=\'结束时间，格式为"hh:mm"\'>';
+		}else if(type == 'date'){
+			addhtml += '<div><input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+'][0]" value="'+(val2[0]?val2[0]:'1970-01-01')+'" placeholder=\'开始日期，格式为"YYYY-MM-DD"\'>';
+			addhtml += '<div><input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+'][1]" value="'+(val2[1]?val2[1]:'2080-01-01')+'" placeholder=\'结束日期，格式为"YYYY-MM-DD"\'>';
+		}else if(type == 'region'){
+			addhtml += '选择省市区';
+		}else if(type == 'switch'){
+			addhtml += '开启和关闭';
+		}else if(type == 'upload'){
+			addhtml += '<input class="layui-input" type="text" style="width:200px" name="dataval2['+ekey+']" value="'+val2+'" placeholder="请输入提示信息">'
+		}else if(type == 'zuobiao'){
+			addhtml += '选择位置';
+		}else if(type == 'region2'){
+			addhtml += '选择省市区街道';
+		}
+		addhtml += '</td>'
+		//addhtml += '<td><select style="width:60px" name="dataval3['+ekey+']"><option value="1">是</option><option value="0" '+(val3==0?'selected="selected"':'')+'>否</option></select></td>'
+		addhtml += '<td><input type="checkbox" name="dataval3['+ekey+']" value="1" lay-skin="switch" lay-text="开启|关闭" '+(val3==1?'checked':'')+'></td>'
+		addhtml += '<td>'
+		addhtml += '	<button title="删除" type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="$(this).parent().parent().remove()"><i class="fa fa-remove"></i></button>'
+		addhtml += '	<button title="上移" type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="toup(this)"><i class="fa fa-arrow-up"></i></button>'
+		addhtml += '	<button title="下移" type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="todown(this)"><i class="fa fa-arrow-down"></i></button>'
+		addhtml += '</td>'
+		addhtml += '</tr>'
+		// console.log(addhtml)
+		$('#datatable').append(addhtml);
+		layui.form.render('checkbox');
+		layui.form.render('select');
+		ekey++;
+	}
+	layui.form.on('select(selectItemChange)',function (data) {
+		console.log(data);
+		var authhtml = '';
+		if(data.value==2){
+			{if getcustom('member_up_binding_tel')}
+				var authhtml = '<input type="checkbox" name="dataval6['+ekey+']" value="1" lay-skin="switch" lay-text="开启验证码|关闭验证码" >'
+			{/if}
+		}
+		$(data.elem).closest('div').find('.auth_tel').html(authhtml)
+		layui.form.render('checkbox');
+	})
+	//添加选项
+	function addxuanxiang(obj,ekey){
+		$(obj).parent().parent().append('<div class="input-btn-align"><input class="layui-input" type="text" style="width:180px" name="dataval2['+ekey+'][]" value="" placeholder="请输入选项名称"><button type="button" class="layui-btn layui-btn-primary layui-btn-sm layui-btn-op" onclick="$(this).parent().remove()"><i class="fa fa-minus"></i></button></div>');
+	}
+	//开关 radio联动下方div显示隐藏
+	layui.form.on('radio(diandaSwitchNew)', function(data){
+		// console.log(data.elem.name);
+		if(data.value == '0'){
+			$("div[diandaSwitchNew='"+data.elem.name+"']").show();
+		}else{
+			$("div[diandaSwitchNew='"+data.elem.name+"']").hide();
+		}
+	})
+
+	
+	{if getcustom('member_level_price_show')}
+		layui.form.on('radio(price_show)', function(data){
+			if(data.value == '1'){
+				$('#priceshowtextset').show();
+			}else{
+				$('#priceshowtextset').hide();
+			}
+		})
+	{/if}
+	layui.form.on('checkbox(slide_down_team_1)', function(data){
+		if(data.elem.checked){
+			$('input[name="info[slide_down_team]"][value="2"]').prop('checked', false);
+			layui.form.render('checkbox');
+		}
+	})
+	layui.form.on('checkbox(slide_down_team_2)', function(data){
+		if(data.elem.checked){
+			$('input[name="info[slide_down_team]"][value="1"]').prop('checked', false);
+			layui.form.render('checkbox');
+		}
+	})
+	{if getcustom('team_yeji_current_month')}
+	layui.form.on('checkbox(team_yeji_current_month)', function(data){
+		if(data.elem.checked){
+			$('#team_yeji_current_month_cengji').show();
+		}else{
+			$('#team_yeji_current_month_cengji').hide();
+		}
+	})
+	{/if}
+	layui.form.on('radio(apply_payfenxiao)', function(data){
+		if(data.value == '2'){
+			$('#paymoney_commissionset').show();
+		}else{
+			$('#paymoney_commissionset').hide();
+		}
+	})
+	{if getcustom('extend_tencent_qian')}
+			function chooseCreateflow(){
+          layer.open({type:2,title:'选择签署',content:"{:url('TencentQian/createflow')}/opttype/choose",area:['900px','600px'],shadeClose:true});
+      }
+      function choosecreateflow(id){
+          $('#createflowid').val(id)
+      }
+	{/if}
+	{if getcustom('up_level_agree') || getcustom('up_level_agree2') || getcustom('up_level_agree3')}
+		layui.form.on('radio(is_agree)', function(data){
+			if(data.value == '1'){
+				$('#is_agreeset').show();
+				$('.tencent_qian').eq(1).prop('checked', true);
+				$('#tencent_qianset').hide();
+				layui.form.render()
+			}else{
+				$('#is_agreeset').hide();
+			}
+		})
+  {/if}
+  {if getcustom('extend_tencent_qian')}
+		layui.form.on('radio(tencent_qian)', function(data){
+			if(data.value == '1'){
+				$('#tencent_qianset').show();
+				$('.is_agree').eq(1).prop('checked', true);
+				$('#is_agreeset').hide();
+				layui.form.render()
+			}else{
+				$('#tencent_qianset').hide();
+			}
+		})
+  {/if}
+  {if getcustom('member_levelup_apply_sendcoupon')}
+  		var selectcouponLayer;
+      function selectcoupon(){
+          selectcouponLayer = layer.open({type:2,title:'选择{:t('优惠券')}',content:"{:url('Coupon/choosecoupon')}/type/all/",area:['1000px','600px'],shadeClose:true});
+      }
+      function choosecoupon(res,args){
+          console.log(args)
+          layer.close(selectcouponLayer);
+          $("input[name='info[apply_send_couponid]").val(res.id)
+          $("#apply_send_couponname").val(res.name)
+      }
+  {/if}
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

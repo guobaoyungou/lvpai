@@ -1,0 +1,9 @@
+{
+  "custom_file": "hotel",
+  "usingComponents": {
+    "calendar": "/hotel/mobile-calendar-simple/Calendar",
+    "loading": "/components/loading/loading",
+    "dp-tabbar": "/components/dp-tabbar/dp-tabbar",
+    "popmsg": "/components/popmsg/popmsg"
+  }
+}

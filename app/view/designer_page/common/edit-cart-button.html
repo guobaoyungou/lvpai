@@ -1,0 +1,16 @@
+<div class="layui-form-item flex" ng-show="Edit.params.showname == 1">
+    <div class="layui-form-label">购买按钮</div>
+    <div class="layui-input-inline">
+        <input class="radio" type="radio" name="{{Edit.id}}_showcart" value="0" ng-model="Edit.params.showcart" title="不显示"/>
+        <input class="radio" type="radio" name="{{Edit.id}}_showcart" value="1" ng-model="Edit.params.showcart" title="显示"/>
+        <input class="radio" type="radio" name="{{Edit.id}}_showcart" value="2" ng-model="Edit.params.showcart" title="自己上传"/>
+    </div>
+</div>
+<div class="layui-form-item" ng-show="Edit.params.showcart==2">
+    <div class="layui-form-label">购买图标</div>
+    <div class="layui-input-inline">
+        <input class="dsn-panel-editor-input3 hide"  value="" ng-model="Edit.params.cartimg" placeholder=""/>
+    </div>
+    <button class="layui-btn layui-btn-primary" ng-click="uploadImg(Edit.id,'cartimg')" style="float:left">上传图片</button>
+    <img ng-show="Edit.params.cartimg!=''" ng-src="{{Edit.params.cartimg}}" style="width:30px;height:30px;margin-top:4px;margin-left:10px">
+</div>

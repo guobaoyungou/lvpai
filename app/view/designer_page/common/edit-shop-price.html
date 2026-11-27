@@ -1,0 +1,23 @@
+<div class="layui-form-item flex">
+    <div class="layui-form-label">价格颜色</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="radio" type="radio" name="{{Edit.id}}_pricetype" value="0" ng-model="Edit.params.picetype" title="跟随主色调"/>
+        <input class="radio" type="radio" name="{{Edit.id}}_pricetype" value="1" ng-model="Edit.params.picetype" title="自定义颜色"/>
+    </div>
+</div>
+
+<div class="layui-form-item flex" ng-show="Edit.params.picetype == '1'">
+    <div class="layui-form-label">设置颜色</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="layui-input" value="{{Edit.params.pricecolor}}" ng-model="Edit.params.pricecolor"/>
+    </div>
+    <span class="colorpicker" coloralpha="1" ng-model="Edit.params.pricecolor"></span>
+</div>
+
+<div class="layui-form-item">
+    <div class="layui-form-label">字体粗细</div>
+    <div class="layui-input-inline" style="width:180px">
+        <input class="radio" type="radio" name="{{Edit.id}}_pricebold" value="1" ng-model="Edit.params.pricebold" title="加粗"/>
+        <input class="radio" type="radio" name="{{Edit.id}}_pricebold" value="0" ng-model="Edit.params.pricebold" title="正常"/>
+    </div>
+</div>

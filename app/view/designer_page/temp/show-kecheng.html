@@ -1,0 +1,57 @@
+<style>
+	.product-details{position: absolute;right: 10px;bottom: 10px;font-size: 13px;}
+</style>
+<div class="dsn-mod dp-product" ng-class="{'dsn-mod-select':Item.id == focus}" ng-style="{'background':renderBackground(Item.params),'margin':Item.params.margin_y+'px '+Item.params.margin_x+'px 0','padding':Item.params.padding_y+'px '+Item.params.padding_x+'px','border-radius':Item.params.bgradius+'px'}">
+
+	<!-- 标题部分 -->
+	{include file="designer_page/common/show-shop-title"}
+	<!-- 标题部分 -->
+
+	<div style="line-height: 170px; text-align: center; color: #999; font-size: 16px;width:100%" ng-show="Item.data == ''">一个课程都没有...</div>
+	<!--123排-->
+	<div class="dp-product-item" ng-show="Item.params.style=='1' || Item.params.style=='2' || Item.params.style=='3'">
+		<div class="item" ng-repeat="item in Item.data" ng-init="index = $index" style="{{Item.params.style==2 ?'border-radius:'+Item.params.probgradius+'px;width:49%;margin-right:'+(index%2==0?'2%':0) : (Item.params.style==3 ? 'border-radius:'+Item.params.probgradius+'px;width:32%;margin-right:'+(index%3!=2?'2%':0) :'border-radius:'+Item.params.probgradius+'px;width:100%')}}" >
+			<div class="product-pic" ng-style="{'margin':Item.params.picpadding_y+'px '+Item.params.picpadding_x+'px','box-sizing':'border-box'}">
+				<img class="image" ng-src="{{item.pic}}" ng-style="{'border-radius':Item.params.proradius + '%'}"/>
+				<img class="saleimg" ng-src="{{Item.params.saleimg}}" ng-if="Item.params.saleimg!=''"/>
+			</div> 
+			<div class="product-info">
+				<div class="p1" ng-if="Item.params.showname == 1"  ng-style="{'font-weight':Item.params.protitle_bold==1?'bold':'normal','color':Item.params.protitle_color?Item.params.protitle_color:'#000','font-size':Item.params.profontsize+'px'}">{{item.name}}</div>
+				<div class="p2" ng-style="{'justify-content':Item.params.showprice != '0'?'flex-start':'flex-end'}">
+					<div class="p2-1" ng-if="Item.params.showprice != '0'">
+						<span class="t1" ng-style="{'font-weight':Item.params.pricebold==1?'bold':'normal','color':Item.params.pricecolor?Item.params.pricecolor:t('color1')}"><span style="font-size:12px" ng-if="item.price>0">￥</span>{{item.price==0?'免费':item.price}}</span>
+						<span class="t2" ng-if="Item.params.showprice == '1' && item.market_price*1 > item.price*1">￥{{item.market_price}}</span>
+					</div>
+					<!-- 购买按钮显示 -->
+					
+				</div>
+				<div class="p3">共{{item.count}}节<span ng-if="Item.params.showsales=='1'" ng-style="{'font-weight':Item.params.salesbold==1?'bold':'normal','color':Item.params.salescolor?Item.params.salescolor:t('color1')}"> | {{item.join_num}}人已加入学习</span></div>
+			</div>
+		</div>
+	</div>
+	<div class="dp-product-itemlist" ng-show="Item.params.style=='list'">
+		<div class="item" ng-repeat="item in Item.data" ng-style="{'border-radius':Item.params.probgradius+'px','overflow':'clip'}">
+			<div class="product-pic" ng-if="Item.params.showpic == 1" ng-style="{'margin':Item.params.picpadding_y+'px '+Item.params.picpadding_x+'px','box-sizing':'border-box','border-radius':Item.params.proradius + 'px'}">
+				<img class="image" ng-src="{{item.pic}}" mode="widthFix" />
+				<img class="saleimg" ng-src="{{Item.params.saleimg}}" ng-if="Item.params.saleimg!=''"/>
+			</div>
+			<div class="product-info" style="{{Item.params.showpic == 0 ? 'width:100%':''}}">
+				<div class="p1" ng-if="Item.params.showname == 1"  ng-style="{'font-weight':Item.params.protitle_bold==1?'bold':'normal','color':Item.params.protitle_color?Item.params.protitle_color:'#000','font-size':Item.params.profontsize+'px'}">{{item.name}}</div>
+				<div class="p2" ng-style="{'justify-content':Item.params.showprice != '0'?'flex-start':'flex-end'}">
+					<div class="p2-1" ng-if="Item.params.showprice != '0'">
+						<span class="t1" ng-style="{'font-weight':Item.params.pricebold==1?'bold':'normal','color':Item.params.pricecolor?Item.params.pricecolor:t('color1')}"><span style="font-size:12px;padding-right:1px" ng-if="item.price>0">￥</span>{{item.price==0?'免费':item.price}}</span>
+					<span class="t2" ng-if="Item.params.showprice == '1' && item.market_price*1 > item.price*1">￥{{item.market_price}}</span>
+					</div>
+					<!-- 购买按钮显示 -->
+					
+				</div>
+				<div class="p3">
+					<div class="p3-1">共{{item.count}}节<span ng-if="Item.params.showsales=='1'" ng-style="{'font-weight':Item.params.salesbold==1?'bold':'normal','color':Item.params.salescolor?Item.params.salescolor:t('color1')}"> | {{item.join_num}}人已加入学习</span></div>
+				</div>
+			</div>
+			<div class="product-details" style="color:{:t('color1')}">
+				查看详情
+			</div>
+		</div>
+	</div>
+</div>

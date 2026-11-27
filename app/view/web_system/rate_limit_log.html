@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>限流封禁记录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+      <div class="layui-card">
+        <div class="layui-card-header">
+        	限流封禁记录
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i></div>
+          <div class="form-search-box">
+            <div class="layui-form layui-form-search">
+              <div class="layui-inline layuiadmin-input-useradmin">
+                <label class="search-label">场景</label>
+                <div class="layui-input-inline" style="width:150px">
+                  <select name="scene" lay-search>
+                    <option value="">全部</option>
+                    {foreach $sceneList as $scene}
+                    <option value="{$scene.name}">{$scene.title}</option>
+                    {/foreach}
+                  </select>
+                </div>
+              </div>
+              <div class="layui-inline layuiadmin-input-useradmin">
+                <label class="search-label">维度</label>
+                <div class="layui-input-inline" style="width:120px">
+                  <select name="dimension">
+                    <option value="">全部</option>
+                    <option value="1m">1分钟</option>
+                    <option value="ip">IP</option>
+                    <option value="mid">会员</option>
+                    <option value="acct">账号</option>
+                  </select>
+                </div>
+              </div>
+              <div class="layui-inline layuiadmin-input-useradmin">
+                <label class="search-label">状态</label>
+                <div class="layui-input-inline" style="width:120px">
+                  <select name="status">
+                    <option value="">全部</option>
+                    <option value="banning">封禁中</option>
+                    <option value="expired">已过期</option>
+                    <option value="unbanned">已解禁</option>
+                  </select>
+                </div>
+              </div>
+              <div class="layui-inline layuiadmin-input-useradmin">
+                <label class="search-label">搜索</label>
+                <div class="layui-input-inline" style="width:200px">
+                  <input type="text" name="keyword" autocomplete="off" placeholder="IP / 会员ID " class="layui-input">
+                </div>
+              </div>
+              <div class="layui-inline">
+                <button class="layui-btn layuiadmin-btn-replys layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+                    查询
+                </button>
+              </div>
+            </div>
+          </div>
+    <div class="layui-card-body">
+      <table id="tabledata" lay-filter="tabledata"></table>
+    </div>
+    </div>
+      </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  var table = layui.table;
+  var form = layui.form;
+  var datawhere = {};
+
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{:url('WebSystem/rateLimitLog')}"
+    ,page: true
+    ,cols: [[
+      {field: 'id', title: 'ID', width: 70},
+      {field: 'aid', title: 'SAAS用户ID', width: 130},
+      {field: 'mid', title: '会员ID', width: 130},
+      {field: 'scene_title', title: '场景', width: 130},
+      {field: 'dimension', title: '维度', width: 80, templet: function(d){
+        var map = {ip:'IP', mid:'会员', acct:'账号'};
+        return map[d.dimension] || d.dimension;
+      }},
+      {field: 'target', title: '目标值', width: 180},
+      {field: 'ban_desc', title: '封禁说明', minWidth: 180},
+      {field: 'create_time', title: '封禁时间', width: 170, templet: function(d){
+        return d.create_time ? date('Y-m-d H:i:s', d.create_time) : '';
+      }},
+      {field: 'ban_expire', title: '到期时间', width: 170, templet: function(d){
+        return d.ban_expire ? date('Y-m-d H:i:s', d.ban_expire) : '';
+      }},
+      {field: 'ban_sec', title: '封禁时长', width: 100, templet: function(d){
+        var m = Math.floor(d.ban_sec / 60);
+        return m > 0 ? m + '分钟' : d.ban_sec + '秒';
+      }},
+      {field: 'status', title: '状态', width: 90, templet: function(d){
+        if(d.status == 'unbanned') return '<span style="color:#5FB878">已解禁</span>';
+        if(d.status == 'expired') return '<span style="color:#999">已过期</span>';
+        return '<span style="color:#FF5722">封禁中</span>';
+      }},
+      {field: 'unban_time', title: '解禁时间', width: 170, templet: function(d){
+        return d.unban_time ? date('Y-m-d H:i:s', d.unban_time) : '-';
+      }},
+      {field: 'op', title: '操作', width: 80, fixed: 'right', templet: function(d){
+        if(d.status == 'banning'){
+          return '<button class="table-btn" lay-event="unban">解禁</button>';
+        }
+        return '';
+      }}
+    ]]
+  });
+
+  form.on('submit(LAY-app-forumreply-search)', function(data){
+    datawhere = data.field;
+    tableIns.reload({
+      where: data.field,
+      page: {curr: 1}
+    });
+    return false;
+  });
+
+  table.on('tool(tabledata)', function(obj){
+    if(obj.event === 'unban'){
+      layer.confirm('确认解禁该记录？解禁后用户可立即恢复操作。',{icon: 7, title:'操作确认'}, function(index){
+        layer.close(index);
+        var load = layer.load();
+        $.post("{:url('WebSystem/rateLimitUnban')}", {id: obj.data.id}, function(data){
+          layer.close(load);
+          dialog(data.msg, data.status);
+          if(data.status == 1) tableIns.reload();
+        }, 'json');
+      });
+    }
+  });
+  </script>
+</body>
+</html>

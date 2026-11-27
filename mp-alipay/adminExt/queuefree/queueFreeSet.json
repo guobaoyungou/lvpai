@@ -1,0 +1,6 @@
+{
+  "defaultTitle": "排队免单设置",
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

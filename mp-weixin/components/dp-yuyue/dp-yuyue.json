@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "buydialog-yuyue": "/components/buydialog-yuyue/buydialog-yuyue"
+  }
+}

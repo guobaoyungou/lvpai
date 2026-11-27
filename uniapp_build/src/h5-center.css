@@ -1,0 +1,109 @@
+/**
+ * H5 PC 端 750px 居中适配（仅 H5 生效，小程序/App 端由条件编译整体剔除）
+ *
+ * 使用说明：
+ * 1. 本文件只放「全局通用」的居中规则，页面级/组件级的特有布局请写在各自页面里，不要往这里堆。
+ * 2. 全局选择器禁止使用裸类名（如 .bottom / .bottom-view / .top / .footer），
+ *    这类通用词会误伤页面内的同名普通元素和弹窗内元素，必须用带前缀的业务专用类名。
+ * 3. 移动端 viewport < 750px 时 max-width 不截断，left:50% + transform:translateX(-50%)
+ *    等同于 left:0，对移动端零回归。
+ * 4. 修改本文件后如果浏览器无变化，是 HBuilderX「运行」模式的 HMR 未重载全局样式，
+ *    停止运行重新跑一次即可。
+ */
+
+/* #ifdef H5 */
+
+/* 页面主体居中 */
+html, body {
+	max-width: 750px;
+	margin: 0 auto;
+}
+
+/* 全局 fixed 工具栏居中（仅限明确组件/业务专用类，避免误伤同名普通 div；覆盖内联样式需 !important） */
+.dp-tabbar-bar, .dp-tabbar-module,
+.dd-tab.fixed, .dd-tab2.fixed,
+.bottombar,
+.toptabbar_tab,
+.search-container,
+.follow_topbar,
+.tabbar-bar,
+.sjew-bottom {
+	max-width: 750px !important;
+	left: 50% !important;
+	transform: translateX(-50%) !important;
+	box-sizing: border-box;
+}
+
+/* 海报页底部按钮栏原用 content-box + width:94%，PC 下百分比 padding 会撑出 body；改为 border-box + width:100% 后与移动端效果等价且总宽受控 */
+.sjew-bottom {
+	width: 100% !important;
+	box-sizing: border-box !important;
+}
+
+/* 海报页左右切换箭头：保持贴边，宽屏时跟随 body 居中区域边缘 */
+.arrowleft {
+	left: 40rpx !important;
+	left: max(40rpx, calc((100vw - 750px) / 2 + 40rpx)) !important;
+}
+
+.arrowright {
+	right: 40rpx !important;
+	right: max(40rpx, calc((100vw - 750px) / 2 + 40rpx)) !important;
+}
+
+/* 弹窗/协议框居中，遮罩保持全屏黑背景，切勿把 .popup__container 加进来——transform 会让内部 fixed overlay 不再相对视口 */
+.buydialog, .popup__modal,
+.posterDialog, .linkDialog,
+.xieyibox {
+	max-width: 750px !important;
+	left: 50% !important;
+	transform: translateX(-50%) !important;
+	box-sizing: border-box;
+}
+
+/* H5 原生导航栏（含 titleNView/searchInput）居中 */
+uni-page-head {
+	display: block;
+	max-width: 750px;
+	margin: 0 auto;
+}
+
+uni-page-head .uni-page-head {
+	width: 100% !important;
+	max-width: 750px !important;
+	left: 50% !important;
+	right: auto !important;
+	transform: translateX(-50%) !important;
+}
+
+uni-page-head .uni-page-head ~ .uni-placeholder {
+	max-width: 750px;
+	margin: 0 auto;
+}
+
+/* uni-data-picker 弹窗：PC H5 下组件默认变成 absolute dropdown 容易跑偏，强制为居中底部弹窗 */
+.uni-data-tree-dialog {
+	position: fixed !important;
+	left: 50% !important;
+	right: auto !important;
+	top: auto !important;
+	bottom: 0 !important;
+	transform: translateX(-50%) !important;
+	width: 100% !important;
+	max-width: 750px !important;
+	min-height: auto !important;
+	max-height: 60vh !important;
+	height: auto !important;
+	border-radius: 10px 10px 0 0 !important;
+	box-shadow: none !important;
+}
+
+.uni-data-tree-cover {
+	background-color: rgba(0, 0, 0, .4) !important;
+}
+
+.uni-data-tree-dialog .dialog-caption {
+	display: flex !important;
+}
+
+/* #endif */

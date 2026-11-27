@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "海关资料补充",
+  "usingComponents": {
+    "uni-data-picker": "/components/uni-data-picker/uni-data-picker"
+  }
+}

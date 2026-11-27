@@ -1,0 +1,150 @@
+<style type="text/css">
+.fuwu:before {
+	content: "";
+    display: inline-block;
+    vertical-align: middle;
+    margin-top: -3px;
+    margin-right: 3px;
+    width:12px;
+    height: 12px;
+    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASWSDLAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAAAwUExURUdwTOU5O+Q5POU5POQ4O+U4PN80P+M4O+Q4O+Q4POQ5POQ4OuQ4O+Q4O+I4PuQ5PJxkAycAAAAPdFJOUwAf+VSoeAvzws7ka7miLboUzckAAADJSURBVBjTY2BgYGCMWVR5VIABDBid/gPBFwjP/JOzQKKtfjGIzf3fEUSJ/N8AJO21Iao3fQbqqA+AcLi/CzCwfGGAAn8HBnlFMIttBoP4R4b4C2BOzk8G3q8M5w3AnPsLGZj/MKwHW8b6/QED4y8G/QQQx14ZSHwCcWYkMOtvAHOAyvqnPf8KcuMvkAGZP9eDjAQaEO/AwDb/D0gj0GiQpRnTQIYIfUR1DopDGexVIZygz8ieC4B6WyzRBOJtBkZ/pAABBZUWOKgAispF5e7ibycAAAAASUVORK5CYII=) no-repeat;
+    background-size: 12px auto;
+    background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASWSDLAAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAK7OHOkAAAAwUExURUdwTOU5O+Q5POU5POQ4O+U4PN80P+M4O+Q4O+Q4POQ5POQ4OuQ4O+Q4O+I4PuQ5PJxkAycAAAAPdFJOUwAf+VSoeAvzws7ka7miLboUzckAAADJSURBVBjTY2BgYGCMWVR5VIABDBid/gPBFwjP/JOzQKKtfjGIzf3fEUSJ/N8AJO21Iao3fQbqqA+AcLi/CzCwfGGAAn8HBnlFMIttBoP4R4b4C2BOzk8G3q8M5w3AnPsLGZj/MKwHW8b6/QED4y8G/QQQx14ZSHwCcWYkMOtvAHOAyvqnPf8KcuMvkAGZP9eDjAQaEO/AwDb/D0gj0GiQpRnTQIYIfUR1DopDGexVIZygz8ieC4B6WyzRBOJtBkZ/pAABBZUWOKgAispF5e7ibycAAAAASUVORK5CYII=); 
+    background-repeat-x: no-repeat;
+    background-repeat-y: no-repeat;
+} 
+</style>
+<div class="dsn-mod dp-yuyue" ng-class="{'dsn-mod-select':Item.id == focus}" ng-style="{'background':renderBackground(Item.params),'margin':Item.params.margin_y+'px '+Item.params.margin_x+'px 0','padding':Item.params.padding_y+'px '+Item.params.padding_x+'px','border-radius':Item.params.bgradius+'px'}">
+	<!-- 标题部分 -->
+	{include file="designer_page/common/show-shop-title"}
+	<!-- 标题部分 -->
+	<div style="line-height: 170px; text-align: center; color: #999; font-size: 14px;width:100%" ng-show="Item.data == ''">一个商品都没有...</div>
+	<!--123排-->
+	<div class="dp-yuyue-item" ng-show="Item.params.style=='1' || Item.params.style=='2' || Item.params.style=='3'">
+		<div class="item" ng-repeat="item in Item.data" ng-init="index = $index" style="{{Item.params.style==2 ? 'border-radius:'+Item.params.probgradius+'px;width:49%;margin-right:'+(index%2==0?'2%':0) : (Item.params.style==3 ? 'border-radius:'+Item.params.probgradius+'px;width:32%;margin-right:'+(index%3!=2?'2%':0) :'border-radius:'+Item.params.probgradius+'px;width:100%')}}">
+			<div class="product-pic" style="position: relative;" ng-style="{'margin':Item.params.picpadding_y+'px '+Item.params.picpadding_x+'px','box-sizing':'border-box','overflow':'hidden'}">
+				<img class="image" ng-src="{{item.pic}}" style="width: 100%;height: 100%;object-fit: cover;" ng-style="{'border-radius':Item.params.proradius + '%'}" />
+				<div ng-if="Item.params.showisopen == 1" style="position: absolute;width: 100%;bottom: 0; left:0;background: {{item.is_open?item.color1:'#CCC'}};color: #fff;text-align: center;line-height: 20px;font-size: 12px;">
+					{{item.is_open?item.opentip:item.noopentip}}
+				</div>
+				<div ng-if="Item.params.showfwtype == 1" >
+					<div ng-if="item.fwtype.indexOf('1')>=0" style="position: absolute;width: auto;top: 0; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						到店服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('2')>=0" style="position: absolute;width: auto;top: {{item.fwtypetop2}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						上门服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('3')>=0" style="position: absolute;width: auto;top: {{item.fwtypetop3}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;opacity: 0.7">
+						到商家服务
+					</div>
+				</div>
+			</div>
+			<div class="product-info">
+				<div class="p1" ng-if="Item.params.showname == 1 || Item.params.showcat == 1">
+					<span ng-if="Item.params.showcat == 1" style="font-size:14px;color:red">{{item.catnames}}</span>
+					<span ng-if="Item.params.showname == 1"  ng-style="{'font-weight':Item.params.protitle_bold==1?'bold':'normal','color':Item.params.protitle_color?Item.params.protitle_color:'#000','font-size':Item.params.profontsize+'px'}">{{item.name}}</span>
+				</div>
+				
+				<div ng-if="Item.params.showsellpoint == 1" style="line-height: 18px;word-break: break-all;white-space: pre-wrap;">{{item.sellpoint}}</div>
+				<div ng-if="Item.params.showfuwu== 1" style="line-height: 18px;display: flex;overflow: hidden;flex-wrap:wrap;font-size: 13px;">
+					<div ng-repeat="item2 in item.fuwulist" style="margin-right: 5px;">
+						<div class="fuwu">{{item2}}</div>
+					</div>
+				</div>
+				<div class="p2">
+					<div class="p2-1" ng-if="Item.params.showprice != '0'">
+							<span class="t1" ng-style="{'font-weight':Item.params.pricebold==1?'bold':'normal','color':Item.params.pricecolor?Item.params.pricecolor:t('color1')}">{{item.sell_price}}<span style="font-size:12px;padding-left:2px">元/{{item.danwei}}</span></span>
+					</div>
+					<div ng-if="Item.params.style==1 || Item.params.style==2">
+						<div ng-if="Item.params.showyuyuebtn == 1" class="yuyue-btn" ng-style="{'background':'rgba('+Item.params.btnbgcolor?Item.params.btnbgcolor:t('color1rgb')+',0.12)','color':Item.params.btncolor}" ng-click="goto(item.proid)">{{Item.params.yuyuebtntext || '立即预约'}}</div>
+					</div>
+				</div>
+				<div class="p3" ng-if="Item.params.showsales != '0'" ng-style="{'font-weight':Item.params.salesbold==1?'bold':'normal','color':Item.params.salescolor}">已售{{item.sales}}</div>
+				<!-- 购买按钮显示 -->
+				
+				<div ng-if="Item.params.style==3">
+					<div ng-if="Item.params.showyuyuebtn == 1" class="yuyue-btn yuyue-btn3" ng-style="{'background':'rgba('+Item.params.btnbgcolor?Item.params.btnbgcolor:t('color1rgb')+',0.12)','color':Item.params.btncolor}" ng-click="goto(item.proid)">{{Item.params.yuyuebtntext || '立即预约'}}</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="dp-yuyue-itemlist" ng-show="Item.params.style=='list'">
+		<div class="item" ng-repeat="item in Item.data"  ng-style="{'border-radius':Item.params.probgradius+'px','overflow':'clip'}">
+			<div class="product-pic" style="position: relative;" ng-style="{'margin':Item.params.picpadding_y+'px '+Item.params.picpadding_x+'px','box-sizing':'border-box','overflow':'hidden'}">
+				<img class="image" ng-src="{{item.pic}}"  style="width: 100%;height: 100%; object-fit: cover;"  ng-style="{'border-radius':Item.params.proradius + '%'}""/>
+				<div ng-if="Item.params.showisopen == 1" style="position: absolute;width: 100%;bottom: 0; left:0;background: {{item.is_open?item.color1:'#CCC'}};color: #fff;text-align: center;line-height: 20px;font-size: 12px;">
+					{{item.is_open?item.opentip:item.noopentip}}
+				</div>
+			</div>
+			<div class="product-info">
+				<div class="p1" ng-if="Item.params.showname == 1 || Item.params.showcat == 1"><span ng-if="Item.params.showcat == 1" style="font-size:14px;color:red">{{item.catnames}}</span>
+					<span ng-if="Item.params.showname == 1"  ng-style="{'font-weight':Item.params.protitle_bold==1?'bold':'normal','color':Item.params.protitle_color?Item.params.protitle_color:'#000','font-size':Item.params.profontsize+'px'}">{{item.name}}</span></div>
+				<div ng-if="Item.params.showsellpoint == 1" style="line-height: 18px;word-break: break-all;white-space: pre-wrap;">{{item.sellpoint}}</div>
+				<div ng-if="Item.params.showfuwu== 1" style="line-height: 18px;display: flex;overflow: hidden;flex-wrap:wrap;font-size: 13px;">
+					<div ng-repeat="item2 in item.fuwulist" style="margin-right: 5px;">
+						<div class="fuwu">{{item2}}</div>
+					</div>
+				</div>
+				<div class="p2" ng-if="Item.params.showprice != '0'">
+					<span class="t1" ng-style="{'font-weight':Item.params.pricebold==1?'bold':'normal','color':Item.params.pricecolor?Item.params.pricecolor:t('color1')}">{{item.sell_price}}<span style="font-size:12px;padding-left:2px">元/{{item.danwei}}</span></span>
+					<div ng-if="Item.params.showyuyuebtn == 1" class="yuyue-btn" ng-style="{'background':'rgba('+Item.params.btnbgcolor?Item.params.btnbgcolor:t('color1rgb')+',0.12)','color':Item.params.btncolor}" ng-click="goto(item.proid)">{{Item.params.yuyuebtntext || '立即预约'}}</div>
+				</div>
+				<div class="p3" ng-if="Item.params.showsales != '0'" ng-style="{'font-weight':Item.params.salesbold==1?'bold':'normal','color':Item.params.salescolor}">已售{{item.sales}}</div>
+				<div ng-if="Item.params.showfwtype == 1" >
+					<div ng-if="item.fwtype.indexOf('1')>=0" style="position: absolute;width: auto;top: 0; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						到店服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('2')>=0" style="position: absolute;width: auto;top:{{item.fwtypetop2}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						上门服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('3')>=0" style="position: absolute;width: auto;top: {{item.fwtypetop3}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;opacity: 0.7">
+						到商家服务
+					</div>
+				</div>
+				<!-- 购买按钮显示 -->
+				
+			</div>
+		</div>
+	</div>
+	<div class="dp-yuyue-itemline" ng-show="Item.params.style=='line'">
+		<div class="item" ng-repeat="item in Item.data"  ng-style="{'border-radius':Item.params.probgradius+'px','overflow':'clip'}">
+			<div class="product-pic" style="position: relative;" ng-style="{'margin':Item.params.picpadding_y+'px '+Item.params.picpadding_x+'px','box-sizing':'border-box','width':110-Item.params.picpadding_x*2+'px','overflow':'hidden'}">
+				<img class="image" ng-src="{{item.pic}}" style="width: 100%;height: 100%; object-fit: cover;" ng-style="{'border-radius':Item.params.proradius + '%'}""/>
+				<div ng-if="Item.params.showisopen == 1" style="position: absolute;width: 100%;bottom: 0; left:0;background: {{item.is_open?item.color1:'#CCC'}};color: #fff;text-align: center;line-height: 20px;font-size: 12px;">
+					{{item.is_open?item.opentip:item.noopentip}}
+				</div>
+				<div ng-if="Item.params.showfwtype == 1" >
+					<div ng-if="item.fwtype.indexOf('1')>=0" style="position: absolute;width: auto;top: 0; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						到店服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('2')>=0" style="position: absolute;width: auto;top: {{item.fwtypetop2}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;margin-bottom: 5px;opacity: 0.7">
+						上门服务
+					</div>
+					<div ng-if="item.fwtype.indexOf('3')>=0" style="position: absolute;width: auto;top: {{item.fwtypetop3}}px; right:0px;background: #EC9100;color: #fff;text-align: center;line-height: 18px;font-size: 12px;padding:0 10px;border-radius: 2px;opacity: 0.7">
+						到商家服务
+					</div>
+				</div>
+			</div>
+			<div class="product-info">
+				<div class="p1" ng-if="Item.params.showname == 1 || Item.params.showcat== 1"><span ng-if="Item.params.showcat== 1" style="font-size:14px;color:red">{{item.catnames}}</span>
+					<span ng-if="Item.params.showname == 1"  ng-style="{'font-weight':Item.params.protitle_bold==1?'bold':'normal','color':Item.params.protitle_color?Item.params.protitle_color:'#000','font-size':Item.params.profontsize+'px'}">{{item.name}}</span>
+				</div>
+				<div ng-if="Item.params.showsellpoint == 1" style="line-height: 18px;word-break: break-all;white-space: pre-wrap;">{{item.sellpoint}}</div>
+				<div ng-if="Item.params.showfuwu== 1" style="line-height: 18px;display: flex;overflow: hidden;flex-wrap:wrap;font-size: 13px;">
+					<div ng-repeat="item2 in item.fuwulist" style="margin-right: 5px;">
+						<div class="fuwu">{{item2}}</div>
+					</div>
+				</div>
+				<div class="p2">
+					<div class="p2-1" ng-if="Item.params.showprice != '0'">
+						<span class="t1" ng-style="{'font-weight':Item.params.pricebold==1?'bold':'normal','color':Item.params.pricecolor?Item.params.pricecolor:t('color1')}">{{item.sell_price}}<span style="font-size:12px;padding-left:2px">元/{{item.danwei}}</span></span>
+					</div>
+				</div>
+				<div class="p3" ng-if="Item.params.showsales != '0'" ng-style="{'font-weight':Item.params.salesbold==1?'bold':'normal','color':Item.params.salescolor}">已售{{item.sales}}</div>
+				<!-- 购买按钮显示 -->
+				
+				<div ng-if="Item.params.showyuyuebtn == 1" class="yuyue-btn yuyue-btn3" ng-style="{'background':'rgba('+Item.params.btnbgcolor?Item.params.btnbgcolor:t('color1rgb')+',0.12)','color':Item.params.btncolor}" ng-click="goto(item.proid)">{{Item.params.yuyuebtntext || '立即预约'}}</div>
+			</div>
+		</div>
+	</div>
+</div>

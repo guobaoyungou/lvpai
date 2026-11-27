@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>获客总览</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-num{font-variant-numeric:tabular-nums}
+	.ga-stat{position:relative;background:#fff;border:1px solid #eef0f4;border-radius:6px;padding:20px 22px 18px;overflow:hidden;height:100%;box-sizing:border-box}
+	.ga-stat:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,#2F54EB)}
+	.ga-stat-label{font-size:13px;color:#8a94a6}
+	.ga-stat-num{font-size:36px;line-height:1.1;font-weight:600;color:#1f2733;margin:10px 0 6px}
+	.ga-stat-hint{font-size:12px;color:#a6afbd;line-height:1.6}
+	.ga-stat-icon{position:absolute;right:18px;top:18px;font-size:26px;color:var(--c,#2F54EB);opacity:.16}
+	.ga-blue{--c:#2F54EB}
+	.ga-green{--c:#0f9d58}
+	.ga-orange{--c:#FA8C16}
+	.ga-purple{--c:#722ED1}
+	.ga-sec-title{font-size:14px;font-weight:600;color:#1f2733;margin:0 0 4px}
+	.ga-sec-desc{font-size:12px;color:#9aa4b2;line-height:1.7;margin:0 0 14px}
+	.ga-edge{width:100%;border-collapse:collapse;font-size:13px;color:#4a5568}
+	.ga-edge th{background:#fafbfc;color:#8a94a6;font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid #eef0f4}
+	.ga-edge td{padding:12px;border-bottom:1px solid #f4f6f9;line-height:1.8;vertical-align:top}
+	.ga-tag{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px;white-space:nowrap}
+	.ga-tag-l1{background:rgba(47,84,235,.10);color:#2F54EB}
+	.ga-tag-l3{background:rgba(250,140,22,.12);color:#FA8C16}
+	.ga-tag-geo{background:rgba(114,46,209,.10);color:#722ED1}
+	.ga-foot{font-size:12px;color:#9aa4b2;line-height:1.9;margin:14px 0 0}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">获客</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">获客总览</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="layui-row layui-col-space15">
+            <div class="layui-col-md3 layui-col-sm6">
+              <div class="ga-stat ga-blue">
+                <i class="fa fa-user-plus ga-stat-icon"></i>
+                <div class="ga-stat-label">平台账号数</div>
+                <div class="ga-stat-num ga-num">{$counts.account}</div>
+                <div class="ga-stat-hint">已登记的平台账号，含未授权与已过期</div>
+              </div>
+            </div>
+            <div class="layui-col-md3 layui-col-sm6">
+              <div class="ga-stat ga-green">
+                <i class="fa fa-file-text-o ga-stat-icon"></i>
+                <div class="ga-stat-label">内容数</div>
+                <div class="ga-stat-num ga-num">{$counts.content}</div>
+                <div class="ga-stat-hint">草稿到已发布的全部内容</div>
+              </div>
+            </div>
+            <div class="layui-col-md3 layui-col-sm6">
+              <div class="ga-stat ga-orange">
+                <i class="fa fa-check-square-o ga-stat-icon"></i>
+                <div class="ga-stat-label">待审数</div>
+                <div class="ga-stat-num ga-num">{$counts.approval}</div>
+                <div class="ga-stat-hint">审批单状态为待审，需运营处理</div>
+              </div>
+            </div>
+            <div class="layui-col-md3 layui-col-sm6">
+              <div class="ga-stat ga-purple">
+                <i class="fa fa-paper-plane-o ga-stat-icon"></i>
+                <div class="ga-stat-label">发布任务数</div>
+                <div class="ga-stat-num ga-num">{$counts.task}</div>
+                <div class="ga-stat-hint">含待发布、发布中、成功与失败</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item2">P0 能力边界</span>
+        </div>
+        <div class="layui-card-body">
+          <p class="ga-sec-title">本轮只做骨架，不做真实发布</p>
+          <p class="ga-sec-desc">下表是各平台的可对接层级与 P0 的实际落地程度；未实现的部分一律留空不伪造，避免运营误以为已经能一键群发。</p>
+          <table class="ga-edge">
+            <thead>
+              <tr>
+                <th style="width:130px;">对接层级</th>
+                <th style="width:260px;">覆盖平台</th>
+                <th>本轮（P0）实际做到什么</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ga-tag ga-tag-l1">L1 官方 API</span></td>
+                <td>微信公众号</td>
+                <td>只登记账号与授权状态，授权按钮为占位说明；不发起授权、不调用任何发表接口</td>
+              </tr>
+              <tr>
+                <td><span class="ga-tag ga-tag-l3">L3 半自动</span></td>
+                <td>视频号 / 小红书 / 抖音 / 快手 / 知乎 / 微博 / B站</td>
+                <td>规划为「平台就绪包 + 人工搬运」：产出符合各平台规格的图文与视频素材，由人工发布；无浏览器自动化、无模拟登录</td>
+              </tr>
+              <tr>
+                <td><span class="ga-tag ga-tag-geo">GEO 探针</span></td>
+                <td>AI 引擎侧指标</td>
+                <td>只定义 API 侧可引用性观测口径（采样问题、回答留档、引用域名）；本轮不采集、不抓取网页结果、不计费</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="ga-foot">
+            运行边界：P0 不引入任何开源运行时（postiz / AiToEarn / MoneyPen 等），后台所有操作只写本地库；<br>
+            页面上的按钮若暂无实现，会以说明弹层回应，不会伪造成功回调。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>新建发布任务</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-box{margin:0 0 14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	.ga-box b{color:#c46f00;font-weight:600}
+	.ga-warn{margin:0 0 14px;padding:9px 12px;border-left:3px solid #FF4246;background:#fff5f5;color:#a33;font-size:12px;line-height:1.9;border-radius:0 4px 4px 0}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          <i class="fa fa-plus"></i> 新建发布任务
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-form" lay-filter="">
+            <div class="ga-box">
+              <b>本期只开放 L3 / L4。</b>L1（公众号官方 API）与 L2（资质待定）没有真实调用链，选择后提交会被后端拦截，
+              并提示改用 L3 就绪包；这样做是为了避免出现「排队中」却没有执行器的假任务。
+            </div>
+            {if !$contentList}
+            <div class="ga-warn">当前没有「已通过」审批的内容。请先到「内容工厂」完成送审，并在「审批中心」通过后再来创建发布任务。</div>
+            {/if}
+            {if !$accountList}
+            <div class="ga-warn">当前没有可用的平台账号。请先到「平台账号」登记一个账号（同一平台可登记多个）。</div>
+            {/if}
+            <div class="layui-form-item">
+              <label class="layui-form-label">发布内容：</label>
+              <div class="layui-input-block" style="max-width:640px;">
+                <select name="content_id" lay-verify="required" lay-verType="tips">
+                  <option value="">请选择已通过审批的内容</option>
+                  {foreach $contentList as $c}
+                  <option value="{$c.id}">{$c.option_text}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">只列出状态为「已通过」的内容；草稿、待审、驳回与已发布均不会出现</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">发布账号：</label>
+              <div class="layui-input-block" style="max-width:640px;">
+                <select name="account_id" lay-verify="required" lay-verType="tips">
+                  <option value="">请选择本商户登记的平台账号</option>
+                  {foreach $accountList as $a}
+                  <option value="{$a.id}">{$a.option_text}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">只列出当前 aid + bid 下的账号；任务平台取所选账号的平台</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">发布模式：</label>
+              <div class="layui-input-inline" style="width:320px;">
+                <select name="publish_mode">
+                  {foreach $modeMap as $k => $v}
+                  <option value="{$k}" {if $k=='L3'}selected{/if}>{$v}{if $k=='L1' || $k=='L2'} · 未接入{/if}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">L3 = 就绪包 + 人工搬运；L4 = 纯人工，不产出平台规格</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">计划时间：</label>
+              <div class="layui-input-inline" style="width:240px;">
+                <input type="text" id="scheduled_time" name="scheduled_time" autocomplete="off" class="layui-input" placeholder="留空表示立即">
+              </div>
+              <div class="layui-form-mid layui-word-aux">仅作台账记录，本期没有定时发布执行器；到点仍需人工按就绪包发布</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="formsubmit">创 建</button>
+                <span class="ga-note" style="margin-left:10px;">内容、账号与计划时间相同会被判为重复任务，不会重复创建</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.laydate.render({elem:'#scheduled_time', type:'datetime', trigger:'click', format:'yyyy-MM-dd HH:mm:ss'});
+	layui.form.on('submit(formsubmit)', function(obj){
+		var index = layer.load();
+		$.post("{:url('save')}", obj.field, function(data){
+			layer.close(index);
+			dialog(data.msg, data.status);
+			if(data.status == 1){
+				setTimeout(function(){
+					parent.layer.closeAll();
+					parent.tableIns.reload();
+				},1000)
+			}
+		})
+		return false;
+	});
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

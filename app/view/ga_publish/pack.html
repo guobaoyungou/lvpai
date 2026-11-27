@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>发布就绪包</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-meta{display:flex;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;background:#fafbfc;border:1px solid #eef0f4;border-radius:6px;font-size:12px;color:#5b6b7f;line-height:2}
+	.ga-meta span{margin-right:22px;white-space:nowrap}
+	.ga-meta b{color:#1f2733;font-weight:600}
+	.ga-guide{margin:0 0 18px;padding:12px 14px;background:#f6fbff;border:1px solid #e3f0fb;border-radius:6px;font-size:13px;line-height:2;color:#3f5268}
+	.ga-guide b{color:#1f2733}
+	.ga-warn{margin:0 0 16px;padding:9px 12px;border-left:3px solid #FF4246;background:#fff5f5;color:#a33;font-size:12px;line-height:1.9;border-radius:0 4px 4px 0}
+	.ga-sec{margin:0 0 16px;border:1px solid #eef0f4;border-radius:6px;overflow:hidden}
+	.ga-sec-head{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#fafbfc;border-bottom:1px solid #eef0f4;font-size:13px;font-weight:600;color:#1f2733}
+	.ga-sec-body{padding:12px 14px}
+	.ga-sec-body .layui-textarea{line-height:1.9}
+	.ga-copy-input{display:inline-block;width:calc(100% - 100px);vertical-align:middle}
+	.ga-body-text{height:300px;font-size:13px;line-height:1.9}
+	.ga-summary-text{height:78px;font-size:13px;line-height:1.9}
+	.ga-asset{display:flex;align-items:center;margin:0 0 10px}
+	.ga-asset:last-child{margin-bottom:0}
+	.ga-asset-type{flex:0 0 42px;font-size:12px;color:#8a94a6}
+	.ga-asset-thumb{width:46px;height:46px;object-fit:cover;border-radius:4px;border:1px solid #eef0f4;margin-right:10px;flex:0 0 auto}
+	.ga-asset .ga-copy-input{flex:1 1 auto;width:auto;margin-right:8px}
+	.ga-tags{margin-top:10px}
+	.ga-tag{display:inline-block;margin:0 8px 8px 0;padding:2px 10px;border-radius:3px;background:rgba(47,84,235,.08);color:#2F54EB;font-size:12px}
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8;font-weight:400}
+	.ga-log-table{width:100%;border-collapse:collapse;font-size:13px;color:#4a5568}
+	.ga-log-table th{background:#fafbfc;color:#8a94a6;font-weight:500;text-align:left;padding:9px 12px;border-bottom:1px solid #eef0f4}
+	.ga-log-table td{padding:10px 12px;border-bottom:1px solid #f4f6f9;line-height:1.8;word-break:break-all}
+	.ga-publish-box{padding:12px 14px;background:#f6fffb;border:1px solid #d8f2e7;border-radius:6px}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <i class="fa fa-paper-plane-o"></i> 发布就绪包
+          <span class="status-btn {if $task.status==0}status-orange{elseif $task.status==1}status-blue{elseif $task.status==2}status-green{elseif $task.status==3}status-red{else}status-gray{/if}" style="margin-left:8px;">{$task.status_text}</span>
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body">
+          <div class="ga-meta">
+            <span>任务：<b>#{$task.id}</b></span>
+            <span>平台：<b>{$task.platform_text}</b></span>
+            <span>账号：<b>{if $accountName}{$accountName}{else}账号已删除{/if}</b></span>
+            <span>模式：<b>{$task.mode_text}</b></span>
+            <span>计划：<b>{$task.scheduled_text}</b></span>
+            {if $task.publish_time_text}<span>发布：<b>{$task.publish_time_text}</b></span>{/if}
+            <span style="white-space:normal;word-break:break-all;">回执：<b>{if $task.receipt_text}{$task.receipt_text}{else}—{/if}</b></span>
+          </div>
+
+          {if $contentMissing}
+          <div class="ga-warn">关联内容已不存在（可能被删除），仍可查看历史日志，但无法复制正文与素材。</div>
+          {/if}
+
+          <div class="ga-guide">{$guide}</div>
+
+          <div class="ga-sec">
+            <div class="ga-sec-head">
+              <span>标题</span>
+              <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="copyField('f-title')">复制标题</button>
+            </div>
+            <div class="ga-sec-body">
+              <input id="f-title" class="layui-input" readonly value="{$title}">
+            </div>
+          </div>
+
+          <div class="ga-sec">
+            <div class="ga-sec-head">
+              <span>摘要</span>
+              <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="copyField('f-summary')">复制摘要</button>
+            </div>
+            <div class="ga-sec-body">
+              <textarea id="f-summary" class="layui-textarea ga-summary-text" readonly>{$summary}</textarea>
+            </div>
+          </div>
+
+          <div class="ga-sec">
+            <div class="ga-sec-head">
+              <span>正文（纯文本）</span>
+              <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="copyField('f-body')">复制正文</button>
+            </div>
+            <div class="ga-sec-body">
+              <textarea id="f-body" class="layui-textarea ga-body-text" readonly>{$bodyText}</textarea>
+              <div class="ga-note" style="margin-top:6px;">已去掉 HTML / Markdown 标记；粘贴到平台编辑器后请再按平台规则排版。</div>
+            </div>
+          </div>
+
+          <div class="ga-sec">
+            <div class="ga-sec-head">
+              <span>封面与图片地址</span>
+              <span class="ga-note">按顺序上传：封面优先，其次图片</span>
+            </div>
+            <div class="ga-sec-body">
+              {if $assets}
+              {foreach $assets as $i => $a}
+              <div class="ga-asset">
+                <span class="ga-asset-type">{$a.type_text_html}</span>
+                {if $a.is_img}<img src="{$a.url}" class="ga-asset-thumb" onerror="this.style.display='none'">{/if}
+                <input id="f-asset-{$i}" class="layui-input ga-copy-input" readonly value="{$a.url}">
+                <button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="copyField('f-asset-{$i}')">复制地址</button>
+                <a class="layui-btn layui-btn-sm layui-btn-primary" href="{$a.url}" target="_blank">打开</a>
+              </div>
+              {/foreach}
+              {else}
+              <div class="ga-note">该内容未关联素材，可在平台后台上传本地图片；素材库（ddwx_ga_asset）留待素材管理页补齐。</div>
+              {/if}
+            </div>
+          </div>
+
+          <div class="ga-sec">
+            <div class="ga-sec-head">
+              <span>话题标签建议</span>
+              {if $tags}<button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="copyField('f-tags')">复制话题</button>{/if}
+            </div>
+            <div class="ga-sec-body">
+              {if $tags}
+              <input id="f-tags" class="layui-input" readonly value="{$tagsLine}">
+              <div class="ga-tags">
+                {foreach $tags as $t}
+                <span class="ga-tag">#{$t}</span>
+                {/foreach}
+              </div>
+              {else}
+              <div class="ga-note">内容 meta_json 中没有 tags / topics / keywords，话题标签留空；可按平台热点自行补充。</div>
+              {/if}
+            </div>
+          </div>
+
+          {if $canMark}
+          <div class="ga-publish-box">
+            <div style="font-size:13px;font-weight:600;color:#1f2733;margin-bottom:6px;">标记已发布</div>
+            <div class="ga-note" style="margin-bottom:10px;">人工发布完成后在这里回填：任务状态 → 成功，内容状态 → 已发布，同时写入发布日志与审计。</div>
+            <input id="receipt" class="layui-input" style="width:420px;display:inline-block;vertical-align:middle;" maxlength="191" placeholder="发布回执 / 链接（可留空）">
+            <button class="layui-btn" type="button" onclick="domark()">标记已发布</button>
+          </div>
+          {else}
+          <div class="ga-warn">当前任务状态为「{$task.status_text}」，不能再次标记已发布。</div>
+          {/if}
+
+          <div class="ga-sec" style="margin-top:16px;">
+            <div class="ga-sec-head">
+              <span>发布日志</span>
+              <span class="ga-note">最近 50 条，含人工标记、重试与取消</span>
+            </div>
+            <div class="ga-sec-body" style="padding:0;">
+              <table class="ga-log-table">
+                <thead>
+                  <tr>
+                    <th style="width:140px;">动作</th>
+                    <th style="width:80px;">结果</th>
+                    <th style="width:130px;">错误码</th>
+                    <th>错误描述</th>
+                    <th style="width:170px;">时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {foreach $logs as $log}
+                  <tr>
+                    <td>{$log.action_text}</td>
+                    <td><span class="status-btn {if $log.result==1}status-green{else}status-red{/if}">{$log.result_text}</span></td>
+                    <td>{if $log.error_code}{$log.error_code}{else}<span style="color:#bbb">—</span>{/if}</td>
+                    <td>{if $log.error_msg}{$log.error_msg}{else}<span style="color:#bbb">—</span>{/if}</td>
+                    <td>{$log.create_time_text}</td>
+                  </tr>
+                  {/foreach}
+                  {if !$logs}
+                  <tr><td colspan="5" style="text-align:center;color:#9aa4b2;padding:22px;">暂无发布日志</td></tr>
+                  {/if}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	var taskId = {$task.id};
+	function copyField(id){
+		var el = document.getElementById(id);
+		if(!el) return;
+		var val = (typeof el.value === 'string') ? el.value : (el.innerText || '');
+		if(!val || $.trim(val) === ''){
+			layer.msg('没有可复制的内容');
+			return;
+		}
+		//https 下优先用剪贴板 API，失败再退回 execCommand；iframe 内 execCommand 也可用
+		if(navigator.clipboard && window.isSecureContext){
+			navigator.clipboard.writeText(val).then(function(){
+				layer.msg('已复制');
+			}, function(){
+				legacyCopy(val);
+			});
+		}else{
+			legacyCopy(val);
+		}
+	}
+	function legacyCopy(val){
+		var ta = document.createElement('textarea');
+		ta.value = val;
+		ta.style.position = 'fixed';
+		ta.style.left = '-9999px';
+		document.body.appendChild(ta);
+		ta.select();
+		var ok = false;
+		try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+		document.body.removeChild(ta);
+		layer.msg(ok ? '已复制' : '复制失败，请手动选择文本');
+	}
+	function domark(){
+		layer.confirm('确认已在该平台完成发布？标记后任务变为「成功」，内容变为「已发布」。',{icon:3, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('manualpublish')}", {id:taskId, receipt:$('#receipt').val()}, function(data){
+				layer.close(load);
+				dialog(data.msg, data.status);
+				if(data.status == 1){
+					//先刷新底层列表，再刷新本页，让状态徽标与按钮同步变化
+					if(parent.tableIns) parent.tableIns.reload();
+					setTimeout(function(){ location.reload(); }, 900);
+				}
+			});
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

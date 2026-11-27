@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>模板列表</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">页面设计</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">模板列表</span>
+			 </div>
+			 <div class="form-search-box">
+				<div class="layui-form layui-col-md10 layui-form-search" style="justify-content: flex-start">
+					<div class="layui-inline layuiadmin-input-useradmin">
+						<label class="search-label">标题</label>
+						<div class="layui-input-inline" style="width:200px">
+							<input type="text" name="name" autocomplete="off" class="layui-input" value="">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<button class="layui-btn layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search">
+							查询
+						</button>
+					</div>
+				</div>
+				<div class="button-box">
+					{if $zhu_aid==$aid && $bid==0}
+					<a class="layui-btn layuiadmin-btn-list" href="javascript:void(0)" onclick="sync()" style="margin-left:10px">同步模板</a>
+					{/if}
+				</div>
+			 </div>
+	
+			<div class="layui-card-body" style="overflow: hidden;" >
+				<div class="layui-col-md12">
+					<div id="datalist"></div>
+					<div class="layui-col-md12 layui-col-sm12" style="float: left;">
+						<div id="demo0"></div>
+					</div>
+				</div>
+			</div>
+			
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	let element = $('#datalist');
+	//插入与卡片同尺寸的探针，由浏览器排版量出每行实际能放几个卡片
+	for(let i=0;i<20;i++){
+		element.append('<div class="probe-item" style="float:left;margin:9px 10px;padding:12px;width:250px;"></div>');
+	}
+	let lefts = element.children('.probe-item').map(function(){ return this.offsetLeft; }).get();
+	element.children('.probe-item').remove();
+	let perrow = lefts.length;
+	for(let i=1;i<lefts.length;i++){
+		if(lefts[i] <= lefts[i-1]){ perrow = i; break; }//offsetLeft 变小说明已换行
+	}
+	let limit = perrow * 2;   //每页 = 每行个数 × 2 行
+	var wheredata = {op:'getdata',limit:limit,page:1};
+	var pagecount = "{$count}";
+	getdata();
+	function getdata(){
+		var index =layer.load();
+		$.get('',wheredata,function(res){
+			layer.close(index);
+			pagecount = res.count;
+			var html = '';
+			for(var i in res.data){
+				var item = res.data[i]
+				html+='<div style="float: left; margin:9px 10px; padding:12px; width: 250px; background-color: #fff; box-shadow: 0 0 2px #919dab;">';
+				html+='	<h1 style="width: 250px; height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; font-size:14px; color: #282828;" class="flex-y-center">'
+				html+= item.name+'</h1>';
+				html+='	<div style="height: 20px; line-height: 20px; margin-bottom: 6px; color: #282828; font-size: 12px;">'+date("Y-m-d H:i",item.updatetime)+'</div>';
+				html+='	<div class="" style="width: 250px; height:400px;overflow: hidden;">';
+				html+='		<iframe style="height:400px; width: 248px; overflow-y: hidden;border:1px solid #eee" frameborder="0" src="{:url('preview')}/id/'+item.id+'{$typeparam}" class="iframe_page" width="100%"></iframe>';
+				html+='	</div>';
+				html+='	<div class="clearfix" style="border-top:1px solid #e6ebf1; padding:13px 0 5px;height:13px;">';
+				html+=`<a href="javascript:void(0)" onclick="apply(${item.id},${item.type})" class="fa fa-copy" style="text-decoration: none; float: right; font-size: 18px; padding:0 8px; color: #6c707f;" title="应用模板"></a>`;
+				html+='<a href="javascript:void(0)" onclick="showurl('+item.designerpage_id+')" class="fa fa-qrcode" style="text-decoration: none; float: right; font-size: 18px; padding:0 8px; color: #6c707f;" title="查看"></a>';
+				html+='	</div>';
+				html+='</div>';
+			}
+			$('#datalist').html(html);
+			layui.laypage.render({
+				elem: 'demo0',
+				curr:wheredata.page,
+				limit:wheredata.limit,
+				layout:['prev', 'page', 'next','count'],
+				count: pagecount, //数据总数
+				jump:function(obj,first){
+					if(!first){
+						wheredata.page = obj.curr
+						getdata();
+					}
+				}
+			});
+			layui.laypage.render({
+				elem: 'demo1',
+				curr:wheredata.page,
+				limit:wheredata.limit,
+				layout:['prev', 'page', 'next','count'],
+				//count: res.count, //数据总数
+				jump:function(obj,first){
+					if(!first){
+						wheredata.page = obj.curr
+						getdata()
+					}
+				}
+			});
+		});
+	}
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		wheredata.page = 1;
+		wheredata.name = field.name;
+		if(field.remark){
+			wheredata.remark = field.remark;
+		}
+		getdata()
+	})
+	// 同步模板
+	function sync() {
+		layer.confirm('同步操作耗时较长，请耐心等待！！！',{icon: 7, title:'同步模板'}, function(index){
+			layer.close(index);
+			var index = layer.load();
+			$.post("{:url('sync')}",{},function(data){
+				layer.close(index);
+				dialog(data.msg,data.status, true);
+			})
+		})
+	}
+	function executeApply(id, type = undefined) {
+		var index = layer.load();
+		$.post("{:url('apply')}",{id, type},function(data){
+			layer.close(index);
+			if (data.status == 0) {
+				dialog(data.msg,data.status);
+			} else {
+				layer.confirm('模板应用成功，是否前去编辑页面？',{icon: 7, title:'操作确认'}, function(index){
+					layer.close(index);
+					window.open("{:url('DesignerPage/editnew')}/id/"+data.id)
+				})
+			}
+		})
+	}
+	function apply(id,type){
+		layer.confirm('确定要使用该模板创建页面吗？',{
+			icon: 7, 
+			title:'操作确认',
+			btn: ['创建首页'{if $bid==0},'创建会员中心'{/if},'创建页面'],
+			yes: function(){executeApply(id,1);}
+			{if $bid==0}
+			,btn2: function(){executeApply(id,2);}
+			,btn3: function(){executeApply(id);}
+			{else/}
+			,btn2: function(){executeApply(id);}
+			{/if}
+		})
+	}
+
+	// 查看链接
+	function showurl(id,type=0){
+		var pagepath = 'pages/index/main?id='+id
+		var url = "{:m_url('"+pagepath+"',1)}"; //拼接 H5 链接
+		if(type == 1){
+			//https://hexiao.com/h5/1.html#/pages/index/main?id=183
+			var before = url.indexOf("h5/")+2;
+			var after  = url.indexOf(".html");
+
+			url = url.substring(0,before)+'/1'+url.substring(after);
+			console.log(url)
+		}
+		{if !in_array('mp',$platform)}
+			// showwxqrcode(pagepath);
+			// return;
+		{/if}
+		var html = '';
+		html+='<div style="margin:20px">';
+		html+='	<div style="width:100%;margin:10px 0" id="urlqr"></div>';
+		{if in_array('wx',$platform)}
+			// html+='	<div style="width:100%;text-align:center"><button class="layui-btn layui-btn-sm layui-btn-primary" onclick="showwxqrcode(\''+pagepath+'\')">查看小程序码</button></div>';
+		{/if}
+		html+='	<div style="line-height:25px;margin-top: 30px"><div><span style="width: 70px;display: inline-block;">链接地址：</span><button class="layui-btn layui-btn-xs layui-btn-primary" onclick="fallbackCopy(\''+url+'\')">复制</button></div><div>'+url+'</div></div>';
+		html+='</div>';
+		layer.open({type:1,'title':'查看链接',area:['500px','390px'],shadeClose:true,'content':html})
+		var qrcode = new QRCode('urlqr', {
+			text: 'your content',
+			width: 200,
+			height: 200,
+			colorDark : '#000000',
+			colorLight : '#ffffff',
+			correctLevel : QRCode.CorrectLevel.L
+		});
+		qrcode.clear();
+		qrcode.makeCode(url);
+	}
+	// 查看小程序码
+	function showwxqrcode(pagepath){
+		var index = layer.load();
+		$.post("{:url('DesignerPage/getwxqrcode')}",{path:pagepath},function(res){
+			layer.close(index);
+			if(res.status==0){
+				layer.open({type:1,area:['300px','350px'],content:'<div style="margin:auto auto;text-align:center"><div style="color:red;width:280px;height:180px;margin-top:100px">'+res.msg+'</div><div style="height:25px;line-height:25px;">'+'/'+pagepath+'</div></div>',title:false,shadeClose:true})
+			}else{
+				layer.open({type:1,area:['300px','350px'],content:'<div style="margin:auto auto;text-align:center"><img src="'+res.url+'" style="margin-top:20px;max-width:280px;max-height:280px"/><div style="height:25px;line-height:25px;">'+'/'+pagepath+'</div></div>',title:false,shadeClose:true})
+			}
+		})
+	}
+	function fallbackCopy(text) {
+		const originalScrollX = window.pageXOffset || document.documentElement.scrollLeft;
+		const originalScrollY = window.pageYOffset || document.documentElement.scrollTop;
+
+		const preventScroll = (e) => {
+			e.preventDefault();
+			window.scrollTo(originalScrollX, originalScrollY);
+		};
+		window.addEventListener('scroll', preventScroll, { passive: false });
+
+		const textarea = document.createElement('textarea');
+		textarea.value = text;
+		textarea.style.cssText = `
+        position: absolute;
+        top: 0;
+        left: -9999px;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        z-index: -9999;
+        border: none;
+        padding: 0;
+        margin: 0;
+        overflow: hidden;
+        outline: none;
+    `;
+
+		document.body.insertBefore(textarea, document.body.firstChild);
+		textarea.focus();
+		textarea.select();
+
+		let flag = false;
+		try {
+			flag = document.execCommand('copy');
+		} catch (e) {}
+
+		document.body.removeChild(textarea);
+		window.scrollTo(originalScrollX, originalScrollY);
+
+		window.removeEventListener('scroll', preventScroll);
+
+		if (flag) {
+			layer.msg('复制成功');
+		} else {
+			layer.msg('复制失败，请手动复制');
+		}
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

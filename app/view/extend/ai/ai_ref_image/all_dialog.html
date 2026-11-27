@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一键生成全部信息</title>
+    {include file="public/css"/}
+    <style>
+        body { background:#fff; padding:15px; }
+        .ref-area { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+        .ref-box { width:80px; height:80px; border:1px dashed #ddd; border-radius:6px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+        .ref-box.has-img { border-style:solid; }
+        .ref-box img { width:100%; height:100%; object-fit:cover; }
+        .ref-box .del-btn { position:absolute; top:-6px; right:-6px; width:18px; height:18px; background:#ff5722; color:#fff; border-radius:50%; font-size:14px; text-align:center; line-height:18px; cursor:pointer; display:none; }
+        .ref-box:hover .del-btn { display:block; }
+        .ref-box .add-btn { font-size:28px; color:#ccc; cursor:pointer; }
+        .action-bar { text-align:center; margin-top:20px; }
+        .tip { padding:0 10px; color:#999; font-size:13px; margin-bottom:10px; }
+        #aiAllResultArea img { border-radius:4px; border:1px solid #e6e6e6; }
+        .ai-img-selector { position:relative; cursor:pointer; border:3px solid transparent; border-radius:6px; display:inline-block; vertical-align:top; margin:2px; transition:border-color 0.2s; }
+        .ai-img-selector.selected { border-color:#1E9FFF; }
+        .ai-img-selector img { display:block; border-radius:3px; }
+        .ai-img-selector .ai-check-mark { position:absolute; top:4px; right:4px; width:20px; height:20px; background:#1E9FFF; border-radius:50%; display:none; text-align:center; line-height:20px; color:#fff; font-size:12px; z-index:2; }
+        .ai-img-selector.selected .ai-check-mark { display:block; }
+        .result-field { margin-bottom:12px; }
+        .result-field b { color:#666; }
+    </style>
+</head>
+<body>
+<div class="tip">AI智能体将自动生成：商品名称、卖点、3张图片、视频</div>
+
+<form class="layui-form form-label-w6">
+    <div class="layui-form-item">
+        <label class="layui-form-label">商品信息：</label>
+        <div class="layui-input-block">
+            <textarea id="aiAllPrompt" class="layui-textarea" placeholder="请描述商品，如：不锈钢机械定时器，厨房烘焙用，免电池，机械发条驱动，苏泊尔品牌" rows="4"></textarea>
+        </div>
+    </div>
+
+    <div class="layui-form-item">
+        <label class="layui-form-label">视频时长：</label>
+        <div class="layui-input-inline" style="width:120px;">
+            <input type="number" id="aiVideoDuration" class="layui-input" value="5" min="2" max="15" placeholder="2-15秒">
+        </div>
+        <div class="layui-form-mid layui-word-aux">秒（2-15秒）</div>
+    </div>
+
+    <div class="layui-form-item">
+        <label class="layui-form-label">参考图：</label>
+        <input type="hidden" name="info[pics]" value="" id="pics">
+        <button style="float:left;" type="button" class="layui-btn layui-btn-primary" onclick="uploader(this,true)" upload-input="pics" upload-preview="picList" >批量上传</button>
+        <div class="layui-form-mid layui-word-aux" style="margin-left:10px;"></div>
+        <div id="picList" class="picsList-class-padding">
+            {* P2修复：不再固定显示 $pic，由 uploader 组件管理 *}
+        </div>
+    </div>
+</form>
+
+<div class="action-bar">
+    <button type="button" class="layui-btn layui-btn-normal" onclick="doGenerate()">开始生成</button>
+    <button type="button" class="layui-btn layui-btn-primary" onclick="closeDialog()">取消</button>
+</div>
+
+<!-- 生成进度/结果展示区域 -->
+<div id="aiAllResultArea"></div>
+
+{include file="public/js"/}
+<script>
+var genResult = null;
+var elapsed = 0, elapsedTimer = null, activeXhr = null;
+
+function doGenerate() {
+    var prompt = $('#aiAllPrompt').val().trim();
+    if (!prompt) { layer.msg('请描述商品信息', {icon:0}); return; }
+
+    var duration = parseInt($('#aiVideoDuration').val()) || 5;
+    duration = Math.max(2, Math.min(15, duration));
+
+    var refs = [];
+    var v = $('#pics').val(); if(v) v.split(',').forEach(function(x){ x=$.trim(x); if(x) refs.push(x); });
+
+    // 显示进度
+    elapsed = 0;
+    $('#aiAllResultArea').html('<div style="text-align:center;padding:20px;"><i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" style="font-size:36px;color:#5FB878;"></i><p>正在生成中...</p><p id="aiAllPt" style="color:#999;">已等待 0 秒</p><button class="layui-btn layui-btn-sm layui-btn-primary" onclick="cancelGen()">取消生成</button></div>');
+    elapsedTimer = setInterval(function(){ elapsed++; $('#aiAllPt').text('已等待 '+elapsed+' 秒'); }, 1000);
+
+    activeXhr = $.ajax({
+        url: parent.AI_BASE + 'generateAll',
+        type: 'POST',
+        data: {
+            prompt: prompt,
+            proid: parent.getCurrentProid(),
+            product_name: parent.$('input[name="info[name]"]').val() || '',
+            ref_images: refs,
+            duration: duration
+        },
+        dataType: 'json',
+        success: function(res) {
+            activeXhr = null;
+            clearInterval(elapsedTimer);
+            if (res.status != 1) { showError(res.msg || '生成失败'); return; }
+            genResult = res.data;
+            if (!genResult) { showError('返回数据为空'); return; }
+            showResult();
+        },
+        error: function() {
+            activeXhr = null;
+            clearInterval(elapsedTimer);
+            showError('网络请求失败，请检查');
+        }
+    });
+}
+
+function showResult() {
+    var d = genResult;
+    var h = '<div style="padding:5px 0;">';
+
+    if (d.name) h += '<div class="result-field"><b>📝 商品名称：</b><br><span style="color:#333;">' + d.name + '</span></div>';
+    if (d.sellpoint) h += '<div class="result-field"><b>💡 卖点：</b><br><span style="color:#333;">' + d.sellpoint + '</span></div>';
+
+    var mainUrls = [];
+    if (d.images && d.images.main && d.images.main.local_urls && d.images.main.local_urls.length > 0) mainUrls = d.images.main.local_urls;
+    else if (d.images && d.images.main && d.images.main.urls && d.images.main.urls.length > 0) mainUrls = d.images.main.urls;
+    if (mainUrls.length > 0) {
+        h += '<div class="result-field"><b>🖼️ 主图：</b><br>';
+        if (mainUrls.length === 1) {
+            h += '<img src="' + mainUrls[0] + '" style="max-width:160px;max-height:160px;border:1px solid #ddd;border-radius:4px;">';
+        } else {
+            mainUrls.forEach(function(u) {
+                h += '<div class="ai-img-selector selected ai-img-main-item" data-url="'+u+'" onclick="toggleImgSelect(this,\'true\')">'
+                   + '<div class="ai-check-mark"><i class="layui-icon layui-icon-ok"></i></div>'
+                   + '<img src="'+u+'" style="max-width:160px;max-height:160px;">'
+                   + '</div>';
+            });
+        }
+        h += '</div>';
+    }
+
+    var picUrls = [];
+    if (d.images && d.images.pics && d.images.pics.local_urls && d.images.pics.local_urls.length > 0) picUrls = d.images.pics.local_urls;
+    else if (d.images && d.images.pics && d.images.pics.urls && d.images.pics.urls.length > 0) picUrls = d.images.pics.urls;
+    if (picUrls.length > 0) {
+        h += '<div class="result-field"><b>🖼️ 图片组：</b><br>';
+        if (picUrls.length === 1) {
+            h += '<img src="' + picUrls[0] + '" style="max-width:80px;max-height:80px;border:1px solid #ddd;border-radius:4px;">';
+        } else {
+            picUrls.forEach(function(u) {
+                h += '<div class="ai-img-selector selected ai-img-pics-item" data-url="'+u+'" onclick="toggleImgSelect(this,\'false\')">'
+                   + '<div class="ai-check-mark"><i class="layui-icon layui-icon-ok"></i></div>'
+                   + '<img src="'+u+'" style="max-width:80px;max-height:80px;">'
+                   + '</div>';
+            });
+        }
+        h += '</div>';
+    }
+
+    if (d.video && d.video.task_id) h += '<div class="result-field"><b>🎬 视频：</b><span style="color:#ff9800;">异步生成中（生成后将自动填入）</span></div>';
+    else if (d.video && d.video.local_urls && d.video.local_urls[0]) h += '<div class="result-field"><b>🎬 视频：</b><span style="color:#5FB878;">已生成</span></div>';
+
+    h += '</div>';
+
+    $('#aiAllResultArea').html('<div style="text-align:center;padding:10px;"><i class="layui-icon layui-icon-ok-circle" style="font-size:30px;color:#5FB878;"></i> 生成完成</div>'
+        + '<div style="padding:10px;border:1px solid #e6e6e6;border-radius:4px;background:#f9f9f9;max-height:280px;overflow-y:auto;">' + h + '</div>'
+        + '<div class="action-bar"><button class="layui-btn" onclick="confirmApply()">确认应用</button> <button class="layui-btn layui-btn-warm" onclick="genResult=null;$(\'#aiAllResultArea\').empty()">重新生成</button> <button class="layui-btn layui-btn-primary" onclick="parent.aiGenComplete();closeDialog()">放弃</button></div>');
+}
+
+function showError(msg) {
+    $('#aiAllResultArea').html('<div style="text-align:center;padding:20px;"><i class="layui-icon layui-icon-close-fill" style="font-size:36px;color:#FF5722;"></i><p>'+msg+'</p>'
+        + '<button class="layui-btn layui-btn-sm" onclick="genResult=null;$(\'#aiAllResultArea\').empty();doGenerate()">重新生成</button> '
+        + '<button class="layui-btn layui-btn-sm layui-btn-primary" onclick="parent.aiGenComplete();closeDialog()">关闭</button></div>');
+}
+
+function cancelGen() { clearInterval(elapsedTimer); if(activeXhr) activeXhr.abort(); parent.aiGenComplete(); closeDialog(); }
+
+function toggleImgSelect(el, isRadio) {
+    if (isRadio === 'true' || isRadio === true) {
+        // 单选模式（主图）：只保留一个选中
+        var parent = el.parentElement;
+        parent.querySelectorAll('.ai-img-selector').forEach(function(s) { s.classList.remove('selected'); });
+        el.classList.add('selected');
+    } else {
+        // 多选模式（图片组）：至少保留一个
+        var parent = el.parentElement;
+        var selected = parent.querySelectorAll('.ai-img-selector.selected');
+        if (el.classList.contains('selected') && selected.length <= 1) return;
+        el.classList.toggle('selected');
+    }
+}
+
+function confirmApply() {
+    var d = genResult;
+    // 主图 — 单选过滤
+    var mainSelected = document.querySelectorAll('#aiAllResultArea .ai-img-main-item.selected');
+    if (mainSelected.length > 0 && d.images && d.images.main) {
+        var mainUrl = mainSelected[0].dataset.url;
+        if (d.images.main.local_urls) d.images.main.local_urls = [mainUrl];
+        if (d.images.main.urls) d.images.main.urls = [mainUrl];
+    }
+    // 图片组 — 多选过滤
+    var picsSelected = document.querySelectorAll('#aiAllResultArea .ai-img-pics-item.selected');
+    if (picsSelected.length > 0 && d.images && d.images.pics) {
+        var selectedUrls = [];
+        picsSelected.forEach(function(el) { selectedUrls.push(el.dataset.url); });
+        if (d.images.pics.local_urls) d.images.pics.local_urls = selectedUrls;
+        if (d.images.pics.urls) d.images.pics.urls = selectedUrls;
+    }
+    parent.applyAiAllResult(encodeURIComponent(JSON.stringify(d)));
+    parent.aiGenComplete();
+    closeDialog();
+}
+function closeDialog() { var i = parent.layer.getFrameIndex(window.name); parent.layer.close(i); }
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "物联网设备绑定",
+  "usingComponents": {
+    "loading": "/components/loading/loading"
+  }
+}

@@ -1,0 +1,1 @@
+<view class="map-wrap"><view class="amap-container" id="{{containerId}}"></view></view>

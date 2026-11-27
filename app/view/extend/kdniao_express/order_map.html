@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>订单轨迹</title>
+	<meta name="renderer" content="webkit">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	{include file="public/css"/}
+	<style>
+		* {margin: 0;padding: 0;box-sizing: border-box;}
+		body {background: #f5f5f5;font-family: "Helvetica Neue",Helvetica,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color: #333;}
+		img {display: block;}
+		ul,ol,li {list-style-type: none;}
+		a {text-decoration: none;color: inherit;}
+
+		/* 顶部地图 */
+		.map-wrap {width: 100%;height: 55vh;min-height: 300px;background: #e8f3ff;position: relative;}
+		.map-wrap iframe {width: 100%;height: 100%;border: 0;}
+		.map-placeholder {position: absolute;top: 50%;left: 50%;transform: translate(-50%,-50%);text-align: center;color: #999;}
+		.map-placeholder .layui-icon {font-size: 48px;display: block;margin-bottom: 10px;color: #c8c8c8;}
+		.map-close {position: absolute;top: 12px;right: 12px;width: 32px;height: 32px;line-height: 32px;text-align: center;background: rgba(0,0,0,.5);color: #fff;border-radius: 50%;cursor: pointer;z-index: 9;}
+		.map-close:hover {background: rgba(0,0,0,.7);}
+
+		/* 通用卡片 */
+		.card {background: #fff;border-radius: 10px;margin: 10px;padding: 15px;box-shadow: 0 1px 4px rgba(0,0,0,.06);}
+		.card-title {font-size: 14px;font-weight: 600;color: #333;margin-bottom: 12px;display: flex;align-items: center;}
+		.card-title .layui-icon {margin-right: 6px;color: #07C160;font-size: 16px;}
+
+		/* 状态栏 */
+		.status-card {background: linear-gradient(135deg,#07C160,#00A75A);color: #fff;border-radius: 10px;margin: 10px;padding: 18px 15px;display: flex;align-items: center;justify-content: space-between;box-shadow: 0 2px 8px rgba(7,193,96,.3);}
+		.status-left {display: flex;align-items: center;}
+		.status-icon {width: 44px;height: 44px;border-radius: 50%;background: rgba(255,255,255,.22);display: flex;align-items: center;justify-content: center;margin-right: 12px;}
+		.status-icon .layui-icon {font-size: 22px;}
+		.status-text {font-size: 20px;font-weight: 600;}
+		.status-sub {font-size: 13px;opacity: .9;margin-top: 4px;}
+		.status-estimate {text-align: right;font-size: 13px;line-height: 1.6;}
+
+		/* 联系按钮 */
+		.contact-bar {display: flex;gap: 12px;margin: 10px;}
+		.contact-btn {flex: 1;height: 48px;line-height: 48px;border-radius: 24px;text-align: center;font-size: 15px;font-weight: 500;color: #fff;display: block;}
+		.contact-btn .layui-icon {margin-right: 4px;font-size: 17px;}
+		.btn-merchant {background: #FF8C00;}
+		.btn-merchant:hover {background: #e67e00;color: #fff;}
+		.btn-rider {background: #07C160;}
+		.btn-rider:hover {background: #06a854;color: #fff;}
+		.btn-rider.disabled {background: #c8c9cc;}
+		.contact-name {font-size: 12px;text-align: center;color: #999;margin: 0 10px 4px;}
+
+		/* 信息行 */
+		.info-row {display: flex;font-size: 14px;margin-bottom: 10px;line-height: 1.6;}
+		.info-row:last-child {margin-bottom: 0;}
+		.info-label {color: #999;width: 70px;flex-shrink: 0;}
+		.info-value {color: #333;flex: 1;word-break: break-all;}
+		.info-value.highlight {color: #f60;font-weight: 600;}
+		.copy-btn {color: #07C160;cursor: pointer;font-size: 12px;border: 1px solid #07C160;border-radius: 4px;padding: 1px 6px;margin-left: 6px;display: inline-block;}
+
+		/* 商品列表 */
+		.goods-list li {display: flex;padding: 10px 0;border-bottom: 1px solid #f2f2f2;}
+		.goods-list li:last-child {border-bottom: 0;}
+		.goods-pic {width: 56px;height: 56px;border-radius: 8px;overflow: hidden;flex-shrink: 0;margin-right: 12px;}
+		.goods-pic img {width: 100%;height: 100%;object-fit: cover;}
+		.goods-info {flex: 1;min-width: 0;}
+		.goods-name {font-size: 14px;color: #333;line-height: 1.4;display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden;}
+		.goods-gg {font-size: 12px;color: #999;margin-top: 4px;}
+		.goods-price {text-align: right;flex-shrink: 0;margin-left: 10px;}
+		.goods-price .price {color: #f60;font-size: 14px;}
+		.goods-price .num {color: #999;font-size: 12px;margin-top: 4px;}
+		.goods-empty {text-align: center;color: #999;font-size: 14px;padding: 20px 0;}
+
+		/* 时间线 */
+		.timeline {position: relative;padding-left: 6px;}
+		.tl-node {display: flex;margin-bottom: 16px;position: relative;}
+		.tl-node:last-child {margin-bottom: 0;}
+		.tl-dot-wrap {width: 24px;position: relative;margin-right: 12px;flex-shrink: 0;}
+		.tl-dot-wrap::after {content: '';position: absolute;left: 5px;top: 20px;width: 2px;height: calc(100% + 16px);background: #e6e6e6;z-index: 1;}
+		.tl-node:last-child .tl-dot-wrap::after {display: none;}
+		.tl-dot {width: 12px;height: 12px;border-radius: 50%;margin-top: 3px;position: relative;z-index: 2;}
+		.tl-dot.done {background: #07C160;}
+		.tl-dot.current {width: 18px;height: 18px;background: #07C160;margin: 6px 0 0 -3px;display: flex;align-items: center;justify-content: center;color: #fff;font-size: 12px;}
+		.tl-dot.pending {background: #ccc;}
+		.tl-content {flex: 1;padding-bottom: 4px;}
+		.tl-title.done {color: #333;font-size: 15px;}
+		.tl-title.current {color: #07C160;font-weight: 600;font-size: 15px;}
+		.tl-title.pending {color: #999;font-size: 15px;}
+		.tl-time {color: #999;font-size: 13px;margin-top: 3px;}
+
+		/* 地址 */
+		.address-main {font-size: 15px;font-weight: 500;margin-bottom: 6px;}
+		.address-sub {font-size: 13px;color: #999;line-height: 1.5;}
+	</style>
+</head>
+<body>
+{if $order}
+<!-- 订单状态 -->
+<div class="status-card">
+	<div class="status-left">
+		<div class="status-icon"><i class="layui-icon layui-icon-location"></i></div>
+		<div>
+			<div class="status-text">{$orderStatusStr ?: '待接单'}</div>
+			{if $channelName}<div class="status-sub">配送渠道：{$channelName}</div>{/if}
+		</div>
+	</div>
+	{if $order.estimate_delivery_time}
+	<div class="status-estimate">
+		<div>预计送达</div>
+		<div style="font-size:16px;font-weight:600;">{$order.estimate_delivery_time}</div>
+	</div>
+	{/if}
+</div>
+<!-- 地图轨迹 -->
+{if $showMap==1}
+<div class="map-wrap">
+	{if $routeMapUrl}
+	<iframe src="{$routeMapUrl}" frameborder="0" allowfullscreen></iframe>
+	{else/}
+	<div class="map-placeholder">
+		<i class="layui-icon layui-icon-location"></i>
+		<div>地图轨迹暂不可用</div>
+	</div>
+	{/if}
+</div>
+{/if}
+
+
+
+<!-- 骑手 / 商家信息 -->
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-username"></i>骑手信息</div>
+	<div class="info-row">
+		<div class="info-label">骑手</div>
+		<div class="info-value">{$order.courier_name ?: '待分配骑手'}</div>
+	</div>
+	<div class="info-row">
+		<div class="info-label">联系电话</div>
+		<div class="info-value">{if $order.courier_mobile}{$order.courier_mobile}{/if}</div>
+	</div>
+</div>
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-username"></i>商家信息</div>
+	<div class="info-row">
+		<div class="info-label">商家</div>
+		<div class="info-value">{$business.name ?: '无商家信息'}</div>
+	</div>
+	<div class="info-row">
+		<div class="info-label">联系电话</div>
+		<div class="info-value">{if $sender.mobile || $business.tel || $business.linktel}{$sender.mobile ?: ($business.tel ?: $business.linktel)}{else/}暂无{/if}</div>
+	</div>
+</div>
+
+<!-- 收货地址 -->
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-location"></i>收货地址</div>
+	{if $receiver}
+	<div class="address-main">{$receiver.name ?: ($shopOrder.linkman ?: '')}　{$receiver.mobile ?: ($shopOrder.tel ?: '')}</div>
+	<div class="address-sub">{$receiver.address ?: ($shopOrder.area ?: '')}{$shopOrder.address ?: ''}</div>
+	{else/}
+	<div class="address-sub">暂无收货信息</div>
+	{/if}
+</div>
+
+<!-- 订单信息 -->
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-list"></i>订单信息</div>
+	<div class="info-row">
+		<div class="info-label">订单编号</div>
+		<div class="info-value">{$order.ordernum ?: ($shopOrder.ordernum ?: '')}
+			{if $order.ordernum || $shopOrder.ordernum}<span class="copy-btn" onclick="copyText(this)">复制</span>{/if}
+		</div>
+	</div>
+	<div class="info-row">
+		<div class="info-label">配送编号</div>
+		<div class="info-value">{$order.kdn_order_code}
+			{if $order.kdn_order_code}<span class="copy-btn" onclick="copyText(this)">复制</span>{/if}
+		</div>
+	</div>
+	<div class="info-row">
+		<div class="info-label">配送费</div>
+		<div class="info-value highlight">￥{$order.total_amount ?: 0}</div>
+	</div>
+	{if $order.total_weight}
+	<div class="info-row">
+		<div class="info-label">重量</div>
+		<div class="info-value">{$order.total_weight}kg</div>
+	</div>
+	{/if}
+	{if $order.total_distance}
+	<div class="info-row">
+		<div class="info-label">距离</div>
+		<div class="info-value">{$order.total_distance}m</div>
+	</div>
+	{/if}
+	{if $order.appointment_time}
+	<div class="info-row">
+		<div class="info-label">预约送达</div>
+		<div class="info-value">{$order.appointment_time}</div>
+	</div>
+	{/if}
+</div>
+
+<!-- 商品列表 -->
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-cart"></i>商品信息</div>
+	{if $goodsList}
+	<ul class="goods-list">
+		{foreach $goodsList as $g}
+		<li>
+			<div class="goods-pic">
+				<img src="{$g.pic}" onerror="this.src='__STATIC__/admin/img/picture.png'" alt="">
+			</div>
+			<div class="goods-info">
+				<div class="goods-name">{$g.goodsname}</div>
+				{if $g.ggname}<div class="goods-gg">{$g.ggname}</div>{/if}
+			</div>
+			{if $order['ordertype']=='scoreshop'}
+			<div class="goods-price">
+				<div class="price">￥{$g.money_price} + {$g.score_price}{:t('积分')}</div>
+				<div class="num">×{$g.goodsnum}</div>
+			</div>
+			{else}
+			<div class="goods-price">
+				<div class="price">￥{$g.sell_price}</div>
+				<div class="num">×{$g.goodsnum}</div>
+			</div>
+			{/if}
+		</li>
+		{/foreach}
+	</ul>
+	{else/}
+	<div class="goods-empty">暂无商品信息</div>
+	{/if}
+</div>
+
+<!-- 配送时间线 -->
+<div class="card">
+	<div class="card-title"><i class="layui-icon layui-icon-date"></i>配送时间线</div>
+	<div class="timeline">
+		{foreach $timeLineList as $k => $node}
+		<div class="tl-node">
+			<div class="tl-dot-wrap">
+				{if $k < $timeLineIndex}
+				<div class="tl-dot done"></div>
+				{elseif $k == $timeLineIndex /}
+				<div class="tl-dot current">✓</div>
+				{else/}
+				<div class="tl-dot pending"></div>
+				{/if}
+			</div>
+			<div class="tl-content">
+				<div class="tl-title {if $k < $timeLineIndex}done{elseif $k == $timeLineIndex /}current{else/}pending{/if}">{$node.title}</div>
+				<div class="tl-time">{$node.desc}</div>
+			</div>
+		</div>
+		{/foreach}
+	</div>
+</div>
+{else/}
+<div style="text-align:center;color:#999;padding:80px 20px;font-size:16px;">
+	<i class="layui-icon layui-icon-face-cry" style="font-size:48px;color:#c8c8c8;display:block;margin-bottom:10px;"></i>
+	配送单不存在
+</div>
+{/if}
+
+{include file="public/js"/}
+<script>
+	function closeWin(){
+		var index = parent.layer.getFrameIndex(window.name);
+		parent.layer.close(index);
+	}
+	function copyText(obj){
+		var text = $(obj).parent().text().replace('复制','').trim();
+		if(navigator.clipboard && navigator.clipboard.writeText){
+			navigator.clipboard.writeText(text).then(function(){
+				layer.msg('复制成功');
+			});
+		}else{
+			var ta = document.createElement('textarea');
+			ta.value = text;
+			document.body.appendChild(ta);
+			ta.select();
+			document.execCommand('copy');
+			document.body.removeChild(ta);
+			layer.msg('复制成功');
+		}
+	}
+</script>
+{include file="public/copyright"/}
+</body>
+</html>

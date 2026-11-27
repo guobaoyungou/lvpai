@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>销售统计</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+		/* 表头统计口径提示：i 图标改为行内排布，与数值垂直居中对齐 */
+		th .layui-text-popover .layui-icon{position:static;top:auto;left:auto;vertical-align:middle;}
+		th .layui-textpopover-text{width:280px;}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row">
+        <div class="layui-card">
+			<div class="layui-card-header ">
+				<span class="breadcrumb_item">商城管理</span>
+				<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">销售统计</span>
+				{if input('param.isopen')==1}
+				<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>{/if}	
+			</div>
+			<div class="form-search-box">
+				<div class="layui-form layui-form-search" >
+					{if getcustom('school_product') && $need_school && $type==7}
+					<div class="layui-inline">
+						<div class="layui-input-inline">
+							<select name="school_id" lay-filter="school_id">
+								<option value="">请选择学校</option>
+								{volist name="schoollist" id="school"}
+								<option value="{$school.id}">{$school.name}</option>
+								{/volist}
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline">
+						<div class="layui-input-inline">
+							<select name="grade_id" id="grade_id">
+								<option value="">请选择班级</option>
+							</select>
+						</div>
+					</div>
+					{/if}
+
+					{if getcustom('shoporder_tongji_category')}
+						<div class="layui-inline">
+							<label class="layui-form-label">{if $bid > 0}平台{/if}分类</label>
+							<div class="layui-input-inline">
+								<select name="cid">
+									<option value="">全部</option>
+									{foreach $clist as $cv}
+										<option value="{$cv['id']}" {if $cv['id']==input('param.cid')}selected{/if}>{$cv['name']}</option>
+										{foreach $cv['child'] as $v}
+										<option value="{$v['id']}" {if $v['id']==input('param.cid')}selected{/if}>&nbsp;&nbsp;&nbsp;{$v['name']}</option>
+											{foreach $v['child'] as $v3}
+											<option value="{$v3['id']}" {if $v3['id']==input('param.cid')}selected{/if}>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{$v3['name']}</option>
+											{/foreach}
+										{/foreach}
+									{/foreach}
+								</select>
+							</div>
+						</div>
+						{if $bid > 0}
+							<div class="layui-inline">
+								<label class="layui-form-label">商家分类</label>
+								<div class="layui-input-inline">
+									<select name="cid2">
+										<option value="">全部</option>
+										{foreach $clist2 as $cv}
+											<option value="{$cv['id']}" {if $cv['id']==input('param.cid')}selected{/if}>{$cv['name']}</option>
+											{foreach $cv['child'] as $v}
+											<option value="{$v['id']}" {if $v['id']==input('param.cid')}selected{/if}>&nbsp;&nbsp;&nbsp;{$v['name']}</option>
+											{/foreach}
+										{/foreach}
+									</select>
+								</div>
+							</div>
+						{/if}
+					{/if}
+					{if getcustom('shoporder_tongji_business') && $bid==0}
+					<div class="layui-inline" style="text-align:left;width: 130px">
+						<div class="layui-input-block" style="margin-left: 0">
+							<select name="bid" lay-search lay-filter="bid">
+								<option value="">请选择商户</option>
+								{foreach $business_list as $k=>$v}
+								<option value="{$v.id}">{$v.name}</option>
+								{/foreach}
+							</select>
+						</div>
+					</div>
+					{/if}
+
+					<div class="layui-inline">
+						<label class="search-label">{:t('门店')}</label>
+						<div class="layui-input-inline">
+							<select name="mdid">
+								<option value="">全部</option>
+								{volist name="mendians" id="mendian"}
+								<option value="{$mendian.id}">{$mendian.name}</option>
+								{/volist}
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">配送方式</label>
+						<div class="layui-input-inline">
+							<select name="freight_id" lay-filter="freight_id">
+								<option value="">全部</option>
+								{volist name="freights" id="freight"}
+								<option value="{$freight.id}">{$freight.name}</option>
+								{/volist}
+							</select>
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">{:t('会员')}ID</label>
+						<div class="layui-input-inline">
+							<input type="text" name="mid" value="{$Request.param.mid}" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">下单时间</label>
+						<div class="layui-input-inline" style="width: 272px">
+							<input type="text" name="ctime" id="ctime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+						<label class="search-label">付款时间</label>
+						<div class="layui-input-inline" style="width: 272px">
+							<input type="text" name="paytime" id="paytime" autocomplete="off" class="layui-input">
+						</div>
+					</div>
+					<div class="layui-inline">
+					    <button class="layui-btn layuiadmin-button-btn" lay-submit="" lay-filter="LAY-app-forumreply-search" >查询</button>
+					</div>
+				</div>
+				<div class="button-box">
+					<button class="layui-btn layui-btn-primary layuiadmin-btn-list" data-form-export="{:url('tjexcel')}/type/{$Request.param.type}/mid/{$Request.param.mid}">导出</button>
+				</div>
+			</div>
+		<div class="col-md-12 margin-bottom-8">
+			<table class="layui-table " lay-skin="line" lay-size="lg">
+				<thead>
+					<tr>
+						<th>总销售数量：<span id="total_num" style="font-weight:bold"></span>
+							<div class="layui-text-popover layui-text-popover-size">
+								<i class="layui-icon layui-icon-about layui-default-link"></i>
+								<div class="layui-textpopover-div">
+									<div class="layui-textpopover-text">商城商品的销售数量，已扣除已退款商品的数量（包含退款中订单，不含已退款订单）</div>
+								</div>
+							</div>
+						</th>
+						<th>总销售金额：<span id="total_totalprice" style="font-weight:bold"></span>
+							<div class="layui-text-popover layui-text-popover-size">
+								<i class="layui-icon layui-icon-about layui-default-link"></i>
+								<div class="layui-textpopover-div">
+									<div class="layui-textpopover-text">商城商品的销售金额，已扣除已退款商品的退款金额，不含运费（包含退款中订单，不含已退款订单）</div>
+								</div>
+							</div>
+						</th>
+						{if $order_cost_hide==0}
+						<th>总商品成本：<span id="total_chengben" style="font-weight:bold"></span>
+							<div class="layui-text-popover layui-text-popover-size">
+								<i class="layui-icon layui-icon-about layui-default-link"></i>
+								<div class="layui-textpopover-div">
+									<div class="layui-textpopover-text">商品成本价×销售数量，已按退款金额比例折算</div>
+								</div>
+							</div>
+						</th>
+						<th>毛利润：<span id="total_lirun" style="font-weight:bold"></span>
+							<div class="layui-text-popover layui-text-popover-size">
+								<i class="layui-icon layui-icon-about layui-default-link"></i>
+								<div class="layui-textpopover-div">
+									<div class="layui-textpopover-text">毛利润 = 总销售金额 - 总商品成本</div>
+								</div>
+							</div>
+						</th>
+						{/if}
+					</tr> 
+				</thead>
+			</table>
+		</div>
+		<div class="layui-tab layui-tab-brief tab-status">
+			<ul class="layui-tab-title">
+				<li {if input('param.type')==''}class="layui-this"{/if} onclick="location.href='{:url('tongji')}'">按商品统计</li>
+				<li {if input('param.type')=='2'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/2'">按规格统计</li>
+				{if getcustom('shoptongji3')}
+				<li {if input('param.type')=='3'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/3'">销售统计</li>
+				<li {if input('param.type')=='4'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/4'">销售指标</li>
+				<li {if input('param.type')=='5'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/5'">销售转化率</li>
+				{/if}
+				{if getcustom('shopcatetj')}
+				<li {if input('param.type')=='6'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/6'">按商品分类统计</li>
+				{/if}
+				{if getcustom('school_product')}
+					{if $need_school==1}
+					<li {if input('param.type')=='7'}class="layui-this"{/if} onclick="location.href='{:url('tongji')}/type/7'">按学校班级统计</li>
+					{/if}
+				{/if}
+			</ul>
+	
+		</div>   
+		<div class="layui-card-body" >
+			<div class="col-md-12">
+				<table id="tabledata" lay-filter="tabledata"></table>
+			</div>
+		</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+  var table = layui.table;
+	var datawhere = {};
+	{if input('?param.status') && input('param.status')!==''}
+	datawhere['status'] = "{$Request.param.status}";
+	{/if}
+  //数据表
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,url: "{$Request.url}" //数据接口
+    ,page: true //开启分页
+		,autoSort:false
+		//,size:'sm'
+    ,cols: [[ //表头
+			//{type:"checkbox"},
+      {field: 'ph', title: '排名',width:70},
+      {field: 'goodsdata', title: '商品名称',width:370,templet:function(d){
+				return '<div class="flex"><div class="table-imgbox"><img src="'+d.pic+'" style="width:50px;height:50px"/></div><div style="width:300px;margin-left:10px">' + d.name + '</div></div>';
+      }},
+		  {if getcustom('school_product')}
+			  {if input('param.type')==7}
+				{field: 'school_info', title: '学校班级',},
+		  		{field: 'ggname', title: '商品规格'},
+			  {/if}
+		  {/if}
+			{if input('param.type')==2}
+			{field: 'ggname', title: '商品规格',},
+			{/if}
+		  {if getcustom('shoporder_tongji_business') && $bid==0}
+		  {field: 'business_name', title: '所属商户',},
+		  {/if}
+			{field: 'num',sort: true, title: '销售数量'},
+			{field: 'totalprice',sort: true, title: '销售金额'},
+      {field: 'avgprice',sort: true, title: '平均单价'},
+	  {if $order_cost_hide==0}
+		  {field: 'chengben',sort: true, title: '总商品成本'},
+		  {field: 'lirun',sort: true, title: '毛利润'},
+	  {/if}
+    ]]
+		,done:function(res, curr, count){
+			if(curr == 1){
+				$('#total_num').html(res.totaldata.num);
+				$('#total_totalprice').html(res.totaldata.totalprice);
+				$('#total_chengben').html(res.totaldata.chengben);
+				$('#total_lirun').html(res.totaldata.lirun);
+			}
+		}
+  });
+	//排序
+	table.on('sort(tabledata)', function(obj){
+		datawhere.field = obj.field;
+		datawhere.order = obj.type;
+		tableIns.reload({
+			initSort: obj,
+			where: datawhere
+		});
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#ctime',
+		type:'datetime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//日期范围选择
+	layui.laydate.render({ 
+		elem: '#paytime',
+		type:'datetime',
+		trigger: 'click',
+		range: '~' //或 range: '~' 来自定义分割字符
+	});
+	//检索
+	layui.form.on('submit(LAY-app-forumreply-search)', function(obj){
+		var field = obj.field
+		var olddatawhere = datawhere
+		datawhere = field
+		datawhere.field = olddatawhere.field
+		datawhere.order = olddatawhere.order
+		tableIns.reload({
+			where: datawhere,
+			page: {curr: 1}
+		});
+	})
+		{if getcustom('school_product')}
+		layui.form.on('select(school_id)',function(data){
+			var school_id = data.value;
+			//请求数据
+			$.ajax({
+				type: 'post',
+				dataType: 'json',
+				url: "{:url('SchoolClass/getGradeBySchoolId')}",
+				data: {
+					school_id: school_id
+				},
+				success: function(res) {
+					var gradelist = res.data
+					var optionHtml = '<option value="">请选择班级</option>';
+					for (let i in gradelist){
+						optionHtml +='<option value="'+gradelist[i].id+'">'+gradelist[i].name+'</option>'
+						for (let j in gradelist[i].child){
+							var child = gradelist[i].child[j]
+							optionHtml +='<option value="'+gradelist[i].id+'_'+child.id+'">&nbsp;&nbsp;&nbsp;'+child.name+'</option>'
+						}
+					}
+					$('#grade_id').html(optionHtml);
+					layui.form.render('select');
+				},
+				error: function() {
+					layer.msg('查询班级信息失败！请刷新页面。');
+				}
+			});
+		})
+		{/if}
+		//切换商户时联动更新门店和配送方式
+		{if getcustom('shoporder_tongji_business') && $bid==0}
+		layui.form.on('select(bid)',function(data){
+			var bid = data.value;
+			//请求数据
+			$.ajax({
+				type: 'post',
+				datatype: 'json',
+				url: "{:url('ShopOrder/getBusinessData')}",
+				data: {
+					bid: bid
+				},
+				success: function(res) {
+					if(res.code === 0){
+						//更新门店下拉框
+						var mendianHtml = '<option value="">全部</option>';
+						for (let i in res.data.mendians){
+							mendianHtml +='<option value="'+res.data.mendians[i].id+'">'+res.data.mendians[i].name+'</option>';
+						}
+						$('select[name="mdid"]').html(mendianHtml);
+								
+						//更新配送方式下拉框
+						var freightHtml = '<option value="">全部</option>';
+						for (let i in res.data.freights){
+							freightHtml +='<option value="'+res.data.freights[i].id+'">'+res.data.freights[i].name+'</option>';
+						}
+						$('select[name="freight_id"]').html(freightHtml);
+								
+						//重新渲染表单
+						layui.form.render('select');
+					}
+				},
+				error: function() {
+					layer.msg('加载门店和配送方式失败！请刷新页面。');
+				}
+			});
+		})
+		{/if}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

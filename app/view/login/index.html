@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{$webname}-管理登录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  <link rel="stylesheet" href="__STATIC__/admin/layui/css/layui.css" media="all">
+  <link rel="stylesheet" href="__STATIC__/admin/css/login.css?v=20261015" media="all">
+  <style>
+    .wxlogin-divider{position:relative;text-align:center;margin:22px 0 16px;color:#aaa;font-size:12px;}
+    .wxlogin-divider:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #e5e9eb;}
+    .wxlogin-divider span{position:relative;background:#fff;padding:0 12px;}
+    .wxlogin-entries{display:flex;gap:10px;}
+    .wxlogin-entry{flex:1;height:38px;line-height:36px;border:1px solid #e5e9eb;border-radius:4px;background:#fff;color:#555;font-size:13px;cursor:pointer;transition:all .2s;}
+    .wxlogin-entry:hover{border-color:#09bb07;color:#09bb07;}
+    .wxlogin-entry-member:hover{border-color:#2d7bff;color:#2d7bff;}
+    .wxlogin-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#09bb07;margin-right:6px;}
+    .wxlogin-entry-member .wxlogin-dot{background:#2d7bff;}
+    .wxqr-box{text-align:center;padding:16px 10px 6px;font-family:-apple-system,"Microsoft YaHei",Arial,sans-serif;}
+    .wxqr-tip{font-size:15px;color:#333;margin-bottom:12px;}
+    .wxqr-img{width:220px;height:220px;margin:0 auto;display:flex;align-items:center;justify-content:center;border:1px solid #e5e9eb;border-radius:4px;}
+    .wxqr-img img{width:100%;height:100%;}
+    .wxqr-loading,.wxqr-err{color:#999;font-size:13px;padding:20px;}
+    .wxqr-err{color:#e74c3c;}
+    .wxqr-status{font-size:14px;color:#2d7bff;margin:12px 0 6px;min-height:20px;}
+    .wxqr-hint{font-size:12px;color:#aaa;line-height:1.6;}
+    /* 扫码后原地绑定表单 */
+    .wxbind-form{padding:14px 18px 18px;font-family:-apple-system,"Microsoft YaHei",Arial,sans-serif;}
+    .wxbind-head{font-size:14px;color:#333;line-height:1.6;margin-bottom:14px;}
+    .wxbind-head b{color:#e74c3c;}
+    .wxbind-row{margin-bottom:12px;}
+    .wxbind-row label{display:block;font-size:12px;color:#666;margin-bottom:5px;text-align:left;}
+    .wxbind-input{width:100%;height:38px;line-height:38px;border:1px solid #e0e4e8;border-radius:4px;padding:0 10px;box-sizing:border-box;font-size:14px;color:#333;outline:none;transition:border-color .2s;}
+    .wxbind-input:focus{border-color:#2d7bff;}
+    .wxbind-btn{width:100%;height:40px;line-height:40px;border:none;border-radius:4px;background:#2d7bff;color:#fff;font-size:15px;cursor:pointer;margin-top:4px;}
+    .wxbind-btn:hover{background:#1d6ae8;}
+    .wxbind-btn:disabled{background:#a9c6f5;cursor:not-allowed;}
+    .wxbind-err{font-size:12px;color:#e74c3c;min-height:18px;margin-top:8px;text-align:left;}
+    .wxbind-foot{font-size:12px;color:#aaa;margin-top:10px;text-align:center;}
+    .wxbind-foot a{color:#2d7bff;cursor:pointer;}
+  </style>
+	{if $webinfo.ico}<link rel="shortcut icon" type="image/x-icon" href="{$webinfo.ico}" />{/if}
+</head>
+<body>
+  <!--dianda-->
+  <!-- #03152A #2E241B #50314F #344058 #20222A  -->
+  <div class="layadmin-user-login layadmin-user-display-show" id="LAY-user-login" style="padding-top:calc(50vh - 250px);{if $webinfo['adminloginbg']}background:url('{$webinfo.adminloginbg}');background-size:100% auto;{/if}" >
+    <div class="layadmin-user-login-main" bgimg style="position:relative;width:420px">
+      <div class="layadmin-user-login-box layadmin-user-login-header dianda-title" style="padding-bottom:0;">
+        <div>{$webname}后台登录</div>
+      </div>
+      <div class="layadmin-user-login-box layadmin-user-login-body layui-form" style="padding:20px 40px">
+        <div class="layui-form-item" style="margin-bottom:25px">
+          <label class="layadmin-user-login-icon layui-icon layui-icon-username" for="LAY-user-login-username"></label>
+          <input type="text" name="username" id="LAY-user-login-username" lay-verify="required" placeholder="用户名/手机号" class="layui-input" value="">
+        </div>
+        <div class="layui-form-item" id="pwd-login" style="margin-bottom:25px;{if $smslogin == 2 }display:none;{/if};">
+          <label class="layadmin-user-login-icon layui-icon layui-icon-password" for="LAY-user-login-password"></label>
+          <input type="password" name="password" id="LAY-user-login-password" lay-verify="required" placeholder="登录密码" class="layui-input" value="">
+        </div>
+        
+        <div class="layui-form-item" style="margin-bottom:25px">
+          <div class="layui-row">
+            <div class="layui-col-xs7">
+              <label class="layadmin-user-login-icon layui-icon layui-icon-vercode" for="LAY-user-login-vercode"></label>
+              <input type="text" name="captcha" id="LAY-user-login-vercode" lay-verify="required" placeholder="图形验证码" class="layui-input">
+            </div>
+            <div class="layui-col-xs5">
+              <div style="margin-left: 10px;">
+                <img src="{:captcha_src()}" class="layadmin-user-login-codeimg" id="LAY-user-get-vercode">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="layui-form-item" id="auto-login-item" style="margin-bottom: 20px;">
+          <input type="checkbox" name="remember" lay-skin="primary" title="下次自动登录" {if cookie('remember')==1}checked{/if}>
+          <!-- <a href="{:url('getpwd')}" class="layadmin-user-jump-change layadmin-link" style="margin-top: 7px;">忘记密码？</a> -->
+        </div>
+        <div class="layui-form-item" style="margin-top:30px;">
+          <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="LAY-user-login-submit">登 录</button>
+        </div>
+
+        {if !$wxlogin_close}
+        <div class="wxlogin-divider"><span>其他登录方式</span></div>
+        <div class="wxlogin-entries">
+          <button type="button" class="wxlogin-entry" id="wxlogin-admin" title="微信扫码登录管理后台">
+            <span class="wxlogin-dot"></span>微信扫码登录 · 管理后台
+          </button>
+          <button type="button" class="wxlogin-entry wxlogin-entry-member" id="wxlogin-member" title="微信扫码登录商城会员">
+            <span class="wxlogin-dot"></span>微信扫码登录 · 商城会员
+          </button>
+        </div>
+        {/if}
+
+        <div class="layui-form-item">
+          {if $smslogin == 1}
+          <a href="javascript:void(0)" class="layadmin-link" id="change-login-type" style="margin-top: 7px;float: left">
+            {if $smslogin != 2}短信登录{else}密码登录{/if}
+          </a>
+          {/if}
+
+          {if $reg_open}
+          <a href="{:url('reg')}" class="layadmin-user-jump-change layadmin-link" style="margin-top: 7px;">没有账号？前往注册</a>
+          {/if}
+        </div>
+
+      </div>
+    </div>
+		{if $webinfo['copyright'] || $webinfo['beian']}
+    <div class="layui-trans layadmin-user-login-footer" id="slideTest1" style="background:rgba(0,0,0,0.1);color:#eee;height:48px;line-height:48px;padding:0">
+			{$webinfo.copyright}&nbsp;&nbsp;&nbsp;<a href="http://beian.miit.gov.cn/" target="_blank" style="color:#eee">{$webinfo.beian}</a>
+    </div>
+		{/if}
+  </div>
+ 
+	{include file="public/js"/}
+  <script>
+    //dianda
+	$(function(){
+		$('#LAY-user-get-vercode').click(function(){
+			this.src = '{:captcha_src()}&dianda=&t='+ new Date().getTime();
+		})
+	});
+	//提交
+	var loading = false;
+	var form = layui.form
+	layui.form.on('submit(LAY-user-login-submit)', function(obj){
+		if(loading) return;
+		loading = true;
+		var index = layer.load();
+		$.post("",obj.field,function(data){
+			layer.close(index)
+			if(data.status==2){
+				$('#LAY-user-get-vercode').attr('src','{:captcha_src()}&t='+ new Date().getTime());
+			}
+			dialog(data.msg,data.status);
+			if (typeof(data.url) != "undefined" && data.url != ""){
+				setTimeout(function(){
+					if(window.parent != this.window){
+						window.parent.location.href = data.url;
+					}else{
+						window.location.href = data.url;
+					}
+				},1000)
+			}else{
+				loading = false;
+			}
+		})
+	});
+	$(document).keydown(function (e) {
+		if (e.keyCode === 13){
+			if($('.layui-layer-dialog').length==0){
+				$("button[lay-filter='LAY-user-login-submit']").trigger("click");
+			}else{
+				$('.layui-layer-btn0').trigger('click');
+			}
+		}
+	});
+
+	// ===== PC 微信扫码登录 =====
+	(function(){
+		var AID = {$wxlogin_aid};
+		var fromurl = decodeURIComponent('{:input("param.fromurl/s","")}');
+		var pollTimer = null, layerIdx = null, stopped = false;
+		function esc(s){ return $('<div>').text(s||'').html(); }
+		function openQr(target, title){
+			stopped = false;
+			var html = '<div class="wxqr-box">'
+				+ '<div class="wxqr-tip">请使用微信扫描二维码登录</div>'
+				+ '<div class="wxqr-img"><div class="wxqr-loading">二维码生成中…</div></div>'
+				+ '<div class="wxqr-status">等待扫码…</div>'
+				+ '<div class="wxqr-hint">扫码后在手机上确认，登录将自动完成</div>'
+				+ '</div>';
+			layerIdx = layer.open({type:1, title:title, area:['360px','430px'], content:html,
+				cancel:function(){ stopPoll(); }, end:function(){ stopPoll(); }});
+			$.get('/?s=/PhotoWxLogin/qrcode', {target:target, aid:AID, fromurl:fromurl}, function(res){
+				if(!res || res.status != 1){
+					$('.wxqr-img').html('<div class="wxqr-err">'+esc(res&&res.msg||'二维码生成失败')+'</div>');
+					$('.wxqr-status').text('生成失败');
+					return;
+				}
+				var scene = res.data.scene;
+				$('.wxqr-img').html('<img src="'+esc(res.data.qrcode)+'" alt="微信扫码" />');
+				poll(scene, target);
+			},'json').fail(function(){
+				$('.wxqr-img').html('<div class="wxqr-err">网络异常，请重试</div>');
+			});
+		}
+		function stopPoll(){ stopped = true; if(pollTimer){clearTimeout(pollTimer);pollTimer=null;} }
+		function poll(scene, target){
+			if(stopped) return;
+			$.get('/?s=/PhotoWxLogin/poll', {scene:scene}, function(res){
+				if(stopped) return;
+				if(!res){ return; }
+				if(res.status == 1 && res.msg == 'ok'){
+					$('.wxqr-status').text('登录成功，正在跳转…');
+					stopPoll();
+					setTimeout(function(){ location.href = res.data.url; }, 600);
+					return;
+				}
+				if(res.status == 1 && res.msg == 'waiting'){
+					pollTimer = setTimeout(function(){ poll(scene,target); }, 1500);
+					return;
+				}
+				// 失败/过期/未绑定
+				stopPoll();
+				$('.wxqr-status').text('');
+				var msg = res.msg || '登录失败';
+				if(/未绑定/.test(msg)){
+					// 微信未绑定：在弹层内嵌「账号+密码」表单，验证通过即绑定并登录
+					showBindForm(scene, target, msg);
+				}else{
+					layer.alert(msg, {title:'登录失败', icon:5});
+				}
+			},'json').fail(function(){
+				if(!stopped) pollTimer = setTimeout(function(){ poll(scene,target); }, 2000);
+			});
+		}
+		function showBindForm(scene, target, msg){
+			var isAdmin = (target === 'admin');
+			var acctLabel = isAdmin ? '管理账号' : '会员手机号';
+			var acctPh = isAdmin ? '请输入管理后台账号' : '请输入注册手机号';
+			var html = '<div class="wxbind-form">'
+				+ '<div class="wxbind-head">该微信尚未绑定账号。<br/>输入<b>' + acctLabel + '</b>和密码，验证通过即完成绑定并登录。</div>'
+				+ '<div class="wxbind-row"><label>' + acctLabel + '</label>'
+				+ '<input type="text" class="wxbind-input" id="wxbind-account" placeholder="' + acctPh + '" autocomplete="username" /></div>'
+				+ '<div class="wxbind-row"><label>密码</label>'
+				+ '<input type="password" class="wxbind-input" id="wxbind-pwd" placeholder="请输入密码" autocomplete="current-password" /></div>'
+				+ '<button type="button" class="wxbind-btn" id="wxbind-submit">绑定并登录</button>'
+				+ '<div class="wxbind-err" id="wxbind-err"></div>'
+				+ '<div class="wxbind-foot">绑定后，此微信即可直接扫码登录</div>'
+				+ '</div>';
+			// 复用当前弹层，替换内容（用 .wxqr-box 容器定位，不依赖 layer 内部 id）
+			// 注意：不调用 layer.style 改尺寸——layui 在内容替换后改尺寸会触发其内部 scrollHeight 异常
+			try{ layer.title('微信绑定登录', layerIdx); }catch(e){}
+			$('.wxqr-box').html(html);
+
+			$('#wxbind-account').focus();
+			function submitBind(){
+				var account = $.trim($('#wxbind-account').val());
+				var pwd = $('#wxbind-pwd').val();
+				if(!account || !pwd){ $('#wxbind-err').text('请填写账号和密码'); return; }
+				var $btn = $('#wxbind-submit').prop('disabled', true).text('绑定中…');
+				$('#wxbind-err').text('');
+				$.get('/?s=/PhotoWxLogin/bindAndLogin', {scene:scene, account:account, password:pwd}, function(r){
+					if(r && r.status == 1 && r.msg == 'ok'){
+						$('#wxbind-err').css('color','#09bb07').text('绑定成功，正在跳转…');
+						setTimeout(function(){ location.href = r.data.url; }, 600);
+						return;
+					}
+					$('#wxbind-err').text((r && r.msg) || '绑定失败，请重试');
+					$btn.prop('disabled', false).text('绑定并登录');
+				},'json').fail(function(){
+					$('#wxbind-err').text('网络异常，请重试');
+					$btn.prop('disabled', false).text('绑定并登录');
+				});
+			}
+			$('#wxbind-submit').on('click', submitBind);
+			$('#wxbind-pwd').on('keydown', function(e){ if(e.keyCode === 13){ submitBind(); } });
+		}
+		$('#wxlogin-admin').on('click', function(){ openQr('admin','微信扫码登录 · 管理后台'); });
+		$('#wxlogin-member').on('click', function(){ openQr('member','微信扫码登录 · 商城会员'); });
+	})();
+
+    
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

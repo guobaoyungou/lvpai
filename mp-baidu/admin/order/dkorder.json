@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "代客下单",
+  "navigationStyle": "custom",
+  "component": true,
+  "usingComponents": {
+    "uni-data-picker": "/components/uni-data-picker/uni-data-picker",
+    "gk-city": "/components/gk-city/gk-city"
+  }
+}

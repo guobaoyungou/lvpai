@@ -1,0 +1,40 @@
+# ===== 敏感配置（含数据库密码/密钥，禁止入库）=====
+.env
+config.php
+
+# ===== 数据库导出（根级业务数据导出；install/ 与 docs/sql/ 的部署 SQL 保留）=====
+/*.sql
+
+# ===== 运行时 / 依赖 / 编译中间产物 =====
+runtime/
+vendor/
+node_modules/
+uniapp_build/dist/
+uniapp_build/package-lock.json
+
+# ===== 备份 / 临时 / 副本 =====
+h5_backup_*/
+*.bak
+*.bak.*
+index-副本.php
+1.txt
+_clear_cache.php
+.phpunit.result.cache
+
+# ===== IDE / 服务器杂项 =====
+.qoder/
+.user.ini
+MP_verify_*.txt
+JpC69Osg5I.txt
+gQaVmJuGGQ.txt
+keMTGMZscU.txt
+NKliYIfLkC.txt
+ovDNr088GF.txt
+qFeJDgl3lv.txt
+SkADYA4JP3.txt
+UGepdOdMXT.txt
+zD3jHhveP4.txt
+tencent*.txt
+
+# ===== 用户上传业务数据 =====
+upload/

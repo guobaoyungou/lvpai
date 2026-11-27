@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>采样详情</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.ga-note{color:#9aa4b2;font-size:12px;line-height:1.8}
+	.ga-meta{margin:0 0 14px;padding:9px 14px;background:#f7fbff;border:1px solid #e6f0fa;border-radius:4px;font-size:12px;color:#5b6b7f;line-height:2}
+	.ga-meta span{margin-right:20px;white-space:nowrap}
+	.ga-meta b{color:#1f2733;font-weight:600}
+	.ga-sec{font-size:13px;font-weight:600;color:#1f2733;margin:16px 0 8px}
+	.ga-sec:first-child{margin-top:0}
+	.ga-answer{margin:0;padding:14px 16px;background:#fbfbfc;border:1px solid #eef0f4;border-radius:4px;font-family:"PingFang SC","Microsoft YaHei",Menlo,Consolas,monospace;font-size:13px;line-height:1.9;color:#3d4654;white-space:pre-wrap;word-break:break-word;max-height:46vh;overflow:auto}
+	.ga-grid{width:100%;border-collapse:collapse;font-size:13px;color:#4a5568;background:#fff}
+	.ga-grid th{background:#fafbfc;color:#8a94a6;font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid #eef0f4;white-space:nowrap}
+	.ga-grid td{padding:8px 10px;border-bottom:1px solid #f4f6f9;line-height:1.7;word-break:break-all}
+	.ga-empty{padding:22px 12px;text-align:center;color:#a6afbd;font-size:13px}
+	.ga-caveat{margin-top:14px;padding:10px 14px;background:#fafbfc;border:1px dashed #e3e6eb;border-radius:4px;color:#7b8496;font-size:12px;line-height:1.9}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          <i class="fa fa-file-text-o"></i> 采样详情 #{$info.id}
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <!-- 只读事实行：采样时的上下文快照，用于解释后续指标波动 -->
+          <div class="ga-meta">
+            <span>问题：<b>{$info.question_html}</b></span><br>
+            <span>引擎：<b>{$info.engine_text_html}</b></span>
+            <span>模型：<b>{if $info['model_name']}{$info.model_name}{else}—{/if}</b></span>
+            <span>采样时间：<b>{$info.sample_time_text}</b></span>
+            <span>录入时间：<b>{$info.create_time_text}</b></span>
+            <span>成本：<b>{$info.cost}</b> 元</span>
+            <span>引用数：<b>{$selfCount}</b> 条自有 / 共 <b>{:count($cites)}</b> 条</span>
+            <span>回答哈希：<b>{$info.answer_hash}</b></span>
+          </div>
+
+          <p class="ga-sec">回答全文（原始粘贴内容，未做任何改写）</p>
+          <pre class="ga-answer">{$info.answer_html}</pre>
+
+          <p class="ga-sec">引用列表（按回答中的出现顺序）</p>
+          <table class="ga-grid">
+            <thead>
+              <tr>
+                <th style="width:60px;">序号</th>
+                <th style="width:240px;">域名</th>
+                <th>URL</th>
+                <th style="width:110px;">引用类型</th>
+                <th style="width:100px;">归属</th>
+              </tr>
+            </thead>
+            <tbody>
+              {if !$cites}
+              <tr><td colspan="5" class="ga-empty">该回答里没有抽到 http/https 链接（裸域名与纯品牌提及不计入引用）</td></tr>
+              {/if}
+              {foreach $cites as $c}
+              <tr>
+                <td>{$c.rank_no}</td>
+                <td>{$c.domain}</td>
+                <td><a href="{$c.url}" target="_blank" rel="noreferrer noopener">{$c.url}</a></td>
+                <td>{$c.cite_type}</td>
+                <td>
+                  <span class="status-btn {if intval($c['is_self'])==1}status-green{else}status-gray{/if}">{$c.self_text}</span>
+                </td>
+              </tr>
+              {/foreach}
+            </tbody>
+          </table>
+
+          <div class="ga-caveat">
+            <b>为什么有的自家链接显示「站外」：</b>本轮的自有域名判定是「链接 host 与当前后台访问域名严格一致」，
+            同一站点的 www / 裸域、H5 域名、小程序来源域名都会被判成站外；多域名归属要等 P1 做域名白名单。<br>
+            <b>引用类型</b>本轮统一记为「未分类」，P1 再按正文链接 / 品牌提及 / 媒体转载细分。<br>
+            <b>口径提醒：</b>样本来自人工粘贴的引擎回答，API 侧结果不等于 App 侧真实回答，指标只看趋势，不对外承诺绝对值。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	{include file="public/copyright"/}
+</body>
+</html>
