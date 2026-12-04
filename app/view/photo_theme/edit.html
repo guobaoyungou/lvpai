@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>主题模板设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+  <script src="__STATIC__/admin/js/address3.js"></script>
+  <style>
+  .theme-cover-preview{width:120px;border:1px solid #eee;border-radius:4px;background:#f6f7f9}
+  .theme-cover-preview img{width:100%;display:block;border-radius:4px}
+  .theme-tip{color:#999;font-size:12px;line-height:1.7}
+  .theme-section-title{margin:26px 0 14px;padding-left:10px;border-left:3px solid #8b7bc7;color:#333;font-size:15px;font-weight:600;}
+  .theme-checkbox-line{min-height:36px;line-height:36px;}
+  .theme-checkbox-line .layui-form-checkbox{margin-right:18px;margin-bottom:4px;}
+  .theme-share-preview{width:100px;height:100px;object-fit:cover;border:1px solid #eee;border-radius:4px;background:#fafafa;}
+  .theme-tpl-grid{display:flex;flex-wrap:wrap;gap:10px;max-height:430px;overflow:auto;border:1px solid #eee;border-radius:4px;padding:12px;background:#fafbfc}
+  .theme-tpl-item{position:relative;width:150px;border:1px solid #e5e6eb;border-radius:6px;background:#fff;overflow:hidden;cursor:pointer;transition:.15s;}
+  .theme-tpl-item:hover{border-color:#8b7bc7;}
+  .theme-tpl-item.on{border-color:#8b7bc7;box-shadow:0 0 0 1px #8b7bc7 inset;}
+  .theme-tpl-item .theme-tpl-check{display:block!important;position:absolute;right:6px;top:6px;z-index:2;width:18px;height:18px;margin:0;cursor:pointer;accent-color:#8b7bc7;}
+  .theme-tpl-item img{width:100%;height:110px;object-fit:cover;display:block;background:#f3f4f6;}
+  .theme-tpl-item .nm{font-size:12px;line-height:18px;height:36px;overflow:hidden;padding:5px 7px 0;color:#333;}
+  .theme-tpl-item .mt{font-size:11px;color:#999;padding:2px 7px 6px;}
+  .theme-tpl-empty{width:100%;text-align:center;color:#999;padding:30px 0;}
+  </style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">
+          {if !$info['id']}<i class="fa fa-plus"></i> 添加主题模板{else}<i class="fa fa-pencil"></i> 编辑主题模板{/if}
+          <i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+        </div>
+        <div class="layui-card-body" pad15>
+          <form class="layui-form" id="theme-form" novalidate>
+            <input type="hidden" name="info[id]" value="{$info.id}">
+            <div class="layui-form-item">
+              <label class="layui-form-label">主题名称：</label>
+              <div class="layui-input-inline" style="width:420px;">
+                <input type="text" name="info[name]" value="{$info.name}" lay-verify="required" lay-verType="tips" autocomplete="off" class="layui-input" placeholder="如：国风粉色婚纱礼服">
+              </div>
+              <div class="layui-input-inline" style="width:auto;margin-left:10px;">
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="btn-theme-auto">自动匹配标签/分类</button>
+              </div>
+              <div class="layui-form-mid layui-word-aux">按名称与说明的关键词规则匹配，结果会覆盖下方两项，仍可手动调整</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">媒体类型：</label>
+              <div class="layui-input-inline" style="width:auto;">
+                <input type="radio" name="info[media_type]" value="photo" title="照片" {if $info['media_type']=='photo' || !$info['id']}checked{/if}>
+                <input type="radio" name="info[media_type]" value="video" title="视频" {if $info['media_type']=='video'}checked{/if}>
+                <input type="radio" name="info[media_type]" value="music" title="音乐" {if $info['media_type']=='music'}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">照片/视频主题按关联模板封面展示；音乐主题为音乐类内容</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">主题说明：</label>
+              <div class="layui-input-inline" style="width:640px;">
+                <textarea name="info[description]" class="layui-textarea" style="height:90px" placeholder="介绍主题包含的风格与适合人群">{$info.description}</textarea>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">创作分类：</label>
+              <div class="layui-input-inline" style="width:460px;">
+                <select name="category_ids" id="theme-category-ids" xm-select="themeCategorySel" xm-select-search>
+                  <option value="">--请选择--</option>
+                  {foreach $categories as $cate}
+                  <option value="{$cate.id}" {if in_array($cate['id'],$selectedCategoryIds)}selected{/if}>{$cate.pre|raw}{$cate.name}</option>
+                  {/foreach}
+                </select>
+              </div>
+              <div class="layui-form-mid layui-word-aux">读取「创作 → 创作分类」，下拉菜单多选，保存全部所选分类</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">适合标签：</label>
+              <div class="layui-input-inline theme-checkbox-line" style="width:640px;">
+                <input type="radio" name="info[tag_id]" value="0" title="暂不设置" {if empty($info['tag_id'])}checked{/if}>
+                {if empty($tagList)}<span class="theme-tip">暂无启用标签，可在「创作 → 适合标签」中维护</span>{/if}
+                {foreach $tagList as $tag}
+                <input type="radio" name="info[tag_id]" value="{$tag.id}" title="{$tag.name}{$tag.disabled_text}" {if intval($info['tag_id'])==intval($tag['id'])}checked{/if}>
+                {/foreach}
+              </div>
+              <div class="layui-form-mid layui-word-aux">单选，标签在「创作 → 适合标签」中维护</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">商品分组：</label>
+              <div class="layui-input-inline theme-checkbox-line" style="width:640px;">
+                {if empty($productGroups)}<span class="theme-tip">暂无商品分组，请先在商城中维护</span>{/if}
+                {foreach $productGroups as $group}
+                <input type="checkbox" name="info[gid][]" value="{$group.id}" {if in_array($group['id'],$info['gid_arr'])}checked{/if} title="{$group.name}" lay-skin="primary">
+                {/foreach}
+              </div>
+              <div class="layui-form-mid layui-word-aux">读取商城商品分组，支持多选</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">商品服务：</label>
+              <div class="layui-input-inline theme-checkbox-line" style="width:640px;">
+                {if empty($productServices)}<span class="theme-tip">暂无商品服务，请先在商城中维护</span>{/if}
+                {foreach $productServices as $service}
+                <input type="checkbox" name="info[fwid][]" value="{$service.id}" {if in_array($service['id'],$info['fwid_arr'])}checked{/if} title="{$service.name}" lay-skin="primary">
+                {/foreach}
+              </div>
+              <div class="layui-form-mid layui-word-aux">读取当前商户的商品服务，支持多选</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">模板地点：</label>
+              <div style="display:flex;flex-direction:column;">
+                <div class="areaDiv" style="margin-bottom:8px">
+                  <div class="layui-input-inline" style="width:150px">
+                    <select name="info[province]" id="province" lay-filter="province"></select>
+                  </div>
+                  <div class="layui-input-inline" style="width:150px">
+                    <select name="info[city]" id="city" lay-filter="city"></select>
+                  </div>
+                  <div class="layui-input-inline" style="width:150px">
+                    <select name="info[district]" id="district" lay-filter="district"></select>
+                  </div>
+                </div>
+                <div class="adressDiv">
+                  <div class="layui-input-inline w500">
+                    <input type="text" id="address" name="info[address]" class="layui-input layui-input-search" value="{$info.address}" placeholder="详细地址，如：XX市XX区XX路XX号" autocomplete="off">
+                    <div style="position:absolute;width:500px;z-index:100;" class="search-keywords"></div>
+                  </div>
+                  <button class="layui-btn layui-btn-primary" id="searchbtn">搜索</button>
+                </div>
+                <div class="layui-form-mid layui-word-aux">与商户地址同款：选省市区后输入详细地址搜索，或在下方地图点选定位；选填</div>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div id="l-map" style="width:600px;height:350px">地图加载中...</div>
+              <div style="margin-left:160px;margin-top:10px">
+                <div class="layui-input-inline" style="width:200px">
+                  <input type="text" name="info[longitude]" id="mapjd" class="layui-input" value="{$info.longitude}"/>
+                </div>
+                <div class="layui-input-inline" style="width:200px">
+                  <input type="text" name="info[latitude]" id="mapwd" class="layui-input" value="{$info.latitude}"/>
+                </div>
+                <!-- 存储后端传的地图类型，默认腾讯地图 -->
+                <input type="hidden" id="map_type" value="{$map_type|default='qq'}"/>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">主题封面：</label>
+              <div class="layui-input-inline" style="width:420px;">
+                <div class="layui-word-aux">自动使用所关联模板的封面；多个模板在主题详情头部轮播展示，无需单独上传。</div>
+              </div>
+              <div id="coverPreview" style="float:left;padding-top:10px;margin-left:110px;clear:both;">
+                {if $info['cover_url']}<div class="theme-cover-preview"><img src="{$info.cover_url}" alt="主题封面预览"></div>{/if}
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">选择模式：</label>
+              <div class="layui-input-inline" style="width:560px;">
+                <input type="radio" name="info[select_mode]" value="0" title="多选批量（主题基础价+超额费）" {if !$info['id'] || empty($info['select_mode'])}checked{/if}>
+                <input type="radio" name="info[select_mode]" value="1" title="单选（按所选模板价格计费）" {if $info['id'] && !empty($info['select_mode'])}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">单选模式：用户只能选一种模板，按该模板自身价格/计费方式下单，适合证件照等按规格定价主题</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">基础价：</label>
+              <div class="layui-input-inline" style="width:130px;">
+                <input type="text" name="info[base_price]" value="{$info.base_price}" class="layui-input" placeholder="0 = 免费基础价">
+              </div>
+              <div class="layui-form-mid layui-word-aux">元；选择主题内任意模板均先收取基础价</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">包含数量：</label>
+              <div class="layui-input-inline" style="width:130px;">
+                <input type="text" name="info[included_count]" value="{$info.included_count}" class="layui-input" placeholder="如：3">
+              </div>
+              <div class="layui-form-mid layui-word-aux">个；基础价包含的模板数量，选不满不退差价</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">超额单价：</label>
+              <div class="layui-input-inline" style="width:130px;">
+                <input type="text" name="info[extra_price]" value="{$info.extra_price}" class="layui-input" placeholder="如：20">
+              </div>
+              <div class="layui-form-mid layui-word-aux">元/个；已选数量超过包含数量时，每多选一个加收此金额</div>
+            </div>
+            <div class="theme-section-title">营销与购买规则</div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">会员等级折扣：</label>
+              <div class="layui-input-inline" style="width:320px;">
+                <input type="radio" name="info[member_level_discount_status]" value="-1" title="跟随系统" {if !$info['id'] || $info['member_level_discount_status']==-1}checked{/if}>
+                <input type="radio" name="info[member_level_discount_status]" value="1" title="参与" {if $info['id'] && $info['member_level_discount_status']==1}checked{/if}>
+                <input type="radio" name="info[member_level_discount_status]" value="0" title="不参与" {if $info['id'] && $info['member_level_discount_status']==0}checked{/if}>
+              </div>
+              <div class="layui-form-mid layui-word-aux">折扣作用于基础价和超额模板费；跟随系统时读取商城会员等级折扣开关</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">分销设置：</label>
+              <div class="layui-input-block">
+                <input type="radio" name="info[commissionset]" value="0" title="按照会员等级" {if !$info['id'] || $info['commissionset']==0}checked{/if} lay-filter="themeCommission">
+                <input type="radio" name="info[commissionset]" value="1" title="单独设置提成比例" {if $info['id'] && $info['commissionset']==1}checked{/if} lay-filter="themeCommission">
+                <input type="radio" name="info[commissionset]" value="2" title="单独设置提成金额" {if $info['id'] && $info['commissionset']==2}checked{/if} lay-filter="themeCommission">
+                <input type="radio" name="info[commissionset]" value="3" title="分销送积分" {if $info['id'] && $info['commissionset']==3}checked{/if} lay-filter="themeCommission">
+                <input type="radio" name="info[commissionset]" value="-1" title="不参与分销" {if $info['id'] && $info['commissionset']==-1}checked{/if} lay-filter="themeCommission">
+              </div>
+              <div class="layui-form-mid layui-word-aux">主题订单按所选模板分摊金额；每个订单为一套主题成品，一级/二级提成按各自上级会员等级计算</div>
+            </div>
+            {foreach [1,2,3] as $commissionType}
+            <div class="theme-commission-panel" data-type="{$commissionType}" {if $info['commissionset']!=$commissionType}style="display:none;"{/if}>
+              {if empty($agentLevels)}<div class="theme-tip">暂无具有分销权限的会员等级，请先在会员等级中配置</div>{/if}
+              {foreach $agentLevels as $level}
+              <div class="layui-form-item">
+                <label class="layui-form-label">{$level.name}：</label>
+                <div class="layui-input-inline" style="width:150px;">一级({if $commissionType==1}%{elseif $commissionType==2}元{else}积分{/if})<input type="text" name="commissiondata{$commissionType}[{$level.id}][commission1]" value="{$commissionRows[$commissionType][$level.id]['commission1']|default=0}" class="layui-input"></div>
+                {if $level['can_agent']>1}<div class="layui-input-inline" style="width:150px;">二级({if $commissionType==1}%{elseif $commissionType==2}元{else}积分{/if})<input type="text" name="commissiondata{$commissionType}[{$level.id}][commission2]" value="{$commissionRows[$commissionType][$level.id]['commission2']|default=0}" class="layui-input"></div>{/if}
+              </div>
+              {/foreach}
+            </div>
+            {/foreach}
+            <div class="layui-form-item">
+              <label class="layui-form-label">积分抵扣：</label>
+              <div class="layui-input-inline" style="width:560px;">
+                <input type="radio" name="info[scoredkmaxset]" value="0" title="按照系统设置抵扣" {if !$info['id'] || $info['scoredkmaxset']==0}checked{/if} lay-filter="themeScore">
+                <input type="radio" name="info[scoredkmaxset]" value="1" title="单独设置抵扣比例" {if $info['id'] && $info['scoredkmaxset']==1}checked{/if} lay-filter="themeScore">
+                <input type="radio" name="info[scoredkmaxset]" value="2" title="单独设置抵扣金额" {if $info['id'] && $info['scoredkmaxset']==2}checked{/if} lay-filter="themeScore">
+                <input type="radio" name="info[scoredkmaxset]" value="-1" title="不可用积分抵扣" {if $info['id'] && $info['scoredkmaxset']==-1}checked{/if} lay-filter="themeScore">
+              </div>
+            </div>
+            <div class="layui-form-item" id="theme-score-limit" {if $info['scoredkmaxset']!=1 && $info['scoredkmaxset']!=2}style="display:none;"{/if}>
+              <label class="layui-form-label">最多抵扣：</label>
+              <div class="layui-input-inline" style="width:150px;"><input type="text" name="info[scoredkmaxval]" value="{$info.scoredkmaxval|default=0}" class="layui-input"></div>
+              <div class="layui-form-mid layui-word-aux" id="theme-score-unit">{$info.scoredkmaxset==1?'%':'元'}</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">销量：</label>
+              <div class="layui-input-inline" style="width:150px;"><input type="text" name="info[sales]" value="{$info.sales|default=0}" class="layui-input"></div>
+              <div class="layui-form-mid layui-word-aux">基础销量；实际支付的每个模板订单另计 1，退款订单不计入</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">显示条件：</label>
+              <div class="layui-input-inline theme-checkbox-line" style="width:800px;">
+                <input type="checkbox" name="info[showtj][]" value="-1" title="所有人" lay-skin="primary" {if in_array('-1',$info['showtj_arr'])}checked{/if}>
+                <input type="checkbox" name="info[showtj][]" value="-2" title="未登录用户" lay-skin="primary" {if in_array('-2',$info['showtj_arr'])}checked{/if}>
+                <input type="checkbox" name="info[showtj][]" value="0" title="关注用户" lay-skin="primary" {if in_array('0',$info['showtj_arr'])}checked{/if}>
+                {foreach $memberLevels as $level}<input type="checkbox" name="info[showtj][]" value="{$level.id}" title="{$level.name}" lay-skin="primary" {if in_array($level['id'],$info['showtj_arr'])}checked{/if}>{/foreach}
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">购买条件：</label>
+              <div class="layui-input-inline theme-checkbox-line" style="width:800px;">
+                <input type="checkbox" name="info[gettj][]" value="-1" title="所有人" lay-skin="primary" {if in_array('-1',$info['gettj_arr'])}checked{/if}>
+                <input type="checkbox" name="info[gettj][]" value="0" title="关注用户" lay-skin="primary" {if in_array('0',$info['gettj_arr'])}checked{/if}>
+                {foreach $memberLevels as $level}<input type="checkbox" name="info[gettj][]" value="{$level.id}" title="{$level.name}" lay-skin="primary" {if in_array($level['id'],$info['gettj_arr'])}checked{/if}>{/foreach}
+              </div>
+              <div class="layui-form-mid layui-word-aux">未登录访客仅可浏览；下单时服务端再次校验，不满足条件不可购买</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">关联模板：</label>
+              <div class="layui-input-inline" style="width:840px;">
+                <div class="theme-tip" style="margin-bottom:8px;">仅展示已上架且未被其他主题关联的照片模板（单张照片生成）；当前主题已关联的模板仍会保留，便于编辑。</div>
+                <div class="theme-tpl-grid" id="theme-tpl-grid">
+                  {if empty($templates)}
+                  <div class="theme-tpl-empty">暂无可关联的照片模板</div>
+                  {/if}
+                  {foreach $templates as $tpl}
+                  <div class="theme-tpl-item {if $tpl['checked']}on{/if}" data-id="{$tpl.id}">
+                    <input class="theme-tpl-check" type="checkbox" name="template_ids[]" value="{$tpl.id}" {if $tpl['checked']}checked{/if} aria-label="选择{$tpl.name}">
+                    <img src="{$tpl.cover_url}" alt="{$tpl.name}">
+                    <div class="nm">{$tpl.name}</div>
+                    <div class="mt">可关联</div>
+                  </div>
+                  {/foreach}
+                </div>
+              </div>
+            </div>
+            <div class="theme-section-title">分享设置</div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">分享标题：</label>
+              <div class="layui-input-inline" style="width:420px;">
+                <input type="text" name="info[sharetitle]" value="{$info.sharetitle}" class="layui-input" placeholder="默认为主题名称">
+              </div>
+              <div class="layui-form-mid layui-word-aux">用于主题分享卡片标题，留空使用主题名称</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">分享图标：</label>
+              <input type="hidden" name="info[sharepic]" id="theme-sharepic" value="{$info.sharepic}">
+              <button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="theme-sharepic" upload-preview="theme-sharepic-preview" onclick="uploader(this)">上传图片</button>
+              <div class="layui-form-mid layui-word-aux" style="margin-left:10px;">建议尺寸400×400像素，留空使用主题封面</div>
+              <div id="theme-sharepic-preview" class="picsList-class-padding" style="clear:both;">
+                <img src="{$info.sharepic_url}" class="theme-share-preview" alt="分享图标预览" {if !$info['sharepic_url']}style="display:none;"{/if}>
+              </div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">分享描述：</label>
+              <div class="layui-input-inline" style="width:520px;">
+                <input type="text" name="info[sharedesc]" value="{$info.sharedesc}" class="layui-input" placeholder="默认为主题说明">
+              </div>
+              <div class="layui-form-mid layui-word-aux">用于主题分享卡片摘要，留空使用主题说明</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">序号：</label>
+              <div class="layui-input-inline" style="width:130px;">
+                <input type="text" name="info[sort]" value="{$info.sort|default=0}" class="layui-input">
+              </div>
+              <div class="layui-form-mid layui-word-aux">用于排序，越大越靠前</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label">状态：</label>
+              <div class="layui-input-inline" style="width:560px;">
+                <input type="radio" name="info[status]" value="1" title="已上架" {if !$info['id'] || $info['status']==1}checked{/if} lay-filter="themeStatus">
+                <input type="radio" name="info[status]" value="0" title="未上架" {if $info['id'] && $info['status']==0}checked{/if} lay-filter="themeStatus">
+                <input type="radio" name="info[status]" value="2" title="设置上架时间" {if $info['id'] && $info['status']==2}checked{/if} lay-filter="themeStatus">
+                <input type="radio" name="info[status]" value="3" title="设置上架周期" {if $info['id'] && $info['status']==3}checked{/if} lay-filter="themeStatus">
+              </div>
+            </div>
+            <div class="layui-form-item" id="theme-status-time" {if $info['status']!=2}style="display:none;"{/if}>
+              <label class="layui-form-label">上架时间：</label>
+              <div class="layui-input-inline" style="width:200px;"><input type="text" name="info[start_time]" id="theme-start-time" value="{$info.start_time}" class="layui-input" autocomplete="off"></div>
+              <div class="layui-form-mid">到</div>
+              <div class="layui-input-inline" style="width:200px;"><input type="text" name="info[end_time]" id="theme-end-time" value="{$info.end_time}" class="layui-input" autocomplete="off"></div>
+            </div>
+            <div class="layui-form-item" id="theme-status-hours" {if $info['status']!=3}style="display:none;"{/if}>
+              <label class="layui-form-label">上架周期：</label>
+              <div class="layui-input-inline" style="width:130px;"><input type="text" name="info[start_hours]" id="theme-start-hours" value="{$info.start_hours}" class="layui-input" autocomplete="off"></div>
+              <div class="layui-form-mid">到</div>
+              <div class="layui-input-inline" style="width:130px;"><input type="text" name="info[end_hours]" id="theme-end-hours" value="{$info.end_hours}" class="layui-input" autocomplete="off"></div>
+              <div class="layui-form-mid layui-word-aux">结束时间小于开始时间表示跨天</div>
+            </div>
+            <div class="layui-form-item">
+              <label class="layui-form-label"></label>
+              <div class="layui-input-block">
+                <button class="layui-btn" type="submit">提 交</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  layui.form.render('radio');
+  layui.form.render('checkbox');
+  if(layui.formSelects) layui.formSelects.render();
+  var themeForm=document.getElementById('theme-form');
+  function themeMessage(msg,status){layer.msg(msg,{icon:status==1?1:2});}
+  // jQuery 1.12 不能可靠序列化 FormData，转换为普通字段数组后提交。
+  function themeFields(form){
+    var fields=form.querySelectorAll('input[name],textarea[name],select[name]');
+    var values=[];
+    Array.prototype.forEach.call(fields,function(el){
+      if(!el.name || el.disabled || (el.type==='checkbox'&&!el.checked) || (el.type==='radio'&&!el.checked)) return;
+      values.push({name:el.name,value:el.value});
+    });
+    return values;
+  }
+  // 勾选关联模板后，取第一张已勾选模板封面做识别，自动回填：适合标签（radio）+创作分类（formSelects 追加）；可手动改
+  var aiTagTimer=null;
+  function aiTagSuggestDebounce(){
+    if(aiTagTimer) clearTimeout(aiTagTimer);
+    aiTagTimer=setTimeout(function(){
+      var checked=document.querySelector('#theme-tpl-grid input[name="template_ids[]"]:checked');
+      if(!checked) return;
+      var item=checked.closest('.theme-tpl-item');
+      var img=item?item.querySelector('img'):null;
+      var src=img?img.getAttribute('src'):'';
+      if(!src) return;
+      var name=document.querySelector('#theme-form input[name="info[name]"]');
+      $.post("{:url('aiTagSuggest')}",{image:src,name:name?name.value:''},function(data){
+        if(!data) return;
+        var matched=[];
+        if(data.tag && data.tag.status==1){
+          var radio=document.querySelector('input[name="info[tag_id]"][value="'+data.tag.tag_id+'"]');
+          if(radio){radio.checked=true;matched.push('标签-'+data.tag.tag_name);}
+        }
+        if(data.category && data.category.status==1 && layui.formSelects){
+          layui.formSelects.value('themeCategorySel',[data.category.tag_id],true);
+          matched.push('分类-'+data.category.tag_name);
+        }
+        if(!matched.length) return;
+        layui.form.render('radio');
+        layer.msg('已按封面自动匹配：'+matched.join(' / '),{icon:1});
+      },'json');
+    },600);
+  }
+  document.querySelectorAll('.theme-tpl-item').forEach(function(el){
+    var input=el.querySelector('.theme-tpl-check');
+    if(!input) return;
+    input.addEventListener('change',function(){el.classList.toggle('on',input.checked);aiTagSuggestDebounce();});
+    el.addEventListener('click',function(e){
+      if(e.target===input) return;
+      e.preventDefault();
+      input.click();
+    });
+  });
+  // 主题「自动匹配」按钮：不依赖封面图，按名称+说明关键词规则整体重填适合标签与创作分类
+  var btnThemeAuto=document.getElementById('btn-theme-auto');
+  if(btnThemeAuto) btnThemeAuto.addEventListener('click',function(){
+    var name=document.querySelector('#theme-form input[name="info[name]"]');
+    if(!name || !name.value.trim()){layer.msg('请先填写主题名称',{icon:2});return;}
+    var desc=document.querySelector('#theme-form textarea[name="info[description]"]');
+    var idEl=document.querySelector('#theme-form input[name="info[id]"]');
+    var loading=layer.load(2);
+    $.post("{:url('themeAutoMatch')}",{name:name.value,description:desc?desc.value:'',id:idEl?idEl.value:0},function(data){
+      layer.close(loading);
+      if(!data || data.status!=1){layer.msg(data&&data.msg?data.msg:'匹配失败',{icon:2});return;}
+      var d=data.data,applied=[];
+      var radio=d.tag_id>0?document.querySelector('input[name="info[tag_id]"][value="'+d.tag_id+'"]'):document.querySelector('input[name="info[tag_id]"][value="0"]');
+      if(radio){radio.checked=true;layui.form.render('radio');applied.push('标签：'+d.tag_name);}
+      else{applied.push('标签：'+d.tag_name+'（页面无此项，请在「创作→适合标签」维护）');}
+      var ids=d.category_ids||[];
+      if(layui.formSelects){
+        layui.formSelects.value('themeCategorySel',ids,false);
+      }else{
+        var sel=document.getElementById('theme-category-ids');
+        if(sel) Array.prototype.forEach.call(sel.options,function(o){o.selected=ids.indexOf(parseInt(o.value,10))>=0;});
+      }
+      applied.push('分类：'+(d.category_names&&d.category_names.length?d.category_names.join('+'):'未匹配'));
+      layer.msg('已按规则匹配：'+applied.join(' / '),{icon:1,time:3500});
+    },'json');
+  });
+  layui.form.on('radio(themeCommission)',function(){
+    var type=$(this).val();
+    $('.theme-commission-panel').each(function(){$(this).toggle($(this).attr('data-type')===type);});
+  });
+  layui.form.on('radio(themeScore)',function(){
+    var type=$(this).val();
+    $('#theme-score-limit').toggle(type==1||type==2);
+    $('#theme-score-unit').text(type==1?'%':'元');
+  });
+  layui.form.on('radio(themeStatus)',function(){
+    var status=$(this).val();
+    $('#theme-status-time').toggle(status==2);
+    $('#theme-status-hours').toggle(status==3);
+  });
+  ['start_time','end_time'].forEach(function(field){
+    layui.laydate.render({elem:'#theme-'+field,type:'datetime',trigger:'click'});
+  });
+  ['start_hours','end_hours'].forEach(function(field){
+    layui.laydate.render({elem:'#theme-'+field,type:'time',format:'HH:mm',trigger:'click'});
+  });
+  themeForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var checked=themeForm.querySelectorAll('input[name="template_ids[]"]:checked');
+    if(!checked.length){themeMessage('请至少选择一个照片模板',0);return false;}
+    var index=layer.load();
+    $.post("{:url('save')}",themeFields(themeForm),function(data){
+      layer.close(index);
+      themeMessage(data.msg,data.status);
+      if(data.status==1){
+        setTimeout(function(){parent.layer.closeAll();if(parent.tableIns)parent.tableIns.reload();},1000);
+      }
+    },'json').fail(function(){
+      layer.close(index);
+      themeMessage('保存失败，请稍后重试',0);
+    });
+    return false;
+  });
+  </script>
+  <script src="__STATIC__/admin/js/searchaddress.js?v=20260617"></script>
+  <script>
+  address3('province','city','district',"{$info.province}","{$info.city}","{$info.district}");
+  </script>
+  {if $map_type == 'amap'}
+  <!-- 高德地图引入 -->
+  <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key={$sysset_webinfo.map_key_amap}"></script>
+  <script type="text/javascript" src="https://webapi.amap.com/ui/1.1/main.js?v=1.0.11"></script>
+  {else/}
+  <!-- 腾讯地图正常引入 -->
+  <script charset="utf-8" src="https://map.qq.com/api/js?v=2.exp&key={$sysset_webinfo.map_key_qq}"></script>
+  {/if}
+  {include file="public/copyright"/}
+</body>
+</html>

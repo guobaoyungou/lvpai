@@ -117,13 +117,49 @@ class FaceClient
     public static function match($aid, $probe, $candidates)
     {
         if (!is_array($probe) || count($probe) !== 512) return ['ok' => false, 'error' => 'bad probe'];
+        // base64(小端 float32) 比 JSON 浮点数组小约 70%，降低 500 候选检索的网络/解析开销。
         $pack = [];
         foreach ((array)$candidates as $c) {
             if (!is_array($c) || !isset($c['id']) || !is_array($c['emb']) || count($c['emb']) !== 512) continue;
-            $pack[] = ['id' => intval($c['id']), 'emb' => array_values($c['emb'])];
+            $pack[] = ['id' => intval($c['id']), 'emb_b64' => base64_encode(pack('g*', ...array_map('floatval', $c['emb'])))];
         }
         if (!count($pack)) return ['ok' => true, 'hits' => []];
-        $rs = self::request($aid, '/match', ['probe' => array_values($probe), 'candidates' => $pack], 3, 5);
+        $rs = self::request($aid, '/match', [
+            'probe_b64' => base64_encode(pack('g*', ...array_map('floatval', $probe))),
+            'candidates' => $pack,
+        ], 3, 5);
+        if (!$rs['ok']) return $rs;
+        $hits = isset($rs['data']['hits']) && is_array($rs['data']['hits']) ? $rs['data']['hits'] : [];
+        $clean = [];
+        foreach ($hits as $h) {
+            if (!is_array($h) || !isset($h['id'])) continue;
+            $clean[] = ['id' => intval($h['id']), 'score' => floatval(isset($h['score']) ? $h['score'] : 0)];
+        }
+        return ['ok' => true, 'hits' => $clean];
+    }
+
+    /**
+     * 中文 CLIP 零样本图文匹配（封面 × 候选文本 → TopN；自动匹配创作分类/地域标签）
+     * 首次调用触发权重加载（约 5~10 秒），后续常驻；候选文本向量在 sidecar 进程内缓存
+     * @param  string $b64        JPEG/PNG/WebP 纯 base64（不带 data: 前缀）
+     * @param  array  $candidates [[id, text], ...]（text 为分类/地域叶子名）
+     * @param  int    $topn       返回前 N 条（降序）
+     * @return array ['ok'=>true,'hits'=>[[id,score],...按分降序]] | ['ok'=>false,'error'=>..]（fail-closed）
+     */
+    public static function scene($aid, $b64, $candidates, $topn = 3)
+    {
+        $b64 = self::stripDataPrefix($b64);
+        if ($b64 === '') return ['ok' => false, 'error' => 'empty image'];
+        $pack = [];
+        foreach ((array)$candidates as $c) {
+            if (!is_array($c) || !isset($c['id'])) continue;
+            $text = trim((string)(isset($c['text']) ? $c['text'] : ''));
+            $cid = intval($c['id']);
+            if ($text === '' || $cid <= 0) continue;
+            $pack[] = ['id' => $cid, 'text' => $text];
+        }
+        if (!count($pack)) return ['ok' => true, 'hits' => []];
+        $rs = self::request($aid, '/scene', ['image' => $b64, 'candidates' => $pack, 'topn' => max(1, intval($topn))], 3, 20);
         if (!$rs['ok']) return $rs;
         $hits = isset($rs['data']['hits']) && is_array($rs['data']['hits']) ? $rs['data']['hits'] : [];
         $clean = [];

@@ -80,6 +80,21 @@ class PhotoCategory extends Common
 	}
 
 	/**
+	 * 分类选择弹窗（参照商城商品分类：树形列表，支持多选）
+	 */
+	public function choosecategory(){
+		$selected = array_filter(array_map('intval', explode(',', (string)input('param.selected', ''))));
+		$categories = self::cateOptions();
+		foreach($categories as &$cate){
+			$cate['showname'] = $cate['pre'].$cate['name'];
+			$cate['LAY_CHECKED'] = in_array(intval($cate['id']), $selected, true);
+		}
+		unset($cate);
+		View::assign('categories', $categories);
+		return View::fetch();
+	}
+
+	/**
 	 * 分类编辑（新增/修改；弹窗）
 	 */
 	public function edit(){
@@ -87,7 +102,7 @@ class PhotoCategory extends Common
 			$info = Db::name('photo_category')->where('aid',aid)->where('id',input('param.id/d'))->find();
 			if(!$info) showmsg('分类不存在');
 		}else{
-			$info = array('id'=>'','pid'=>0,'name'=>'','icon'=>'','sort'=>0,'status'=>1,'source'=>'manual','tag'=>'');
+			$info = array('id'=>'','pid'=>0,'name'=>'','icon'=>'','sort'=>0,'status'=>1,'is_recommend'=>0,'source'=>'manual','tag'=>'');
 		}
 		//编辑页图标预览用完整 URL（与 photo_template 封面范式一致）
 		$info['icon_url'] = !empty($info['icon']) ? PRE_URL.'/'.$info['icon'] : '';
@@ -130,6 +145,7 @@ class PhotoCategory extends Common
 		$info['pid'] = $pid;
 		$info['sort'] = intval($info['sort'] ?? 0);
 		$info['status'] = intval($info['status'] ?? 0) ? 1 : 0;
+		$info['is_recommend'] = intval($info['is_recommend'] ?? 0) ? 1 : 0;
 		//封面归一化：统一相对路径（与 photo_template.cover 同规则）
 		$icon = trim((string)($info['icon'] ?? ''));
 		$icon = preg_replace('#^https?://[^/]+/#i','',$icon);

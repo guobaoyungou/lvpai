@@ -12,6 +12,7 @@
 	.cate-badge{display:inline-block;padding:0 6px;height:18px;line-height:18px;border-radius:9px;font-size:11px}
 	.cate-badge-nt{background:#e8f3ff;color:#1e6fff}
 	.cate-badge-man{background:#f1f2f6;color:#6b7280}
+	.cate-badge-rec{background:#f0ebfa;color:#6a4fb6}
 	.loc-badge{display:inline-block;padding:0 6px;height:18px;line-height:18px;border-radius:3px;font-size:11px;background:#f0ebfa;color:#6a4fb6}
 	</style>
 	<link rel="stylesheet" type="text/css" href="__STATIC__/admin/layui/lay/modules/treetable-lay/treetable.css" media="all">
@@ -116,6 +117,9 @@
 					}},
 					{ field: 'tpl_count', title: '挂载模板', width: 90, templet: function (d) {
 						return d.tpl_count > 0 ? '<span style="color:#10b981;font-weight:600">'+d.tpl_count+'</span>' : '0';
+					}},
+					{ field: 'is_recommend', title: '推荐', width: 70, templet: function (d) {
+						return d.is_recommend == 1 ? '<span class="cate-badge cate-badge-rec">推荐</span>' : '-';
 					}},
 					{ field: 'sort', title: '序号', width: 70, sort: true },
 					{ field: 'status', title: '状态', width: 70, templet: function (d) {

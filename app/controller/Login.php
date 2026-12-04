@@ -38,9 +38,13 @@ class Login extends BaseController
         //PC微信扫码登录：租户aid(支持?aid=指定，默认平台1) + 开关(默认开启，可配 webinfo.wxlogin_close=1 关闭)
         View::assign('wxlogin_aid', intval(input('param.aid/d', 1)));
         View::assign('wxlogin_close', !empty($this->webinfo['wxlogin_close']) ? 1 : 0);
+        //登录页 fromurl（扫码登录回跳用）：JSON 编码后输出，防引号/标签注入
+        $fromurlParam = input('param.fromurl', '');
+        View::assign('wxlogin_fromurl', json_encode(is_string($fromurlParam) ? $fromurlParam : '', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
 	}
     //登录页
 	public function index(){
+		$fromurl = $this->_safeFromurl();
 		$remember = cookie('remember');
 		if($remember == 1){//自动登录
 			$rs = Db::name('admin_user')->where('un',cookie('username'))->find();
@@ -58,8 +62,8 @@ class Login extends BaseController
 				}
 				Db::name('admin_user')->where('id',$rs['id'])->update(['ip'=>request()->ip(),'logintime'=>time()]);
 				Db::name('admin_loginlog')->insert(['aid'=>$rs['aid'],'uid'=>$rs['id'],'logintime'=>time(),'loginip'=>request()->ip(),'logintype'=>'自动登录']);
-				if(input('param.fromurl')){
-					return redirect(input('param.fromurl'));
+				if($fromurl !== ''){
+					return redirect($fromurl);
 				}else{
 					return redirect((string)url('Backstage/index'));
 				}
@@ -148,8 +152,8 @@ class Login extends BaseController
 				cookie('username',null);
 				cookie('password',null);
 			}
-			if(input('param.fromurl')){
-				return json(['status'=>1,'msg'=>'登录成功','url'=>input('param.fromurl')]);
+			if($fromurl !== ''){
+				return json(['status'=>1,'msg'=>'登录成功','url'=>$fromurl]);
 			}else{
 				return json(['status'=>1,'msg'=>'登录成功','url'=>(string)url('Backstage/index')]);
 			}
@@ -345,4 +349,22 @@ class Login extends BaseController
     //发送短信验证码
     public function sendSms(){
         }
+
+	/**
+	 * 登录回跳地址安全校验：只允许站内相对地址或本站域名的 http(s) 地址，防开放重定向
+	 */
+	private function _safeFromurl(){
+		$fromurl = input('param.fromurl', '');
+		if(!is_string($fromurl)) return '';
+		$fromurl = trim($fromurl);
+		if($fromurl === '') return '';
+		//站内相对路径（排除 //host、/\host 协议相对地址）
+		if(preg_match('#^/(?!/|\\\\)#', $fromurl)) return $fromurl;
+		$host = parse_url($fromurl, PHP_URL_HOST);
+		$scheme = strtolower((string)parse_url($fromurl, PHP_URL_SCHEME));
+		if($host && in_array($scheme, ['http','https'], true) && strcasecmp($host, (string)request()->host()) === 0){
+			return $fromurl;
+		}
+		return '';
+	}
 }

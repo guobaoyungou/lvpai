@@ -395,6 +395,8 @@ class System
 	}
 
 	public static function initpagecontent($pagecontent,$aid,$mid=-1,$platform='all',$latitude='',$longitude='',$area='',$mendian_id=0,$trid=0,$uid=0,$other=[]){
+		//历史装修/富文本中写死的品牌做输出兼容，商家改名后展示自动跟随（不改库，无命中时原样返回）
+		$pagecontent = brandText($pagecontent,$aid);
 		$pagecontent = json_decode($pagecontent,true);
         $sysset = getAdminSet($aid);
         $sysset_custom = getAdminSet($aid, '', true);
@@ -4036,7 +4038,7 @@ class System
                         $count4 = 0 + Db::name('scoreshop_order')->where('aid',$aid)->where('mid',$mid)->where('refund_status',1)->count();
                         $scoreshoporder = ['count0'=>$count0,'count1'=>$count1,'count2'=>$count2,'count4'=>$count4];
                     }
-                    $field = 'id,levelid,nickname,headimg,sex,realname,tel,weixin,aliaccount,country,province,city,area,address,birthday,createtime,bankcardnum,bankname,bankcarduser,money,commission,score,bscore,paypwd,card_id,card_code,aid,pid,ktnum,yqcode';
+                    $field = 'id,levelid,nickname,headimg,sex,realname,tel,weixin,aliaccount,country,province,city,area,address,birthday,createtime,bankcardnum,bankname,bankcarduser,money,commission,score,bscore,paypwd,card_id,card_code,aid,pid,ktnum,yqcode,ai_tokens';
                     if(getcustom('other_money')){
                     	$field .= ",money2,money3,money4,money5,frozen_money";
                     }

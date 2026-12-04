@@ -31,6 +31,8 @@
 	<div class="layui-tab" lay-unauto>
 		<ul class="layui-tab-title">
 				<li id="fe-tab-link-nav-1" class="layui-this">基础功能</li>
+				{if $nodetool_studio_url}<li id="fe-tab-link-nav-ai">AI创作</li>{/if}
+				{if $applist}<li id="fe-tab-link-nav-app">应用</li>{/if}
 				{if $auth_data=='all' || in_array('ShopCategory2/*',$auth_data)}<li id="fe-tab-link-nav-2">商品分类</li>{/if}
 				{if $auth_data=='all' || in_array('ShopGroup/*',$auth_data)}<li id="fe-tab-link-nav-3">商品分组</li>{/if}
 				{if $auth_data=='all' || in_array('ShopProduct/*',$auth_data)}<li id="fe-tab-link-nav-4">商城商品</li>{/if}
@@ -214,6 +216,29 @@
 					
 					</div>
 				</div>
+				<!--AI创作-->
+				{if $nodetool_studio_url}
+				<div class="layui-tab-item fe-tab-link">
+					<div class="page-header" style="margin:20px 0 0 0;padding-bottom:0">
+						<h4><i class="fa fa-folder-open-o"></i> AI创作</h4>
+					</div>
+					<div class="layui-btn-div">
+						<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$nodetool_studio_url}','AI工作台')">AI工作台</div>
+						<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/classify','创作分类')">创作分类</div>
+						<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$Think.const.PRE_URL2}/h5/photo/index.html?tab=mine','我的作品')">我的作品</div>
+					</div>
+				</div>
+				{/if}
+				<!--应用-->
+				{if $applist}
+				<div class="layui-tab-item fe-tab-link">
+					<div class="layui-btn-div">
+						{foreach $applist as $app}
+						<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/{$app.code}','{$app.name}')">{$app.name}</div>
+						{/foreach}
+					</div>
+				</div>
+				{/if}
 				{if $auth_data=='all' || in_array('ShopCategory2/*',$auth_data)}
 				<div class="layui-tab-item fe-tab-link" id="fe-tab-link-2">
 					{foreach $clist2 as $c}
@@ -1112,6 +1137,10 @@ layui.form.on('submit(formsubmit)', function(obj){
 	
 	function chooseLink(type,hrefurl,hrefname){
 		{if $Request.param.type=='geturl'}
+			if(hrefurl.indexOf('http://') === 0 || hrefurl.indexOf('https://') === 0){//外部完整URL：直接展示链接地址
+				layer.open({type:1,'title':'链接地址',area:['650px','240px'],shadeClose:true,'content':'<div style="margin:20px;line-height:28px;">链接地址：<br>'+hrefurl+'</div>'});
+				return;
+			}
 			var pagepath = hrefurl.substr(1);
 			url = '{$Think.const.PRE_URL2}/h5/{$aid}.html#/'+pagepath;
 			var html = '';

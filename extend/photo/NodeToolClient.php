@@ -1,13 +1,13 @@
 <?php
 // +----------------------------------------------------------------------
-// | 艺为AI照相馆 — NodeTool 引擎客户端（P1 中台 photo 模块）
+// | AI照相馆 — NodeTool 引擎客户端（P1 中台 photo 模块）
 // +----------------------------------------------------------------------
 // | 职责：
 // |   1. 封装 NodeTool REST API（workflow run，同步阻塞，超时可控）
 // |   2. 生成订单异步触发（fsockopen 非阻塞自请求，与 app/common.php 同风格）
 // |   3. HMAC-SHA256 签名/验签（异步执行端点防伪造）
 // |   4. 成品图像落盘（base64 → upload/{aid}/photo/）
-// | 依据：《艺为AI照相馆集成开发方案.md》§4.3/§3.5；《AI二次开发宪法》数据最小化
+// | 依据：《AI照相馆集成开发方案.md》§4.3/§3.5；《AI二次开发宪法》数据最小化
 // | 环境：PHP 7.4 兼容（线上 12.231 PHP-FPM 7.4）
 // | 引擎事实（2026-11-12 实测 192.168.11.76:17778）：
 // |   POST /api/workflows/{id}/run  body {"params":{"<Input节点name>":<值>}}
@@ -670,6 +670,16 @@ class NodeToolClient
     {
         $base = self::getStudioBase($aid);
         return $base === '' ? '' : $base . '/editor';
+    }
+    
+    /**
+     * 聊天工作台直达入口（/chat 无参：前端无条件 handleViewChange("chats") 切到聊天视图，
+     * 等同左侧「创作>聊天」导航项；URL 落在 /workspace 壳层但展示的是聊天工作台）
+     */
+    public static function chatUrl($aid)
+    {
+        $base = self::getStudioBase($aid);
+        return $base === '' ? '' : $base . '/chat';
     }
 
     /**

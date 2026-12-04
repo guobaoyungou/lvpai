@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>主题成片</title>
+<link rel="stylesheet" href="photo.css?v=20261127.4">
+<link rel="stylesheet" href="theme.css?v=20261204.4">
+</head>
+<body>
+<main class="th-page" id="page" style="display:none">
+  <section class="th-card">
+    <div class="th-summary">
+      <div><h1 id="theme-name"></h1><p id="aggregate-text">加载中…</p></div>
+      <button class="refresh" id="refresh">刷新</button>
+    </div>
+    <div class="th-progress"><i id="progress" style="width:0"></i></div>
+    <div class="th-meta"><span id="counts"></span><span id="total-price"></span></div>
+  </section>
+  <div class="th-tip" id="tip" style="display:none"></div>
+  <section class="th-card">
+    <h2>我的主题成片</h2>
+    <div id="order-list"><div class="th-empty">加载中…</div></div>
+  </section>
+  <div class="th-ai">本服务生成内容由人工智能（AI）产生 · <a href="privacy.html" style="color:#8b7bc7">隐私协议</a></div>
+</main>
+<div class="th-empty" id="empty">主题订单加载中…</div>
+<div class="ph-mask" id="login-mask" style="display:none">
+  <div class="ph-dialog"><div class="dt">请先登录</div><div class="ph-login" style="margin-top:14px">
+    <button type="button" class="ph-btn main" id="btn-login" style="width:100%">去 登 录</button>
+    <div class="hint">登录后可查看本主题的全部生成进度和成片</div>
+  </div></div>
+</div>
+<script src="app.js?v=20261204.1"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PHOTO;
+  var qs = new URLSearchParams(location.search);
+  var batch = qs.get('batch') || '';
+  var state = { data: null, timer: null, loading: false };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pageUrl() { return location.origin + location.pathname + '?batch=' + encodeURIComponent(batch); }
+  function empty(msg) { P.$('#empty').textContent = msg; P.$('#empty').style.display = 'block'; }
+  if (!batch) { empty('主题订单参数错误'); return; }
+  P.$('#btn-login').addEventListener('click', function () { P.gotoLogin(pageUrl()); });
+  P.$('#refresh').addEventListener('click', load);
+  if (qs.get('from') == 'pay') {
+    // 支付页回跳后先确认支付，再查询批次状态。
+    var probeBatch = batch;
+    P.api('ApiPhoto/themeOrder', { theme_batch_id: probeBatch }, function (res) {
+      if (res.status == 1 && res.data && res.data.payorderid) {
+        var first = (res.data.list || [])[0];
+        if (first) P.api('ApiPhoto/paynotify', { orderid: first.id }, function () { load(); });
+        else load();
+      } else load();
+    });
+  } else load();
+
+  function load() {
+    if (state.loading) return;
+    state.loading = true;
+    P.api('ApiPhoto/themeOrder', { theme_batch_id: batch }, function (res) {
+      state.loading = false;
+      if (P.looksLikeNeedLogin(res)) { P.$('#login-mask').style.display = 'flex'; return; }
+      if (res.status != 1 || !res.data) { empty(esc(res.msg || '主题订单不存在')); stop(); return; }
+      state.data = res.data;
+      P.$('#empty').style.display = 'none'; P.$('#page').style.display = 'block';
+      render();
+      if (state.data.pending_count > 0) start(); else stop();
+    });
+  }
+  function start() { stop(); state.timer = setInterval(load, 3000); }
+  function stop() { if (state.timer) clearInterval(state.timer); state.timer = null; }
+  window.addEventListener('pageshow', function () { if (state.data && state.data.pending_count > 0) start(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (state.data && state.data.pending_count > 0) start(); });
+
+  function render() {
+    var d = state.data;
+    P.setTitle(d.theme_name || '主题成片');
+    P.$('#theme-name').textContent = d.theme_name || '主题成片';
+    P.$('#aggregate-text').textContent = d.aggregate_text || '生成中';
+    P.$('#counts').textContent = '已完成 ' + d.completed_count + ' / ' + d.count + (d.failed_count ? ' · 失败 ' + d.failed_count : '');
+    P.$('#total-price').textContent = '合计 ' + P.moneyRaw(d.total_price);
+    P.$('#progress').style.width = Math.round(d.completed_count / Math.max(1, d.count) * 100) + '%';
+    var tip = P.$('#tip');
+    if (d.aggregate_status == 'pending') {
+      tip.style.display = 'block';
+      tip.textContent = '订单待支付，支付后将自动生成全部所选风格。';
+    } else if (d.aggregate_status == 'partial_failed') {
+      tip.style.display = 'block';
+      tip.textContent = '部分风格生成失败，失败模板按分摊金额自动退款，不影响其他成片。退款进度以各模板状态为准。';
+    } else if (d.aggregate_status == 'failed') {
+      tip.style.display = 'block';
+      tip.textContent = '本次生成未成功，费用按各模板分摊金额自动退款，请留意原支付渠道到账情况。';
+    } else tip.style.display = 'none';
+    P.$('#order-list').innerHTML = d.list.map(function (o) {
+      var st = parseInt(o.status, 10);
+      var cls = st == 3 ? '' : (st == 4 || st == 5 ? 'fail' : '');
+      var refund = o.refund_text ? '<div class="err">' + esc(o.refund_text) + '</div>' : '';
+      if (st == 4 && !o.refund_text) refund = '<div class="err">失败退款处理中，请稍后刷新查看</div>';
+      return '<div class="th-order">'
+        + '<div class="cover">' + (o.output_url ? '<img src="' + esc(o.output_url) + '" alt="' + esc(o.template_name) + '" loading="lazy">' : esc(st == 0 ? '待支付' : (st == 1 ? '排队中' : (st == 2 ? '生成中' : '未成片')))) + '</div>'
+        + '<div class="body"><div class="nm">' + esc(o.template_name) + '</div>'
+        + '<div class="st ' + cls + '">' + esc(o.status_text) + '</div>'
+        + (o.error_msg ? '<div class="err">' + esc(o.error_msg) + '</div>' : '') + refund
+        + '<div class="acts">' + (st == 3 ? '<button data-detail="' + o.id + '">查看 / 保存成片</button>' : '')
+        + (st == 1 || st == 2 ? '<button data-detail="' + o.id + '">查看进度</button>' : '')
+        + (st == 4 || st == 5 ? '<button data-detail="' + o.id + '">查看详情</button>' : '') + '</div></div></div>';
+    }).join('');
+    P.$all('#order-list [data-detail]').forEach(function (btn) {
+      btn.addEventListener('click', function () { P.gotoDetail(btn.dataset.detail); });
+    });
+  }
+})();
+</script>
+</body>
+</html>

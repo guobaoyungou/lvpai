@@ -101,6 +101,14 @@
 		<div class="layui-form-mid layui-word-aux">该项开启时,仅有分销权限的{:t('会员')}才会显示</div>
 	</div>
 	<div class="layui-form-item">
+		<div class="layui-form-label">{:t('AI点数')}</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_tokenshow" value="1" ng-model="Edit.params.tokenshow" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_tokenshow" value="0" ng-model="Edit.params.tokenshow" title="不显示"/>
+		</div>
+		<div class="layui-form-mid layui-word-aux">{:t('AI照相馆')}画布工作台点数余额</div>
+	</div>
+	<div class="layui-form-item">
 		<div class="layui-form-label">{:t('积分')}</div>
 		<div class="layui-input-inline">
 			<input class="radio" type="radio" name="{{Edit.id}}_scoreshow" value="1" ng-model="Edit.params.scoreshow" title="显示"/>

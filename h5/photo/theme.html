@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#251938">
+<title>主题模板</title>
+<link rel="stylesheet" href="photo.css?v=20261127.4">
+<link rel="stylesheet" href="theme.css?v=20261204.4">
+</head>
+<body>
+<main class="th-page" id="page" style="display:none">
+  <header class="th-hero">
+    <div class="th-cover-slides" id="cover-slides"></div>
+    <div class="th-cover-dots" id="cover-dots"></div>
+    <div class="th-back" id="back">‹</div>
+    <div class="th-hero-cap"><h1 id="name"></h1><p id="subtitle"></p></div>
+  </header>
+  <div class="th-up-card" id="up-card">
+    <div class="ico">＋</div>
+    <b>上传照片，制作同款</b>
+    <span>支持 JPG/PNG/WebP · 正面免冠效果更佳</span>
+  </div>
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp" style="display:none">
+  <section class="th-card">
+    <h2>主题说明</h2>
+    <p class="th-desc" id="description"></p>
+    <div class="th-rules" id="theme-rules">
+      <div class="th-rule"><b id="base-price"></b><span>主题基础价</span></div>
+      <div class="th-rule"><b id="included-count"></b><span>基础价包含</span></div>
+      <div class="th-rule"><b id="extra-price"></b><span>超额每个</span></div>
+    </div>
+  </section>
+  <section class="th-card">
+    <div class="th-toolbar">
+      <h2 style="margin:0" id="tpl-title">选择风格</h2>
+      <div><span class="count" id="selected-count"></span> <button class="th-link" id="toggle-all">取消全选</button></div>
+    </div>
+    <div class="th-tip" id="single-tip" style="display:none;font-size:12px;color:#8b7bc7;padding:0 4px 8px">切换类型无需重新上传照片</div>
+    <div class="th-filter" id="tpl-filter" style="display:none"></div>
+    <div class="th-grid" id="tpl-grid"></div>
+  </section>
+  <section class="th-card" id="receipt-card" style="display:none">
+    <h2>身份证回执单</h2>
+    <div class="th-rc-opts">
+      <label class="th-rc-opt"><input type="radio" name="rc-need" value="0" checked><span>不需要回执单</span></label>
+      <label class="th-rc-opt"><input type="radio" name="rc-need" value="1" id="rc-need-yes"><span>需要回执单 <em id="rc-fee">（加收 ¥15.00）</em></span></label>
+      <p class="th-rc-note" id="rc-na" style="display:none">回执单功能暂未开通：公安回执接口尚未对接，开通后可在此选择</p>
+    </div>
+    <div id="rc-delivery" style="display:none">
+      <div class="th-rc-sub">收件方式：</div>
+      <label class="th-rc-opt"><input type="radio" name="rc-method" value="email" checked><span>电子邮件收取（自行打印）</span></label>
+      <input type="email" id="rc-email" class="th-rc-input" placeholder="接收回执单的邮箱地址" autocomplete="email">
+      <label class="th-rc-opt"><input type="radio" name="rc-method" value="post"><span>邮寄收取</span></label>
+      <textarea id="rc-addr" class="th-rc-input" rows="2" placeholder="收件地址（省市区街道门牌 + 收件人 + 电话）"></textarea>
+      <p class="th-rc-note">回执单生成成功后，将按上述方式发送给您。</p>
+    </div>
+  </section>
+  <section class="th-card" id="price-card">
+    <h2>费用明细</h2>
+    <div class="th-price-line"><span>主题基础价</span><span id="line-base"></span></div>
+    <div class="th-price-line"><span id="line-extra-label">超额模板费</span><span id="line-extra"></span></div>
+    <div class="th-price-line" id="line-discount-row" style="display:none"><span>会员等级折扣</span><span id="line-discount"></span></div>
+    <label class="th-score-option" id="score-option" style="display:none"><input type="checkbox" id="use-score"><span>使用积分抵扣 <em id="score-balance"></em></span></label>
+    <div class="th-price-line" id="line-score-row" style="display:none"><span>积分抵扣</span><span id="line-score"></span></div>
+    <div class="th-price-line total"><span>当前应付</span><b id="line-total"></b></div>
+  </section>
+  <div class="th-ai">本服务生成内容由人工智能（AI）产生 · <a href="privacy.html" style="color:#8b7bc7">隐私协议</a></div>
+</main>
+<div class="th-empty" id="empty">主题加载中…</div>
+<div class="th-bar" id="bar" style="display:none">
+  <div class="info"><span id="bar-info">请选择风格并上传照片</span><b id="bar-price">¥0.00</b></div>
+  <button class="th-btn disabled" id="submit">立即生成</button>
+</div>
+
+<div class="ph-mask" id="privacy-mask" style="display:none">
+  <div class="ph-dialog">
+    <div class="dt">人像信息处理告知</div>
+    <div class="dc">
+      在使用「<span data-brand>照相馆</span>」前，请仔细阅读并理解以下内容：<br><br>
+      <b>1. 人像属于生物识别相关敏感个人信息。</b>你上传的人像照片将仅用于本次 AI 生成服务：<br>
+      · 发送至生成引擎完成 AI 换装/写真生成；<br>
+      · 生成完成后原图与成品默认保留，用于你随时重新下载；<br>
+      · 我们不会将你的人像用于模型训练，也不会向无关第三方提供。<br><br>
+      <b>2. 保存期限：</b>成品与原图在你主动删除前持续保留；你也可以随时在「我的作品」中删除，删除后服务器上的图片文件将一并清除。<br><br>
+      <b>3. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能。<br><br>
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《<span data-brand>照相馆</span>隐私协议》</a>（当前版本：2026-11-12-v1）。
+    </div>
+    <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人像信息处理告知</label>
+    <div class="btns"><div class="b1 refuse" id="privacy-refuse">不同意</div><div class="b1 ok na" id="privacy-ok">同意并继续</div></div>
+  </div>
+</div>
+<div class="ph-mask" id="upmask" style="display:none">
+  <div class="ph-dialog th-updlg">
+    <div class="dt">上传人像，生成同款</div>
+    <div class="th-dlg-tpl"><img id="upmask-cover" alt="模板封面"><b id="upmask-name"></b></div>
+    <div class="th-up-card dlg" id="upmask-up"></div>
+    <div class="btns"><div class="b1 refuse" id="upmask-later">稍后再传</div></div>
+  </div>
+</div>
+<div class="ph-mask" id="login-mask" style="display:none">
+  <div class="ph-dialog"><div class="dt">请先登录</div><div class="ph-login" style="margin-top:14px">
+    <button type="button" class="ph-btn main" id="btn-login" style="width:100%">去 登 录</button>
+    <div class="hint">登录成功后自动返回本主题页面；已上传的照片会自动保留，无需重新上传</div>
+  </div></div>
+</div>
+<div class="th-wxtip" id="wxtip" style="display:none">
+  <span>点击右上角「···」选择「在浏览器打开」，可全屏沉浸浏览</span><i id="wxtip-close">×</i>
+</div>
+<script src="app.js?v=20261204.1"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PHOTO;
+  var qs = new URLSearchParams(location.search);
+  var themeId = parseInt(qs.get('id') || '0', 10);
+  var state = { theme: null, templates: [], selected: [], uploaded: '', previewData: '', uploaded2: '', previewData2: '', submitting: false, useScore: false, covers: [], coverIndex: 0, coverTimer: 0, loggedIn: false, single: false, cateNames: {}, filter: { bg: '', size: '', use: '', cate: 0 }, receipt: 0, rcMethod: 'email' };
+  var touchStartX = 0;
+  function $(id) { return P.$('#' + id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function empty(msg) { $('empty').textContent = msg; $('empty').style.display = 'block'; }
+  function showLogin() { $('login-mask').style.display = 'flex'; }
+  function backUrl() { return location.origin + location.pathname + '?id=' + themeId; }
+  if (!themeId) { empty('主题参数错误'); return; }
+  $('back').addEventListener('click', function () { location.href = 'home.html'; });
+  $('btn-login').addEventListener('click', function () { P.gotoLogin(backUrl()); });
+
+  // 已上传照片恢复：上传成功后暂存 sessionStorage，登录回跳/刷新后自动恢复，无需重新上传
+  // （仅 renderUpBtn 不调 refresh：底栏联动依赖 themeDetail 回调后的 renderTheme→refresh，
+  //   此刻 state.theme 尚未就绪，refresh 内部会读 state.theme.score_balance 导致 TypeError 中断初始化）
+  (function restoreUpload() {
+    var saved = '', saved2 = '';
+    try { saved = sessionStorage.getItem('photo_theme_up_' + themeId) || ''; } catch (e) { saved = ''; }
+    try { saved2 = sessionStorage.getItem('photo_theme_up2_' + themeId) || ''; } catch (e) { saved2 = ''; }
+    if (saved && !state.uploaded) state.uploaded = saved;
+    if (saved2 && !state.uploaded2) state.uploaded2 = saved2;
+    if (saved || saved2) renderUpBtn();
+  })();
+  // 登录态探测：上传前先确保登录，避免上传/生成中途被登录打断导致照片丢失
+  P.checkLogin(function (ok) { state.loggedIn = ok; });
+
+  // 微信内置浏览器顶部标题栏/状态栏为原生 UI，网页无法透明或穿透；引导到系统浏览器获得全屏沉浸，关闭后 7 天内不再提示
+  try {
+    var tipHideUntil = parseInt(localStorage.getItem('th_wxtip_until') || '0', 10) || 0;
+    if ((/MicroMessenger/i.test(navigator.userAgent) || qs.get('_wxtip') === '1') && Date.now() > tipHideUntil) {
+      var tip = $('wxtip');
+      tip.style.display = 'flex';
+      $('wxtip-close').addEventListener('click', function () {
+        tip.style.display = 'none';
+        try { localStorage.setItem('th_wxtip_until', String(Date.now() + 7 * 864e5)); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+
+  P.api('ApiPhoto/themeDetail', { id: themeId }, function (res) {
+    if (res.status != 1) { empty(esc(res.msg || '主题不存在或已下架')); return; }
+    state.theme = res.data || {};
+    state.templates = state.theme.templates || [];
+    // 单选模式（select_mode=1）：按二级分类分组展示，默认选中第一个；切换类型保留已传照片。
+    state.single = parseInt(state.theme.select_mode || 0, 10) === 1;
+    if (state.single) {
+      fetchCateNames();
+      state.selected = state.templates.length ? [state.templates[0].id] : [];
+    } else {
+      // 多选批量：默认勾选基础套餐（包含数量）N 个模板，不足则全选；未配置包含数量时保持全选。其余由用户自行增减。
+      var includeN = parseInt(state.theme.included_count || 0, 10) || 0;
+      if (includeN > 0 && state.templates.length > includeN) {
+        state.selected = state.templates.slice(0, includeN).map(function (t) { return t.id; });
+      } else {
+        state.selected = state.templates.map(function (t) { return t.id; });
+      }
+    }
+    renderTheme();
+  });
+
+  // 单选模式分类分组名：直接取模板附带的 cate_name（themeDetail 输出）。
+  // 旧实现拉 categories 树映射，但该树仅两级、不含二级分类，且会把命中模板的一级分类名整层误映射（曾是「证件照」空白占位分组 bug 的成因之一）。
+  function fetchCateNames() {
+    state.templates.forEach(function (t) {
+      var cid = parseInt(t.cate_id, 10) || 0;
+      if (cid > 0 && t.cate_name) state.cateNames[cid] = t.cate_name;
+    });
+  }
+
+  function renderTheme() {
+    var t = state.theme;
+    P.setTitle(t.name || '主题模板');
+    $('name').textContent = t.name || '';
+    $('subtitle').textContent = state.single
+      ? '共 ' + t.template_count + ' 种证件类型，选一种规格即可生成'
+      : '一次上传，生成 ' + t.template_count + ' 种风格';
+    $('description').textContent = t.description || '上传一张照片，选择喜欢的风格，AI 为你生成多套成片。';
+    state.covers = (t.theme_covers || []).filter(function (url) { return !!url; });
+    renderCoverCarousel();
+    // 单选模式：主题价规则区/全选隐藏，改展模板价区间与分类分组提示
+    $('theme-rules').style.display = state.single ? 'none' : '';
+    $('tpl-title').textContent = state.single ? '选择证件照类型' : '选择风格';
+    $('single-tip').style.display = state.single ? 'block' : 'none';
+    if (!state.single) $('tpl-filter').style.display = 'none';
+    $('base-price').textContent = P.moneyRaw(t.original_base_price);
+    $('included-count').textContent = t.included_count + ' 个';
+    $('extra-price').textContent = P.moneyRaw(t.original_extra_price);
+    $('page').style.display = 'block';
+    $('empty').style.display = 'none';
+    $('bar').style.display = 'flex';
+    renderFilter();
+    renderGrid();
+    renderUpBtn(); // 单选模式默认选中首模板：同步上传卡片形态（双人槽位/实拍文案），避免与底栏提示不一致
+    refresh();
+  }
+  function renderCoverCarousel() {
+    var box = $('cover-slides'), dots = $('cover-dots');
+    box.innerHTML = state.covers.map(function (url, i) {
+      return '<img src="' + esc(url) + '" alt="主题封面 ' + (i + 1) + '" style="display:' + (i ? 'none' : 'block') + '">';
+    }).join('');
+    dots.innerHTML = state.covers.map(function (_, i) {
+      return '<i class="' + (i ? '' : 'on') + '" data-index="' + i + '"></i>';
+    }).join('');
+    dots.style.display = 'none'; // 指示点隐藏：C 端左右滑动切换幻灯；恢复显示改回 flex 即可
+    state.coverIndex = 0;
+    stopCoverCarousel();
+    if (state.covers.length > 1) {
+      var next = new Image(); next.src = state.covers[1];
+      state.coverTimer = setInterval(function () { showCover(state.coverIndex + 1); }, 4000);
+    }
+  }
+  function showCover(index) {
+    if (!state.covers.length) return;
+    state.coverIndex = (index + state.covers.length) % state.covers.length;
+    P.$all('#cover-slides img').forEach(function (img, i) { img.style.display = i === state.coverIndex ? 'block' : 'none'; });
+    P.$all('#cover-dots i').forEach(function (dot, i) { dot.classList.toggle('on', i === state.coverIndex); });
+    var next = new Image(); next.src = state.covers[(state.coverIndex + 1) % state.covers.length];
+  }
+  function stopCoverCarousel() { if (state.coverTimer) { clearInterval(state.coverTimer); state.coverTimer = 0; } }
+  $('cover-dots').addEventListener('click', function (e) {
+    var dot = e.target.closest('i[data-index]');
+    if (dot) showCover(parseInt(dot.dataset.index, 10));
+  });
+  $('cover-slides').addEventListener('touchstart', function (e) { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+  $('cover-slides').addEventListener('touchend', function (e) {
+    var distance = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(distance) > 45) showCover(state.coverIndex + (distance < 0 ? 1 : -1));
+  }, { passive: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopCoverCarousel();
+    else if (state.covers.length > 1 && !state.coverTimer) state.coverTimer = setInterval(function () { showCover(state.coverIndex + 1); }, 4000);
+  });
+  function isSelected(id) { return state.selected.indexOf(id) != -1; }
+  // ---- 证件照类型快速筛选（仅单选模式）----
+  // 筛选维度全从模板名自动派生（底色取“X底”、尺寸取“一/二/三寸”、用途取关键词规则），新增模板无需改前端
+  var BG_ORDER = ['蓝底', '白底', '红底', '灰底', '绿底', '黑底'];
+  var SIZE_ORDER = ['一寸', '二寸', '三寸'];
+  // 用途：按具体办理事项归类，规则有序（先具体后兜底），未命中任何专项的归入“通用尺寸”
+  var USE_RULES = [
+    ['宝宝', /宝宝/],
+    ['结婚登记', /结婚/],
+    ['身份证', /身份证/],
+    ['形象照', /简历|形象照|精修/],
+    ['考试求职', /考试|四六级|教资|教师资格|学位英语|BEC|研究生|职称|征兵/],
+    ['护照', /护照/],
+    ['签证', /签证|绿卡/],
+    ['驾驶证', /驾驶证|驾照/],
+    ['社保医保', /社保|医保|医疗保险/],
+    ['居住证', /居住证/],
+    ['通用尺寸', /./]
+  ];
+  // 展示顺序与匹配规则解耦：常用项在前，而匹配时专项必须优先于兜底
+  var USE_ORDER = ['通用尺寸', '身份证', '护照', '签证', '驾驶证', '社保医保', '居住证', '考试求职', '结婚登记', '形象照', '宝宝'];
+  function tplBg(name) { var m = String(name || '').match(/([蓝白红灰绿黑])底/); return m ? m[1] + '底' : ''; }
+  function tplSize(name) { var m = String(name || '').match(/(一|二|三)寸/); return m ? m[1] + '寸' : ''; }
+  function tplUse(name) {
+    var s = String(name || '');
+    for (var i = 0; i < USE_RULES.length; i++) if (USE_RULES[i][1].test(s)) return USE_RULES[i][0];
+    return '';
+  }
+  function filterActive() { var f = state.filter; return !!(f.bg || f.size || f.use || f.cate); }
+  function filteredTemplates() {
+    if (!state.single) return state.templates;
+    var f = state.filter;
+    return state.templates.filter(function (t) {
+      if (f.bg && tplBg(t.name) !== f.bg) return false;
+      if (f.size && tplSize(t.name) !== f.size) return false;
+      if (f.use && tplUse(t.name) !== f.use) return false;
+      if (f.cate && (parseInt(t.cate_id, 10) || 0) !== f.cate) return false;
+      return true;
+    });
+  }
+  // 分面候选：只保留当前数据里确实存在的取值
+  function buildFacets() {
+    var bgSeen = {}, sizeSeen = {}, useSeen = {}, cateItems = [], cateSeen = {};
+    state.templates.forEach(function (t) {
+      var b = tplBg(t.name); if (b) bgSeen[b] = 1;
+      var s = tplSize(t.name); if (s) sizeSeen[s] = 1;
+      var u = tplUse(t.name); if (u) useSeen[u] = 1;
+      var c = parseInt(t.cate_id, 10) || 0;
+      if (c && state.cateNames[c] && !cateSeen[c]) { cateSeen[c] = 1; cateItems.push({ v: c, t: state.cateNames[c] }); }
+    });
+    return {
+      cate: cateItems,
+      bg: BG_ORDER.filter(function (k) { return bgSeen[k]; }).map(function (k) { return { v: k, t: k }; }),
+      size: SIZE_ORDER.filter(function (k) { return sizeSeen[k]; }).map(function (k) { return { v: k, t: k }; }),
+      use: USE_ORDER.filter(function (k) { return useSeen[k]; }).map(function (k) { return { v: k, t: k }; })
+    };
+  }
+  function filterRow(key, label, items) {
+    var cur = String(state.filter[key] || '');
+    var html = '<div class="row"><span class="lb">' + label + '</span><div class="opts">';
+    html += '<button class="chip' + (cur === '' ? ' on' : '') + '" data-key="' + key + '" data-val="">全部</button>';
+    items.forEach(function (it) {
+      html += '<button class="chip' + (cur === String(it.v) ? ' on' : '') + '" data-key="' + key + '" data-val="' + esc(it.v) + '">' + esc(it.t) + '</button>';
+    });
+    return html + '</div></div>';
+  }
+  function renderFilter() {
+    var box = $('tpl-filter');
+    if (!state.single || !state.templates.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    var fc = buildFacets(), rows = [];
+    // 只有一个取值的维度不构成筛选，不占行
+    if (fc.cate.length > 1) rows.push(filterRow('cate', '分类', fc.cate));
+    if (fc.use.length > 1) rows.push(filterRow('use', '用途', fc.use));
+    if (fc.bg.length > 1) rows.push(filterRow('bg', '底色', fc.bg));
+    if (fc.size.length > 1) rows.push(filterRow('size', '尺寸', fc.size));
+    if (!rows.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    var n = filteredTemplates().length;
+    box.innerHTML = '<div class="fhead"><span class="fcount">共 ' + state.templates.length + ' 种' + (filterActive() ? '，筛出 ' + n + ' 种' : '') + '</span>'
+      + (filterActive() ? '<button class="freset" id="filter-reset">清空筛选</button>' : '') + '</div>'
+      + rows.join('') + '<div class="fnote" id="filter-note" style="display:none"></div>';
+    box.style.display = 'block';
+    P.$all('#tpl-filter .chip').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var k = el.dataset.key, v = el.dataset.val;
+        state.filter[k] = (k === 'cate') ? (v ? parseInt(v, 10) : 0) : v;
+        renderFilter(); renderGrid(); refresh();
+      });
+    });
+    var rst = $('filter-reset');
+    if (rst) rst.addEventListener('click', function () {
+      state.filter = { bg: '', size: '', use: '', cate: 0 };
+      renderFilter(); renderGrid(); refresh();
+    });
+  }
+  // 单选模式价格文案：money → ¥x；point → N Token；免费 → 免费
+  function tplPriceText(t) {
+    if (t.charge_mode === 'point') return (parseInt(t.point_price, 10) || 0) + ' Token';
+    var p = parseFloat(t.price || 0);
+    return p > 0 ? P.moneyRaw(p) : '免费';
+  }
+  function renderGrid() {
+    if (state.single) { renderGridSingle(); return; }
+    $('tpl-grid').innerHTML = state.templates.map(function (t) {
+      return '<div class="th-tpl' + (isSelected(t.id) ? ' on' : '') + '" data-id="' + t.id + '">'
+        + (t.cover ? '<img src="' + esc(t.cover) + '" alt="' + esc(t.name) + '" loading="lazy">' : '<div style="height:150px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px">暂无封面</div>')
+        + '<div class="nm">' + esc(t.name) + '</div><div class="ck">✓</div></div>';
+    }).join('');
+    P.$all('#tpl-grid .th-tpl').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var id = parseInt(el.dataset.id, 10);
+        var idx = state.selected.indexOf(id);
+        if (idx >= 0) state.selected.splice(idx, 1); else state.selected.push(id);
+        el.classList.toggle('on', idx < 0);
+        refresh();
+        // 与证照单选一致：新勾选模板且尚未上传人像 → 弹出上传卡片引导（取消勾选不打扰）
+        if (idx < 0 && !uploadReady()) openUpMask();
+      });
+    });
+  }
+  // 单选模式网格：按二级分类分组 + 未分类项前置；卡片显价；点击即唯一选中（切换类型不动 state.uploaded）
+  function renderGridSingle() {
+    var groups = [], map = {};
+    filteredTemplates().forEach(function (t) {
+      var cid = parseInt(t.cate_id, 10) || 0;
+      var key = cid > 0 && state.cateNames[cid] ? cid : 0;
+      if (!map[key]) { map[key] = { name: key === 0 ? '' : state.cateNames[key], items: [] }; groups.push(map[key]); }
+      map[key].items.push(t);
+    });
+    if (map[0]) { groups.splice(groups.indexOf(map[0]), 1); groups.unshift(map[0]); }
+    if (!groups.length) {
+      $('tpl-grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#9a90b5;font-size:13px;padding:26px 0">没有符合筛选的类型，请调整或清空筛选</div>';
+      return;
+    }
+    $('tpl-grid').innerHTML = groups.map(function (g) {
+      // .th-grid 是 grid 布局，分组标题必须用 grid-column 占满整行（flex-basis 在 grid 下无效，会退化成占一格的空白占位）
+      var head = g.name ? '<div style="grid-column:1/-1;font-size:13px;font-weight:600;color:#5b4b8a;padding:6px 2px 2px">' + esc(g.name) + '</div>' : '';
+      return head + g.items.map(function (t) {
+        return '<div class="th-tpl' + (isSelected(t.id) ? ' on' : '') + '" data-id="' + t.id + '">'
+          + (t.cover ? '<img src="' + esc(t.cover) + '" alt="' + esc(t.name) + '" loading="lazy">' : '<div style="height:150px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px">暂无封面</div>')
+          + '<div class="nm">' + esc(t.name) + '</div>'
+          + '<div style="font-size:11px;color:#8b7bc7;padding:0 7px 6px">' + esc(tplPriceText(t)) + '</div>'
+          + '<div class="ck">✓</div></div>';
+      }).join('');
+    }).join('');
+    P.$all('#tpl-grid .th-tpl').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var id = parseInt(el.dataset.id, 10);
+        state.selected = [id];
+        // 切到非双人模板时清除第二张照片，避免残留误提交
+        var nt = null;
+        for (var i = 0; i < state.templates.length; i++) if (state.templates[i].id === id) { nt = state.templates[i]; break; }
+        if (tplNeed(nt) !== 2 && state.uploaded2) {
+          state.uploaded2 = ''; state.previewData2 = '';
+          try { sessionStorage.removeItem('photo_theme_up2_' + themeId); } catch (e) {}
+        }
+        renderUpBtn();
+        P.$all('#tpl-grid .th-tpl').forEach(function (c) { c.classList.toggle('on', parseInt(c.dataset.id, 10) === id); });
+        refresh();
+        // 选中模板后尚未传齐人像 → 弹出上传卡片（已选模板封面 + 上传入口），实拍模板点卡片直唤相机
+        if (!uploadReady()) openUpMask(); else closeUpMask();
+      });
+    });
+  }
+  $('toggle-all').addEventListener('click', function () {
+    state.selected = state.selected.length === state.templates.length ? [] : state.templates.map(function (t) { return t.id; });
+    renderGrid(); refresh();
+  });
+  // 单选模式计价：直接取所选模板自身 price/charge_mode，不走主题基础价+超额费
+  function priceSingle() {
+    var t = null;
+    for (var i = 0; i < state.templates.length; i++) if (state.templates[i].id === state.selected[0]) { t = state.templates[i]; break; }
+    if (!t) return { total: 0, isPoint: false, point: 0, name: '' };
+    if (t.charge_mode === 'point') return { total: 0, isPoint: true, point: parseInt(t.point_price, 10) || 0, name: t.name };
+    // 回执单费：服务端同源取模板 receipt.receipt_price，与 createOrder 计价一致
+    var rcFee = state.receipt === 1 ? rcPrice() : 0;
+    return { total: Math.max(0, parseFloat(t.price || 0) + rcFee), isPoint: false, point: 0, name: t.name };
+  }
+  function price() {
+    if (state.single) return priceSingle();
+    var t = state.theme, n = state.selected.length;
+    if (!t || !n) return { total: 0, base: 0, extra: 0, extraCount: 0, original: 0, discount: 0, score: 0 };
+    var extraCount = Math.max(0, n - parseInt(t.included_count || 0, 10));
+    var original = Math.round((parseFloat(t.original_base_price || 0) + extraCount * parseFloat(t.original_extra_price || 0)) * 100);
+    var discountRate = parseFloat(t.member_discount || 0);
+    var afterDiscount = discountRate > 0 && discountRate < 10 ? Math.round(original * discountRate / 10) : original;
+    var score = 0;
+    var mode = parseInt(t.scoredkmaxset == null ? 0 : t.scoredkmaxset, 10);
+    var ratio = parseFloat(t.score2money || 0);
+    if (state.useScore && mode !== -1 && ratio > 0) {
+      var limit = afterDiscount;
+      if (mode === 1) limit = Math.round(afterDiscount * parseFloat(t.scoredkmaxval || 0) / 100);
+      else if (mode === 2) limit = Math.round(parseFloat(t.scoredkmaxval || 0) * 100);
+      else {
+        var percent = parseFloat(t.score_limit_percent || 0);
+        limit = percent > 0 && percent <= 100 ? Math.round(afterDiscount * percent / 100) : 0;
+      }
+      var precision = Math.pow(10, parseInt(t.score_weishu || 0, 10));
+      var cost = Math.floor(Math.min(afterDiscount, limit) / 100 / ratio / precision) * precision;
+      score = Math.min(afterDiscount, Math.round(cost * ratio * 100));
+    }
+    return { total: Math.max(0, afterDiscount - score) / 100, base: parseFloat(t.original_base_price || 0), extra: extraCount * parseFloat(t.original_extra_price || 0), extraCount: extraCount, original: original / 100, discount: (original - afterDiscount) / 100, score: score / 100 };
+  }
+  function canUseScore() {
+    var t = state.theme;
+    return !!(t && t.can_buy && parseFloat(t.score_balance || 0) > 0 && parseFloat(t.score2money || 0) > 0 && parseInt(t.scoredkmaxset == null ? 0 : t.scoredkmaxset, 10) !== -1);
+  }
+  $('use-score').addEventListener('change', function () { state.useScore = this.checked; refresh(); });
+  function refresh() {
+    var t = state.theme, n = state.selected.length, p = price();
+    if (!canUseScore()) state.useScore = false;
+    if (state.single) {
+      // 单选模式底栏/费用区：隐藏全选、主题价/超额/积分抵扣行，直显所选模板价
+      var tpl = curTpl();
+      renderReceipt(); // 回执单区随模板切换显隐/复位
+      // 仅身份证照强制直唤摄像头（capture 属性仅在文件选择手势前同步生效）；其他证照不锁相册选择
+      if (tpl && tplForceCamera(tpl)) fileInput.setAttribute('capture', 'camera');
+      else fileInput.removeAttribute('capture');
+      $('selected-count').textContent = n ? '已选 1 个类型' : '未选择';
+      $('toggle-all').style.display = 'none';
+      $('price-card').style.display = 'none';
+      $('bar-price').textContent = p.isPoint ? p.point + ' Token' : P.moneyRaw(p.total);
+      var blocked = t && t.can_buy === false;
+      var need2 = tpl && tplNeed(tpl) === 2;
+      $('bar-info').textContent = blocked ? '当前账号不满足购买条件' : n ? (p.name || '') + (uploadReady() ? '' : (need2 ? '，请上传男女双方照片' : (tplForceCamera(tpl) ? '，请摄像头实拍' : '，请上传照片'))) : '请选择一个证件照类型';
+      $('submit').classList.toggle('disabled', !n || !uploadReady() || state.submitting || blocked);
+      $('submit').textContent = blocked ? '暂不可购买' : p.isPoint ? 'Token生成 ' + p.point + ' Token' : p.total > 0 ? '立即支付 ' + P.moneyRaw(p.total) : '免费生成';
+      // 已选类型被筛选隐藏时明确提醒，避免用户误以为选择丢失
+      var note = $('filter-note');
+      if (note) {
+        var visible = !n || filteredTemplates().some(function (x) { return x.id === state.selected[0]; });
+        note.textContent = visible ? '' : '已选「' + (p.name || '') + '」不在当前筛选结果中，仍会按该类型生成';
+        note.style.display = visible ? 'none' : 'block';
+      }
+      return;
+    }
+    $('toggle-all').style.display = '';
+    $('price-card').style.display = '';
+    $('selected-count').textContent = '已选 ' + n + ' / ' + state.templates.length;
+    $('toggle-all').textContent = n === state.templates.length ? '取消全选' : '全选';
+    $('line-base').textContent = n ? P.moneyRaw(p.base) : P.moneyRaw(0);
+    $('line-extra-label').textContent = '超额模板费（' + p.extraCount + ' 个）';
+    $('line-extra').textContent = P.moneyRaw(p.extra);
+    $('line-discount-row').style.display = p.discount > 0 ? 'flex' : 'none';
+    $('line-discount').textContent = '-' + P.moneyRaw(p.discount);
+    $('score-option').style.display = canUseScore() ? 'flex' : 'none';
+    $('use-score').checked = state.useScore;
+    $('score-balance').textContent = '（可用 ' + parseFloat(t.score_balance || 0) + ' 分）';
+    $('line-score-row').style.display = p.score > 0 ? 'flex' : 'none';
+    $('line-score').textContent = '-' + P.moneyRaw(p.score);
+    $('line-total').textContent = P.moneyRaw(p.total);
+    $('bar-price').textContent = P.moneyRaw(p.total);
+    var conditionBlocked = t && t.can_buy === false;
+    $('bar-info').textContent = conditionBlocked ? '当前账号不满足购买条件' : n ? '已选 ' + n + ' 个风格' + (uploadReady() ? '' : '，请上传照片') : '请至少选择一个风格';
+    $('submit').classList.toggle('disabled', !n || !uploadReady() || state.submitting || conditionBlocked);
+    $('submit').textContent = conditionBlocked ? '暂不可购买' : p.total > 0 ? '立即支付 ' + P.moneyRaw(p.total) : '免费生成';
+  }
+
+  var fileInput = $('file-input');
+  var uploadSlot = 0; // 双人上传当前槽位（0=男/单人 1=女）
+  function curTpl() {
+    for (var i = 0; i < state.templates.length; i++) if (state.templates[i].id === state.selected[0]) return state.templates[i];
+    return null;
+  }
+  function tplMeta(t) {
+    if (!t) return {};
+    if (typeof t.params_map === 'string') { try { return JSON.parse(t.params_map) || {}; } catch (e) { return {}; } }
+    return t.params_map || {};
+  }
+  function tplNeed(t) { return Math.max(1, parseInt(t && t.photo_count, 10) || 1); } // 模板要求照片数
+  function tplCamera(t) { return tplMeta(t).upload_mode === 'camera'; } // 要求摄像头实拍
+  // 仅身份证照（spec=idcard 或带回执单标记）强制直唤摄像头；其他 camera 模板相册/实拍二选一
+  function tplForceCamera(t) {
+    if (!t || !tplCamera(t)) return false;
+    var m = tplMeta(t);
+    return m.spec === 'idcard' || !!(m.receipt && m.receipt.enabled);
+  }
+  // 回执单：模板 params_map 带 receipt 数据即展示选择区（身份证照带回执单）
+  function rcDisplayed() {
+    if (!state.single) return false;
+    var t = curTpl(); if (!t) return false;
+    var m = tplMeta(t);
+    return !!(m.receipt);
+  }
+  // 可选性：公安回执接口未对接时服务端下发 receipt.enabled=0、available=0（灰度开关 photo_idcard_receipt），
+  // 「需要回执单」置灰不可选；价格计算/提交校验均以此为准
+  function rcSupported() {
+    if (!rcDisplayed()) return false;
+    var r = tplMeta(curTpl()).receipt;
+    return !!(r.enabled && r.available !== 0);
+  }
+  function rcPrice() {
+    if (!rcSupported()) return 0;
+    var f = parseFloat(tplMeta(curTpl()).receipt.receipt_price);
+    return isNaN(f) || f < 0 ? 15 : f;
+  }
+  function renderReceipt() {
+    var card = $('receipt-card');
+    if (!rcDisplayed()) {
+      card.style.display = 'none';
+      if (state.receipt) { state.receipt = 0; syncRcRadios(); } // 切到无回执模板时复位
+      return;
+    }
+    card.style.display = '';
+    var ok = rcSupported();
+    if (!ok && state.receipt) state.receipt = 0; // 服务端未开通时强制复位（防状态残留）
+    var yesRadio = $('rc-need-yes');
+    yesRadio.disabled = !ok;
+    yesRadio.parentNode.classList.toggle('dis', !ok);
+    $('rc-na').style.display = ok ? 'none' : '';
+    $('rc-fee').textContent = ok ? '（加收 ¥' + rcPrice().toFixed(2) + '）' : '';
+    $('rc-delivery').style.display = state.receipt === 1 ? '' : 'none';
+    syncRcRadios();
+  }
+  function syncRcRadios() {
+    P.$all('input[name="rc-need"]').forEach(function (el) { el.checked = (el.value === String(state.receipt)); });
+    P.$all('input[name="rc-method"]').forEach(function (el) { el.checked = (el.value === state.rcMethod); });
+  }
+  P.$all('input[name="rc-need"]').forEach(function (el) {
+    el.addEventListener('change', function () { state.receipt = this.value === '1' ? 1 : 0; renderReceipt(); refresh(); });
+  });
+  P.$all('input[name="rc-method"]').forEach(function (el) {
+    el.addEventListener('change', function () { state.rcMethod = this.value; });
+  });
+  function uploadReady() { return tplNeed(curTpl()) === 2 ? !!(state.uploaded && state.uploaded2) : !!state.uploaded; }
+  // 上传卡渲染（页面卡与弹窗卡共用）：双人模板（结婚登记）两槽位、实拍模板直唤摄像头文案
+  function fillUpCard(card, t) {
+    if (t && tplNeed(t) === 2) {
+      var labels = ['男士照片', '女士照片'];
+      card.classList.add('duo');
+      card.classList.remove('has');
+      card.innerHTML = labels.map(function (lbl, i) {
+        var url = i === 0 ? (state.previewData || state.uploaded) : (state.previewData2 || state.uploaded2);
+        return '<div class="th-up-slot' + (url ? ' has' : '') + '" data-slot="' + i + '">'
+          + (url ? '<img class="ava" src="' + esc(url) + '" alt="' + lbl + '">' : '<div class="ico">＋</div>')
+          + '<b>' + lbl + '</b><span>' + (url ? '已上传 · 点击更换' : '上传' + lbl.replace('照片', '') + '人像') + '</span></div>';
+      }).join('');
+      return;
+    }
+    card.classList.remove('duo');
+    if (state.uploaded) {
+      card.innerHTML = '<img class="ava" src="' + esc(state.previewData || state.uploaded) + '" alt="人像缩略图"><b>已上传 · 点击更换</b><span>点击可重新选择照片</span>';
+      card.classList.add('has');
+    } else {
+      // 副文案：模板自带 capture_tip（如身份证制证规范）优先，否则用通用文案
+      var tip = t && tplMeta(t).capture_tip ? String(tplMeta(t).capture_tip) : (t && tplForceCamera(t) ? '将调用相机 · 请在光线充足处正面免冠拍摄' : (t && tplCamera(t) ? '可从相册选择或摄像头实拍 · 正面免冠效果更佳' : '支持 JPG/PNG/WebP · 正面免冠效果更佳'));
+      card.innerHTML = '<div class="ico">＋</div><b>' + (t && tplForceCamera(t) ? '摄像头实拍，开始制作' : '上传照片，制作同款') + '</b><span>' + esc(tip) + '</span>';
+      card.classList.remove('has');
+    }
+  }
+  function renderUpBtn() {
+    fillUpCard($('up-card'), state.single ? curTpl() : null);
+  }
+  // 弹窗展示上下文模板：单选取当前选中；多选取最近勾选的一个（selected 尾部，弹窗只在新勾选时打开）
+  function upmaskTpl() {
+    if (state.single) return curTpl();
+    var id = state.selected.length ? state.selected[state.selected.length - 1] : 0;
+    for (var i = 0; i < state.templates.length; i++) if (state.templates[i].id === id) return state.templates[i];
+    return null;
+  }
+  // 上传引导弹窗：选中模板但未传齐时弹出，上方已选模板封面+名称，下方复用上传卡片
+  function renderUpMask() {
+    var mask = $('upmask');
+    if (mask.style.display !== 'flex') return; // 未开不刷，避免无谓 DOM 操作
+    var t = upmaskTpl();
+    var cover = $('upmask-cover');
+    if (t && t.cover) { cover.src = t.cover; cover.style.display = ''; }
+    else cover.style.display = 'none';
+    $('upmask-name').textContent = t ? (t.name || '') : '';
+    fillUpCard($('upmask-up'), t);
+  }
+  function openUpMask() { $('upmask').style.display = 'flex'; renderUpMask(); } // 先显后刷：renderUpMask 对隐藏态直接短路
+  function closeUpMask() { $('upmask').style.display = 'none'; }
+  // 卡片/弹窗上传区点click → 登录门禁 + 槽位定位 + 唤起文件选择（均需在手势同步栈内）
+  function cardUploadClick(e, card) {
+    if (!state.loggedIn) { showLogin(); return; } // 未登录先引导登录（登录回跳后照片暂存自动恢复）
+    var el = e.target;
+    while (el && el !== card && !(el.classList && el.classList.contains('th-up-slot'))) el = el.parentNode; // 旧内核无 closest，手动冒泡
+    uploadSlot = (el && el !== card) ? (parseInt(el.dataset.slot, 10) || 0) : 0;
+    fileInput.click();
+  }
+  $('up-card').addEventListener('click', function (e) { cardUploadClick(e, this); });
+  $('upmask-up').addEventListener('click', function (e) { cardUploadClick(e, this); });
+  $('upmask').addEventListener('click', function (e) { if (e.target === this) closeUpMask(); }); // 点蒙层关闭
+  $('upmask-later').addEventListener('click', closeUpMask);
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { P.toast('请选择图片文件'); return; }
+    if (file.size > 10 * 1024 * 1024) { P.toast('图片不能超过10MB'); return; }
+    var slot = uploadSlot;
+    var reader = new FileReader();
+    reader.onload = function (e) { if (slot === 1) state.previewData2 = e.target.result; else state.previewData = e.target.result; renderUpBtn(); renderUpMask(); };
+    reader.readAsDataURL(file);
+    P.loading(true, '照片上传中…');
+    if (slot === 1) state.uploaded2 = ''; else state.uploaded = '';
+    renderUpBtn(); renderUpMask(); refresh();
+    P.upload(file, function (res) {
+      P.loading(false);
+      if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
+      if (res.status == 1 && res.url) {
+        if (slot === 1) { state.uploaded2 = res.url; try { sessionStorage.setItem('photo_theme_up2_' + themeId, res.url); } catch (e) {} }
+        else { state.uploaded = res.url; try { sessionStorage.setItem('photo_theme_up_' + themeId, res.url); } catch (e) {} } // 暂存：登录回跳/刷新后恢复
+        P.toast(slot === 1 && !state.uploaded ? '女士照片已就绪，请再上传男士照片' : '照片已就绪');
+      }
+      else { P.toast(res.msg || '上传失败，请重试'); if (slot === 1) state.previewData2 = ''; else state.previewData = ''; }
+      // 弹窗同步：传齐自动收起，双人尚缺一张则刷新卡片引导下一槽
+      if (uploadReady()) closeUpMask(); else renderUpMask();
+      renderUpBtn(); refresh();
+    });
+    fileInput.value = '';
+  });
+
+  var chk = $('privacy-check');
+  chk.addEventListener('change', function () { $('privacy-ok').classList.toggle('na', !chk.checked); });
+  $('privacy-ok').addEventListener('click', function () {
+    if (!chk.checked) { P.toast('请先勾选同意'); return; }
+    P.agreePrivacy(); $('privacy-mask').style.display = 'none';
+  });
+  $('privacy-refuse').addEventListener('click', function () { P.toast('不同意将无法使用 AI 照相馆服务', 2600); });
+  $('submit').addEventListener('click', function () {
+    if (state.submitting || !uploadReady() || !state.selected.length || state.theme.can_buy === false) return;
+    if (!P.privacyAgreed()) { $('privacy-mask').style.display = 'flex'; return; }
+    // 回执收件信息前置校验（避免提交后才报错）
+    if (state.single && state.receipt === 1 && rcSupported()) {
+      var rcC = state.rcMethod === 'email' ? $('rc-email').value.trim() : $('rc-addr').value.trim();
+      if (state.rcMethod === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rcC)) { P.toast('请填写正确的邮箱地址'); return; }
+      if (state.rcMethod === 'post' && rcC.length < 5) { P.toast('请填写完整的邮寄收件地址'); return; }
+    }
+    state.submitting = true; refresh();
+    P.loading(true, '订单提交中…');
+    if (state.single) {
+      // 单选模式：复用单模板下单链路，按所选模板 price/charge_mode 计费，携 theme_id 归因；
+      // 双人模板（结婚登记）走 photos 多图契约，单照模板保持 photo 字段
+      var body = { template_ids: String(state.selected[0]), privacy_version: P.CFG.privacyVersion, theme_id: themeId };
+      if (tplNeed(curTpl()) === 2) body.photos = [state.uploaded, state.uploaded2];
+      else body.photo = state.uploaded;
+      // 回执单选项：金额由服务端按模板参数计价（receipt_fee），前端仅传选择与收件信息
+      if (state.receipt === 1 && rcSupported()) {
+        body.receipt = 1;
+        body.receipt_method = state.rcMethod;
+        body.receipt_contact = state.rcMethod === 'email' ? $('rc-email').value.trim() : $('rc-addr').value.trim();
+      }
+      P.api('ApiPhoto/createOrder', body, function (res) {
+        state.submitting = false; P.loading(false); refresh();
+        if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
+        if (res.status != 1 || !res.data || !res.data.orderid) { P.toast(res.msg || '下单失败，请重试'); return; }
+        try { sessionStorage.removeItem('photo_theme_up_' + themeId); sessionStorage.removeItem('photo_theme_up2_' + themeId); } catch (e) {}
+        if (res.data.payorderid) P.gotoPay(res.data.payorderid, 'detail.html?id=' + res.data.orderid);
+        else location.href = 'detail.html?id=' + res.data.orderid;
+      });
+      return;
+    }
+    P.api('ApiPhoto/createThemeOrder', {
+      id: themeId, template_ids: state.selected.join(','), photo: state.uploaded, privacy_version: P.CFG.privacyVersion, usescore: state.useScore ? 1 : 0
+    }, function (res) {
+      state.submitting = false; P.loading(false); refresh();
+      if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
+      if (res.status != 1 || !res.data || !res.data.theme_batch_id) { P.toast(res.msg || '下单失败，请重试'); return; }
+      try { sessionStorage.removeItem('photo_theme_up_' + themeId); } catch (e) {} // 下单成功即清除恢复暂存
+      var target = P.themeOrderUrl(res.data.theme_batch_id);
+      if (res.data.payorderid) P.gotoThemePay(res.data.payorderid, res.data.theme_batch_id);
+      else location.href = target;
+    });
+  });
+})();
+</script>
+</body>
+</html>

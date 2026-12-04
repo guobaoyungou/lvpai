@@ -32,6 +32,7 @@
 						<option value="">全部媒体</option>
 						<option value="photo">照片</option>
 						<option value="video">视频</option>
+						<option value="music">音乐</option>
 					</select>
 				</div>
 				<div class="layui-inline">
@@ -49,6 +50,10 @@
 			<div class="flex-between" style="margin-top:10px;">
 				<div class="layui-col-md8 layui-option-but">
 					<button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-del" type="button" onclick="datadel(0)">批量删除</button>
+					<button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="setst(0,1)">批量上架</button>
+					<button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="setst(0,0)">批量下架</button>
+					<button class="layui-btn layui-btn-sm layui-btn-primary" type="button" onclick="openBatchPrice()">批量改价</button>
+					<a class="layui-btn layui-btn-sm layui-btn-primary" href="{:url('PhotoTheme/index')}">主题模板管理</a>
 				</div>
 				<a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">添加模板</a>
 			</div>
@@ -80,11 +85,8 @@
       {field: 'cate_text', title: '分类', width:100, templet: function(d){
 				return d.cate_text || d.category_text || '<span style="color:#999">-</span>';
 			}},
-      {field: 'loc_text', title: '地域标签', width:150, templet: function(d){
-				return d.loc_text || '<span style="color:#999">-</span>';
-			}},
       {field: 'media_type', title: '媒体类型', width:90, templet: function(d){
-				return d.media_type=='video' ? '<span class="status-btn status-blue">视频</span>' : '<span class="status-btn">照片</span>';
+				return d.media_type=='video' ? '<span class="status-btn status-blue">视频</span>' : (d.media_type=='music' ? '<span class="status-btn status-green">音乐</span>' : '<span class="status-btn">照片</span>');
 			}},
       {field: 'price', title: '价格', width:90, templet: function(d){
 				return d.price>0 ? '¥'+d.price : '<span style="color:#10b981">免费</span>';
@@ -94,7 +96,11 @@
       {field: 'status', title: '状态', width:80, templet: function(d){
 				return d.status==1?'<span class="status-btn status-green">上架</span>':'<span class="status-btn status-red">下架</span>';
 			}},
-      {field: 'operation', title: '操作', width:160, templet: '<div><button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/{{d.id}}\')">编辑</button><button class="table-btn" onclick="setst({{d.id}},{{d.status}})">{{# if(d.status==1){ }}下架{{# }else{ }}上架{{# } }}</button><button class="table-btn" onclick="datadel({{d.id}})">删除</button></div>'}
+      {field: 'operation', title: '操作', width:160, templet: function(d){
+				//注意：string 模板的 {{# }} 写在属性位置会被 table.js 的 innerHTML 往返解析破坏（Laytpl Error），统一用函数模板
+				var btn = d.status==1 ? '<button class="table-btn" onclick="setst('+d.id+',0)">下架</button>' : '<button class="table-btn" onclick="setst('+d.id+',1)">上架</button>';
+				return '<div><button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/'+d.id+'\')">编辑</button>'+btn+'<button class="table-btn" onclick="datadel('+d.id+')">删除</button></div>';
+			}}
     ]]
   });
 	//排序
@@ -115,17 +121,39 @@
 		});
 		return false;
 	});
-	//上下架快捷切换（前端即时反馈，不进编辑页）
+	//上下架快捷切换（支持批量勾选与单行，st 为目标状态，与商城商品管理同范式）
 	function setst(id,st){
-		var to = st==1 ? 0 : 1;
-		$.post("{:url('setst')}",{id:id,st:to},function(data){
-			if(data.status==1){
-				dialog((to==1?'上架':'下架')+'成功',1);
-				tableIns.reload();
-			}else{
-				dialog(data.msg||'操作失败',0);
+		var ids = [];
+		if(id==0){
+			var checkStatus = table.checkStatus('tabledata')
+			var checkData = checkStatus.data;
+			if(checkData.length === 0){
+					 return layer.msg('请选择数据');
 			}
+			for(var i=0;i<checkData.length;i++){
+				ids.push(checkData[i]['id']);
+			}
+		}else{
+			ids.push(id)
+		}
+		layer.confirm('确定要'+(st==0?'下架':'上架')+'所选模板吗？',{icon: 7, title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('setst')}",{ids:ids,st:st},function(data){
+				layer.close(load);
+				dialog(data.msg,data.status);
+				tableIns.reload()
+			})
 		});
+	}
+	//批量改价（勾选优先带入弹窗，未勾选则弹窗内按媒体类型/创作分类筛选）
+	function openBatchPrice(){
+		var checkData = table.checkStatus('tabledata').data;
+		var ids = [];
+		for(var i=0;i<checkData.length;i++) ids.push(checkData[i]['id']);
+		var url = "{:url('batchPrice')}";
+		if(ids.length) url += "/ids/" + ids.join(',');
+		openframe(url,'批量修改价格','720px','600px');
 	}
 	//删除
 	function datadel(id){

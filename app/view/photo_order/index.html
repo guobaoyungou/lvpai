@@ -24,7 +24,13 @@
 		 <div class="layui-card-body">
 			<form class="layui-form layui-form-pane" lay-filter="search-form" onsubmit="return false;">
 				<div class="layui-inline">
-					<input type="text" name="keyword" placeholder="订单号/模板名称" autocomplete="off" class="layui-input">
+					<input type="text" name="keyword" placeholder="订单号/模板/主题名称" autocomplete="off" class="layui-input">
+				</div>
+				<div class="layui-inline">
+					<input type="text" name="theme_batch_id" placeholder="主题批次号" autocomplete="off" class="layui-input">
+				</div>
+				<div class="layui-inline">
+					<input type="text" name="theme_name" placeholder="主题名称" autocomplete="off" class="layui-input">
 				</div>
 				<div class="layui-inline">
 					<select name="status">
@@ -67,6 +73,8 @@
       {field: 'ordernum', title: '订单号', minWidth:140},
       {field: 'nickname', title: '会员', width:110},
       {field: 'template_name', title: '模板', minWidth:140},
+      {field: 'theme_name', title: '主题', minWidth:130, templet: function(d){ return d.theme_name || '<span style="color:#bbb">普通模板</span>'; }},
+      {field: 'theme_batch_id', title: '主题批次', minWidth:180, templet: function(d){ return d.theme_batch_id || '<span style="color:#bbb">—</span>'; }},
       {field: 'output_url', title: '成品', width:80, templet: function(d){
 				if(d.output_url) return '<a href="'+d.output_url+'" target="_blank"><img class="ord-thumb" src="'+d.output_url+'"></a>';
 				return '<span style="color:#bbb">—</span>';

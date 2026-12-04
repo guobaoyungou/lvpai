@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS `ddwx_selfie_order` (
   `trigger_time` int(11) NOT NULL DEFAULT 0 COMMENT '生成派发时间',
   `finish_time` int(11) NOT NULL DEFAULT 0 COMMENT '终态时间',
   `retry_count` tinyint(2) NOT NULL DEFAULT 0 COMMENT '自动补偿触发次数',
-  `refund_status` tinyint(1) NOT NULL DEFAULT 0 COMMENT '退款: 0未退 1已退款 2退款失败',
+  `refund_status` tinyint(1) NOT NULL DEFAULT 0 COMMENT '退款: 0未退 1已退款 2退款失败 3退款中',
   `refund_time` int(11) NOT NULL DEFAULT 0,
   `refund_log` text COMMENT '退款留痕',
   `privacy_version` varchar(32) NOT NULL DEFAULT '' COMMENT '隐私协议同意版本(合规红线留证)',

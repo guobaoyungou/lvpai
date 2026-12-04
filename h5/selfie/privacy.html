@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-<title>隐私协议 · 猫头音AI自拍瞬间</title>
-<!-- 猫头音AI自拍瞬间 · 人脸信息隐私协议静态页（版本：2026-11-27-v1，与后台 selfie_set.privacy_version 同步升版） -->
+<title>隐私协议</title>
+<!-- 人脸信息隐私协议静态页（版本：2026-11-27-v1，与后台 selfie_set.privacy_version 同步升版）
+     页头品牌名由 app.js 从 ApiBrand 运行时注入（[data-brand]） -->
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #fff; color: #1f2937; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.9; }
@@ -17,8 +18,8 @@ body { background: #fff; color: #1f2937; font-family: -apple-system, "PingFang S
 </style>
 </head>
 <body>
-<div class="back"><a href="index.html">‹ 返回</a></div>
-<div class="hd">猫头音AI自拍瞬间隐私协议</div>
+<div class="back"><a id="backLink" href="index.html">‹ 返回</a></div>
+<div class="hd"><span data-brand>自拍瞬间</span>隐私协议</div>
 <div class="ver">版本：2026-11-27-v1</div>
 <div class="bd">
   <h4>一、我们收集的信息</h4>
@@ -54,5 +55,18 @@ body { background: #fff; color: #1f2937; font-family: -apple-system, "PingFang S
   <h4>七、未成年人保护与协议更新</h4>
   <p>若你为未成年人，请在监护人阅读并同意本协议后再使用本服务。协议如有重大更新，我们将升级版本号并在你下次使用时重新弹窗征得同意。</p>
 </div>
+<script src="app.js?v=20261204.1"></script>
+<script>
+// 从本站自拍页面打开时返回原页面，完整保留 ?md= 门店参数；外部直达才回首页
+(function () {
+  var link = document.getElementById('backLink');
+  link.addEventListener('click', function (e) {
+    if (document.referrer && document.referrer.indexOf(location.origin + '/h5/selfie/') === 0) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+})();
+</script>
 </body>
 </html>

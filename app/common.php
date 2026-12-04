@@ -2364,6 +2364,133 @@ function getSysset( $name='webinfo',$field = '',$is_json=0)
     }
     return $result??[];
 }
+
+/* ================= 品牌信息动态化 =================
+ * 商家/业务端（C 端页面、装修组件、H5、小程序、分享与支付页）统一读
+ *   【后台 - 系统 - 系统设置】：商家名称 admin_set.name / 商家LOGO admin_set.logo
+ * 平台/控制台端（官网、AI 工作台、后台框架、平台侧提示）统一读
+ *   【后台 - 控制台 - 系统设置】：系统名称 sysset.webinfo.webname / LOGO sysset.webinfo.logo
+ * 两层读取均走 getAdminSet/getSysset 的缓存，不新增查库次数。
+ * 兜底链：名称 商家名 → 平台名 → brandDefaultName()；
+ *         LOGO 商家LOGO → 平台LOGO → /static/img/brand-default.svg 中性占位图，不会给前端空值。
+ * 历史写死品牌的正文（协议、装修/商品富文本）用 brandText() 做输出替换，不改库。
+ */
+if (!function_exists('brandDefaultName')) {
+    /** 安全兜底名称：商家与平台都未配置时使用（不绑定具体品牌） */
+    function brandDefaultName()
+    {
+        return 'AI创作平台';
+    }
+}
+if (!function_exists('brandDefaultLogo')) {
+    /** 安全兜底 LOGO：配置缺失或地址无效时使用，中性占位图不含品牌标识 */
+    function brandDefaultLogo()
+    {
+        return (defined('PRE_URL') ? PRE_URL : '') . '/static/img/brand-default.svg';
+    }
+}
+if (!function_exists('brandResolveAid')) {
+    /** 解析当前租户 id（CLI 下不依赖 session/input） */
+    function brandResolveAid($aid = 0)
+    {
+        $aid = intval($aid);
+        if ($aid > 0) return $aid;
+        if (defined('aid')) return intval(aid);
+        if (isset($_REQUEST['aid'])) return intval($_REQUEST['aid']);
+        return 0;
+    }
+}
+if (!function_exists('platformName')) {
+    /** 平台/控制台名称 */
+    function platformName()
+    {
+        $name = trim((string)getSysset('webinfo', 'webname'));
+        return $name !== '' ? $name : brandDefaultName();
+    }
+}
+if (!function_exists('platformLogo')) {
+    /** 平台/控制台 LOGO（缺失回落默认图） */
+    function platformLogo()
+    {
+        $logo = trim((string)getSysset('webinfo', 'logo'));
+        return $logo !== '' ? $logo : brandDefaultLogo();
+    }
+}
+if (!function_exists('brandName')) {
+    /** 商家/租户名称：后台未配置时回落平台名 */
+    function brandName($aid = 0)
+    {
+        $aid = brandResolveAid($aid);
+        $name = trim((string)getAdminSet($aid, 'name'));
+        return $name !== '' ? $name : platformName();
+    }
+}
+if (!function_exists('brandLogo')) {
+    /** 商家/租户 LOGO：未配置时回落平台 LOGO，再不济用默认图 */
+    function brandLogo($aid = 0)
+    {
+        $aid = brandResolveAid($aid);
+        $logo = trim((string)getAdminSet($aid, 'logo'));
+        if ($logo === '' || stripos($logo, 'javascript:') === 0) return platformLogo();
+        return $logo;
+    }
+}
+if (!function_exists('brandInfo')) {
+    /** 一次性输出品牌信息，供接口与视图复用 */
+    function brandInfo($aid = 0)
+    {
+        $aid = brandResolveAid($aid);
+        return [
+            'name'           => brandName($aid),
+            'logo'           => brandLogo($aid),
+            'platform_name'  => platformName(),
+            'platform_logo'  => platformLogo(),
+            'default_name'   => brandDefaultName(),
+        ];
+    }
+}
+if (!function_exists('brandTokens')) {
+    /**
+     * 历史写死的品牌词 => 去掉品牌后需保留的业务后缀
+     * 长词在前，str_replace 依次生效；故意不收「艺为」「OTOBot」裸词，
+     * 因它们会误命中正文（如“手工艺为特色”“实景演艺为引擎”）与引擎资产名。
+     */
+    function brandTokens()
+    {
+        return [
+            '猫头音AI照相馆'   => '照相馆',
+            '猫头音AI自拍瞬间' => '自拍瞬间',
+            '猫头音 OTOBot'    => '',
+            '猫头音OTOBot'     => '',
+            '猫头音AI'         => '',
+            '艺为AI照相馆'     => '照相馆',
+            '艺为AI'           => '',
+            '猫头音'           => '',
+        ];
+    }
+}
+if (!function_exists('brandText')) {
+    /**
+     * 历史内容里的写死品牌做输出兼容替换（不改库，商家改名后展示自动跟随）
+     * @param string $text 文本或富文本 HTML
+     * @param int    $aid  租户 id，缺省按当前请求解析
+     * @return string
+     */
+    function brandText($text, $aid = 0)
+    {
+        if (!is_string($text) || $text === '') return $text;
+        static $tokens = null;
+        if ($tokens === null) $tokens = brandTokens();
+        if (strpos($text, '猫头音') === false && strpos($text, '艺为AI') === false) return $text;
+        $name = brandName($aid);
+        foreach ($tokens as $token => $suffix) {
+            if (strpos($text, $token) !== false) {
+                $text = str_replace($token, $name . $suffix, $text);
+            }
+        }
+        return $text;
+    }
+}
 /**
  * 读取系统设置缓存
  * @param string $table 表名

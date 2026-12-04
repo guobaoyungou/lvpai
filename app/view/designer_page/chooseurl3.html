@@ -24,6 +24,8 @@
 	<div class="layui-tab" lay-unauto>
 		<ul class="layui-tab-title">
 				<li id="fe-tab-link-nav-1" style="padding:0 8px" class="layui-this">基础功能</li>
+				{if $nodetool_studio_url}<li id="fe-tab-link-nav-ai" style="padding:0 8px">AI创作</li>{/if}
+				{if $applist}<li id="fe-tab-link-nav-app" style="padding:0 8px">应用</li>{/if}
 				{if $auth_data=='all' || in_array('ShopCategory/*',$auth_data)}<li id="fe-tab-link-nav-2" style="padding:0 8px">商品分类</li>{/if}
 				{if $auth_data=='all' || in_array('ShopGroup/*',$auth_data)}<li id="fe-tab-link-nav-3" style="padding:0 8px">商品分组</li>{/if}
 		</ul>
@@ -125,7 +127,30 @@
 						<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesB/kefu/index?bid=[bid]','在线咨询')">在线咨询</div>
 						
 				</div>
-				{if $auth_data=='all' || in_array('ShopCategory/*',$auth_data)}
+				<!--AI创作-->
+			{if $nodetool_studio_url}
+			<div class="layui-tab-item fe-tab-link">
+				<div class="page-header" style="margin:20px 0 0 0;padding-bottom:0">
+					<h4><i class="fa fa-folder-open-o"></i> AI创作</h4>
+				</div>
+				<div class="layui-btn-div">
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$nodetool_studio_url}','AI工作台')">AI工作台</div>
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/classify','创作分类')">创作分类</div>
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$Think.const.PRE_URL2}/h5/photo/index.html?tab=mine','我的作品')">我的作品</div>
+				</div>
+			</div>
+			<!--应用-->
+			{if $applist}
+			<div class="layui-tab-item fe-tab-link">
+				<div class="layui-btn-div">
+					{foreach $applist as $app}
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/{$app.code}','{$app.name}')">{$app.name}</div>
+					{/foreach}
+				</div>
+			</div>
+			{/if}
+			{/if}
+			{if $auth_data=='all' || in_array('ShopCategory/*',$auth_data)}
 				<div class="layui-tab-item fe-tab-link" id="fe-tab-link-2">
 					{foreach $clist as $c}
 					<div>
@@ -192,6 +217,10 @@
 	$('.fe-tab-link').css('height',`calc(100vh - 30px - ${titleHeight} - 1px)`)
 	function chooseLink(type,hrefurl,hrefname){
 		{if $Request.param.type=='geturl'}
+			if(hrefurl.indexOf('http://') === 0 || hrefurl.indexOf('https://') === 0){//外部完整URL：直接展示链接地址
+				layer.open({type:1,'title':'链接地址',area:['650px','240px'],shadeClose:true,'content':'<div style="margin:20px;line-height:28px;">链接地址：<br>'+hrefurl+'</div>'});
+				return;
+			}
 			var pagepath = hrefurl.substr(1);
 			url = '{$Think.const.PRE_URL2}/h5/{$aid}.html#/'+pagepath;
 			var html = '';

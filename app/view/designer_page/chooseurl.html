@@ -31,9 +31,12 @@
 	<div class="layui-tab" lay-unauto lay-filter="chooseurlTab">
 		<ul class="layui-tab-title">
 				<li class="layui-this">基础功能</li>
+				{if $nodetool_studio_url}<li id="fe-tab-link-nav-ai">AI创作</li>{/if}
 				{if $auth_data=='all' || in_array('ShopCategory/*',$auth_data)}<li>商品分类</li>{/if}
 				{if $auth_data=='all' || in_array('ShopGroup/*',$auth_data)}<li>商品分组</li>{/if}
 				{if $auth_data=='all' || in_array('ShopProduct/*',$auth_data)}<li>商城商品</li>{/if}
+				{if $auth_data=='all' || in_array('PhotoTheme/*',$auth_data)}<li id="fe-tab-link-nav-theme">主题模板</li>{/if}
+				{if $applist}<li id="fe-tab-link-nav-app">应用</li>{/if}
 				{if $auth_data=='all' || in_array('CollageProduct/*',$auth_data)}<li>拼团商品</li>{/if}
 				{if $auth_data=='all' || in_array('KanjiaProduct/*',$auth_data)}<li>砍价商品</li>{/if}
 				{if $auth_data=='all' || in_array('ScoreshopProduct/*',$auth_data)}<li>{:t('积分')}兑换</li>{/if}
@@ -946,6 +949,19 @@
 				{/if}
 			</div>
 			<!--基础功能 end-->
+			<!--AI创作-->
+			{if $nodetool_studio_url}
+			<div class="layui-tab-item fe-tab-link">
+				<div class="page-header" style="margin:20px 0 0 0;padding-bottom:0">
+					<h4><i class="fa fa-folder-open-o"></i> AI创作</h4>
+				</div>
+				<div class="layui-btn-div">
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$nodetool_studio_url}','AI工作台')">AI工作台</div>
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/classify','创作分类')">创作分类</div>
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink('ai','{$Think.const.PRE_URL2}/h5/photo/index.html?tab=mine','我的作品')">我的作品</div>
+				</div>
+			</div>
+			{/if}
 			<!--商品分类-->
 			{if $auth_data=='all' || in_array('ShopCategory/*',$auth_data)}
 			<div class="layui-tab-item fe-tab-link">
@@ -1027,6 +1043,32 @@
 			</div>
 			{/if}
 			<!--商城商品 end-->
+			<!--主题模板-->
+			{if $auth_data=='all' || in_array('PhotoTheme/*',$auth_data)}
+			<div class="layui-tab-item fe-tab-link">
+				<div class="layui-form layui-inline">
+					<div class="layui-input-inline">
+						<input type="text" class="layui-input" style="height:30px;" name="themename" value="" placeholder=请输入主题名称进行搜索>
+					</div>
+					<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" lay-submit="" lay-filter="LAY-app-forumreply-search-theme">搜索</button>
+				</div>
+				<div class="layui-col-md12" style="margin-top:5px">
+					<table id="themetabledata" lay-filter="themetabledata"></table>
+				</div>
+			</div>
+			{/if}
+			<!--主题模板 end-->
+			<!--应用-->
+			{if $applist}
+			<div class="layui-tab-item fe-tab-link">
+				<div class="layui-btn-div">
+					{foreach $applist as $app}
+					<div class="layui-btn layui-btn-primary layui-btn-sm" onclick="chooseLink(1,'/pagesM/photo/{$app.code}','{$app.name}')">{$app.name}</div>
+					{/foreach}
+				</div>
+			</div>
+			{/if}
+			<!--应用 end-->
 			<!--拼团商品-->
 			{if $auth_data=='all' || in_array('CollageProduct/*',$auth_data)}
 			<div class="layui-tab-item fe-tab-link">
@@ -2087,6 +2129,61 @@ layui.form.on('submit(formsubmit)', function(obj){
 		});
 	})
 
+  //主题模板列表（数据源与后台「创作→主题模板」列表同接口）
+	var themedatawhere = {};
+	var tableInstheme;
+	tableInitMap['themetabledata'] = function(){
+		tableInstheme = layui.table.render({
+			elem: '#themetabledata'
+			,url: "{:url('photo_theme/index')}" //数据接口
+			,page: true //开启分页
+			,width:1068
+			,height:`full-${otherHeight}`
+			,cols: [[ //表头
+				{field: 'id', title: 'ID', sort: true,width:80},
+				{field: 'name', title: '主题信息',templet:function(d){
+					var html = '<div style="overflow:hidden">';
+					if(d.cover_url) html += '<div class="table-imgbox"><img src="'+d.cover_url+'" style="max-width:70px;float:left"/></div>';
+					html += '<div style="float:left;width:340px;margin-left:10px;white-space:normal;line-height:20px;">';
+					html += '<div style="width:100%;">'+d.name+'</div>';
+					html += '<div style="color:#666;font-size:12px">'+(d.price_rule||'')+' · 关联模板 '+(d.template_count||0)+' 个</div>';
+					html += '</div></div>';
+					return html;
+				},width:450},
+				{field: 'createtime', title: '创建时间',sort: true,templet:function(d){ return date('Y-m-d H:i',d.createtime)},width:150},
+				{field: 'status', title: '状态',templet:function(d){ return '<span class="status-btn '+(d.status==1?'status-green':'status-red')+'">'+(d.status_text||'未上架')+'</span>'}},
+				{field: 'operation', title: '操作',templet: function(d){
+					var nm = String(d.name).replace(/'/g,'');
+					var html = '<div>';
+					html += '<button class="table-btn" onclick="chooseLink(\'theme\',\'{$Think.const.PRE_URL2}/h5/photo/theme.html?id='+d.id+'\',\''+nm+'\')">选择</button>';
+					html += '</div>';
+					return html;
+				}}
+			]]
+		});
+	};
+	//排序
+	layui.table.on('sort(themetabledata)', function(obj){
+		themedatawhere.field = obj.field;
+		themedatawhere.order = obj.type;
+		tableInstheme.reload({
+			initSort: obj,
+			where: themedatawhere
+		});
+	});
+	//检索（主题列表接口检索字段为 keyword）
+	layui.form.on('submit(LAY-app-forumreply-search-theme)', function(obj){
+		if (!loadedTables['themetabledata']) { loadedTables['themetabledata'] = true; tableInitMap['themetabledata'](); }
+		var olddatawhere = themedatawhere
+		themedatawhere = {keyword:obj.field.themename}
+		themedatawhere.field = olddatawhere.field
+		themedatawhere.order = olddatawhere.order
+		tableInstheme.reload({
+			where: themedatawhere,
+			page: {curr: 1}
+		});
+	})
+
   //拼团商品列表
 	var collageproductdatawhere = {};
 	var tableInscollageproduct;
@@ -2892,6 +2989,10 @@ layui.form.on('submit(formsubmit)', function(obj){
 	}
 	function chooseLink(type,hrefurl,hrefname){
 		{if $Request.param.type=='geturl'}
+			if(hrefurl.indexOf('http://') === 0 || hrefurl.indexOf('https://') === 0){//外部完整URL：直接展示链接地址
+				layer.open({type:1,'title':'链接地址',area:['650px','240px'],shadeClose:true,'content':'<div style="margin:20px;line-height:28px;">链接地址：<br>'+hrefurl+'</div>'});
+				return;
+			}
 			var pagepath = hrefurl.substr(1);
 		
 			url = '{$Think.const.PRE_URL2}/h5/{$aid}.html#/'+pagepath;

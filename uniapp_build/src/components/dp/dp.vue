@@ -50,7 +50,10 @@
 			<dp-pictures :params="setData.params" :data="setData.data"></dp-pictures> 
 		</block>
 		<block v-if="setData.temp=='aitpl'">
-			<dp-aitpl :params="setData.params" :data="setData.data"></dp-aitpl>
+			<dp-aitpl :params="setData.params" :data="setData.data" :filteropts="setData.filteropts"></dp-aitpl>
+		</block>
+		<block v-if="setData.temp=='airecommend'">
+			<dp-airecommend :params="setData.params" :data="setData.data"></dp-airecommend>
 		</block>
 		<block v-if="setData.temp=='video'">
 			<dp-video :params="setData.params" :data="setData.data"></dp-video> 

@@ -62,6 +62,24 @@
 						<button class="layui-btn layui-btn-sm layui-btn-warm" type="button" onclick="doStore(true)"><i class="layui-icon layui-icon-camera"></i> 手动抓拍</button>
 					</div>
 				</div>
+				{if $defaultmd}
+				<div class="layui-form-item" style="margin-bottom:0;">
+					<div class="layui-input-block" style="margin-left:0;color:#8B7BC7;font-size:12px;">
+						<i class="layui-icon layui-icon-ok-circle"></i> 已通过专属地址进入，自动绑定门店：<b>{$defaultname|htmlspecialchars}</b>；如需切换可在上方重新选择。
+					</div>
+				</div>
+				{/if}
+				<div class="layui-form-item" id="wkUrlItem" style="display:none;">
+					<label class="layui-form-label">访问地址：</label>
+					<div class="layui-input-block">
+						<div style="display:flex;align-items:center;gap:8px;max-width:880px;">
+							<input type="text" id="wkUrl" class="layui-input" readonly style="font-size:12px;min-width:0;">
+							<button type="button" class="layui-btn layui-btn-sm layui-btn-normal" onclick="copyWkUrl()" style="white-space:nowrap;"><i class="layui-icon layui-icon-file"></i> 一键复制</button>
+							<a class="layui-btn layui-btn-sm layui-btn-primary" id="wkOpen" href="javascript:void(0)" target="_blank" rel="noopener" style="white-space:nowrap;">打开</a>
+						</div>
+						<div class="cap-tip">专属地址需登录验证：仅限具备该门店权限的管理员账号进入，登录后自动绑定门店；顾客请扫右侧入口二维码（免登录）。</div>
+					</div>
+				</div>
 				<div class="layui-form-item">
 					<div class="layui-input-block" style="margin-left:0;">
 						<div class="cap-stage" id="capStage">
@@ -96,6 +114,17 @@
 			</div>
 		</div>
         <div class="layui-card" style="margin-top:15px;">
+          	<div class="layui-card-header">门店自拍选片地址（H5）</div>
+			<div class="layui-card-body" pad15>
+				{if $closedmsg || empty($set['album_on'])}
+				<div style="padding:20px 10px;text-align:center;color:#999;">未开启（可在「创作 → 自拍设置 → 门店选片相册」开启）</div>
+				{else /}
+				<div id="pickQr"><div class="cap-tip">选择门店后生成二维码<br>相册大屏轮播待售成片 · 顾客扫人像码多选付款</div></div>
+				<a class="h5url" id="pickUrl" href="javascript:void(0)" target="_blank"></a>
+				{/if}
+			</div>
+		</div>
+        <div class="layui-card" style="margin-top:15px;">
           	<div class="layui-card-header">
 				推荐模板
 				<button class="layui-btn layui-btn-xs layui-btn-primary" style="float:right;margin-top:6px;" onclick="openbind()">管理绑定</button>
@@ -121,6 +150,9 @@
 		md: 0
 	};
 	var H5BASE = "{$h5base}";
+	var ALBBASE = "{$albumbase}";
+	var WKBASE = "{$workbase}"; //专属工作台地址前缀（需登录，含门店参数时自动绑定）
+	var DEFAULT_MD = parseInt("{$defaultmd}") || 0; //专属地址进入时的门店id
 	var COOLDOWN = 3000; //自动抓拍冷却（毫秒）
 	var GMAP = {male:'男',female:'女',unknown:''};
 	var AMAP = {child:'儿童',teen:'少年',young:'青年',middle:'中年',senior:'老年'};
@@ -133,12 +165,14 @@
 	var stream = null, timer = null, anBusy = false, lastShot = 0, lastGender = '';
 
 	//========== 门店选择 ==========
-	layui.form.on('select(mdSel)', function(obj){
-		CFG.md = parseInt(obj.value) || 0;
+	// 该下拉框不在 layui-form 内，layui 不会渲染/派发 select 事件，须监听原生 change。
+	document.getElementById('mdSel').addEventListener('change', function(){
+		CFG.md = parseInt(this.value) || 0;
+		setWorkUrl();
 		if(CFG.md > 0){ makeQR(); loadRec(lastGender); }
 	});
 
-	//========== 顾客入口二维码 ==========
+	//========== 顾客入口二维码 + 门店自拍选片地址 ==========
 	function makeQR(){
 		var el = document.getElementById('qr');
 		var url = H5BASE + '?md=' + CFG.md;
@@ -146,6 +180,54 @@
 		new QRCode(el, {text:url, width:160, height:160, correctLevel:QRCode.CorrectLevel.M});
 		var a = document.getElementById('h5url');
 		a.href = url; a.textContent = url;
+		// 门店自拍选片地址（携带 ?md=门店id，新标签页独立打开选片相册）
+		var pEl = document.getElementById('pickQr');
+		if(pEl){
+			var pUrl = ALBBASE + '?md=' + CFG.md;
+			pEl.innerHTML = '';
+			new QRCode(pEl, {text:pUrl, width:160, height:160, correctLevel:QRCode.CorrectLevel.M});
+			var pa = document.getElementById('pickUrl');
+			pa.href = pUrl; pa.textContent = pUrl;
+		}
+	}
+
+	//========== 专属工作台地址（需登录，自动绑定门店） ==========
+	function setWorkUrl(){
+		var item = document.getElementById('wkUrlItem');
+		var input = document.getElementById('wkUrl');
+		var openEl = document.getElementById('wkOpen');
+		if(!item || !input) return;
+		if(CFG.md > 0){
+			var url = WKBASE + '/md/' + CFG.md;
+			input.value = url;
+			if(openEl) openEl.href = url;
+			item.style.display = '';
+		}else{
+			input.value = '';
+			if(openEl) openEl.href = 'javascript:void(0)';
+			item.style.display = 'none';
+		}
+	}
+	function copyWkUrl(){
+		var input = document.getElementById('wkUrl');
+		var val = input ? input.value : '';
+		if(!val){ layer.msg('请先选择门店'); return; }
+		function ok(){ layer.msg('地址已复制，可在其他浏览器或设备打开（需登录验证）'); }
+		function fallback(){ //非 HTTPS 或旧浏览器：临时取消只读选中复制
+			input.removeAttribute('readonly');
+			input.select();
+			input.setSelectionRange(0, val.length);
+			var done = false;
+			try{ done = document.execCommand('copy'); }catch(e){}
+			input.setAttribute('readonly','readonly');
+			try{ window.getSelection().removeAllRanges(); }catch(e){}
+			done ? ok() : layer.msg('复制失败，请手动选中地址复制');
+		}
+		if(navigator.clipboard && window.isSecureContext){
+			navigator.clipboard.writeText(val).then(ok, fallback);
+		}else{
+			fallback();
+		}
 	}
 
 	//========== 人脸服务状态灯（60s 轮询） ==========
@@ -286,7 +368,17 @@
 	//========== 绑定管理（iframe 弹窗） ==========
 	function openbind(){
 		if(CFG.md == 0){ layer.msg('请先选择门店'); return; }
-		openmax("{:url('bindlist')}?md="+CFG.md);
+		openmax("{:url('bindlist')}/md/"+CFG.md);
+	}
+
+	//========== 专属地址进入：自动绑定门店（不自动开摄像头，仍需人工点「开始监控」） ==========
+	if(DEFAULT_MD > 0){
+		var mdSelEl = document.getElementById('mdSel');
+		if(mdSelEl) mdSelEl.value = DEFAULT_MD;
+		CFG.md = DEFAULT_MD;
+		setWorkUrl();
+		makeQR();
+		loadRec('');
 	}
 	{/if}
 	</script>

@@ -224,6 +224,11 @@
 			<view class="f2" @tap="goto" data-url="/pagesExt/order/orderlist"><text>查看全部订单</text><image :src="pre_url+'/static/img/arrowright.png'" class="image"/></view>
 		</view>
 		<view class="content">
+			<!-- 我的作品（AI照相馆）：iconfont 无作品类图标，用 image 形式与自定义订单区图标规格对齐；tab=mine 深链直达 H5「我的作品」分段 -->
+			<view class="item" @tap="goto" :data-url="'url::' + pre_url + '/h5/photo/index.html?tab=mine'">
+				<view class="image-view"><image :src="pre_url+'/static/imgsrc/wozuopin.png'"></image></view>
+				<text class="t3">我的作品</text>
+			</view>
 			<block v-for="(item,index) in myOrderList" :key="index">
 				<view class="item" @tap="goto" :data-url="index === 4 ? '/pagesExt/order/refundlist' : `/pagesExt/order/orderlist?st=${index}`">
 					<text :class="[`iconfont`,item.iconType]" :style="{color:t('color1')}"></text>
@@ -389,6 +394,9 @@
 					break;
 					case 'tuikuan':
 					url = '/pagesExt/order/refundlist'
+					break;
+					case 'myworks':
+					url = 'url::' + this.pre_url + '/h5/photo/index.html?tab=mine'
 					break;
 				}
 				app.goto(url)

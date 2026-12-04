@@ -7,21 +7,27 @@
   POST /analyze  人脸分析：bbox / 置信度 / 性别 / 年龄 / 笑脸分数 / 512 维特征
   POST /embed    单图特征提取（取最大人脸）——FaceClient::embed 内部复用 /analyze
   POST /match    余弦匹配 1:N（probe × candidates → topN 降序）
+  POST /scene    中文 CLIP 零样本图文匹配（图像 × 候选文本 → topN 降序；
+                 用于后台封面自动匹配创作分类/地域标签）
 模型：InsightFace buffalo_l（SCRFD 检测 + ArcFace R50 512 维特征 + genderage）
   · onnxruntime CPU 推理；首次加载模型约 5 秒（systemd 常驻预热）
   · 许可注意：代码 MIT；预训练权重仅限非商用研究用途（商用需购买 InsightFace
     许可或替换 CompreFace 等可商用模型——接口契约不变，仅换实现）。
+场景模型：Chinese-CLIP ViT-B/16（torch CPU 懒加载；候选文本向量进程内缓存，
+  权重首次调用时自动拉取至同目录 models/，可用 SELFIE_CLIP_ROOT 覆盖）。
 安全：
   · 仅监听 127.0.0.1（外网不可达）；可选 X-Face-Secret 密钥头校验
   · 请求图片只在内存处理，不落盘；日志只记维度不记图像
 部署：见同目录 README.md（venv + systemd 单元 selfie_face.service）
 """
 import base64
+import binascii
+import hmac
 import io
 import os
 
 import numpy as np
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel
 from typing import List, Optional
 
@@ -34,6 +40,8 @@ BIND_HOST = "127.0.0.1"
 BIND_PORT = int(os.environ.get("SELFIE_FACE_PORT", "18630"))
 
 _analyzer = None  # 懒加载：首个请求触发模型加载
+_clip = None       # CLIP 懒加载：(model, preprocess) 元组；首个 /scene 请求触发
+_clip_texts = {}   # 候选文本向量缓存（md5(text) -> np.float32[512]）
 
 
 def get_analyzer():
@@ -45,8 +53,21 @@ def get_analyzer():
     return _analyzer
 
 
+def get_clip():
+    """Chinese-CLIP 懒加载（torch CPU）；不可用时抛异常由 /scene 转 500，PHP 侧 fail-closed 降级"""
+    global _clip
+    if _clip is None:
+        from cn_clip.clip import load_from_name
+        root = os.environ.get("SELFIE_CLIP_ROOT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"))
+        model, preprocess = load_from_name("ViT-B-16", device="cpu", download_root=root, use_modelscope=True)
+        model.eval()
+        _clip = (model, preprocess)
+    return _clip
+
+
 def check_secret(x_face_secret: Optional[str]):
-    if FACE_SECRET and (x_face_secret or "") != FACE_SECRET:
+    # 常量时间比较，避免密钥头时序侧信道（header 先编码以兼容非 ASCII 输入）
+    if FACE_SECRET and not hmac.compare_digest((x_face_secret or "").encode("utf-8"), FACE_SECRET.encode("utf-8")):
         raise HTTPException(status_code=401, detail="bad secret")
 
 
@@ -132,20 +153,16 @@ class AnalyzeBody(BaseModel):
     image: str
 
 
-class MatchCandidate(BaseModel):
-    id: int
-    emb: List[float]
-
-
-class MatchBody(BaseModel):
-    probe: List[float]
-    candidates: List[MatchCandidate]
+class SceneBody(BaseModel):
+    image: str
+    candidates: List[dict]
+    topn: int = 3
 
 
 # 探活：GET（curl 冒烟）+ POST（PHP FaceClient::ping 统一 POST 探活）双方法兼容
 @app.api_route("/health", methods=["GET", "POST"])
 def health():
-    return {"status": "ok", "model": MODEL_NAME, "loaded": _analyzer is not None}
+    return {"status": "ok", "model": MODEL_NAME, "loaded": _analyzer is not None, "clip_loaded": _clip is not None}
 
 
 @app.post("/analyze")
@@ -167,33 +184,139 @@ def embed(body: AnalyzeBody, x_face_secret: Optional[str] = Header(default=None)
     return {"face": best}
 
 
+def decode_embedding_b64(value):
+    """base64 小端 float32 向量（512 维）；坏数据返回 None"""
+    if not isinstance(value, str):
+        return None
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except (binascii.Error, ValueError, UnicodeEncodeError):
+        return None
+    if len(raw) != 512 * 4:
+        return None
+    return np.frombuffer(raw, dtype="<f4")
+
+
 @app.post("/match")
-def match(body: MatchBody, x_face_secret: Optional[str] = Header(default=None)):
+async def match(request: Request, x_face_secret: Optional[str] = Header(default=None)):
     check_secret(x_face_secret)
-    if len(body.probe) != 512 or not body.candidates:
+    try:
+        body = await request.json()
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="bad json")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="bad body")
+    raw_probe = body.get("probe_b64") or body.get("probe")
+    raw_candidates = body.get("candidates")
+    if not isinstance(raw_candidates, list) or not raw_candidates:
         return {"hits": []}
-    probe = np.asarray(body.probe, dtype=np.float32)
+    # PHP 优先传 base64(float32)，500 候选请求由约 5MB 降至约 1.4MB；
+    # 同时兼容旧 JSON 浮点数组。向量解码后一次矩阵化并归一化。
+    if body.get("probe_b64"):
+        probe = decode_embedding_b64(raw_probe)
+        if probe is None:
+            return {"hits": []}
+    else:
+        if not isinstance(raw_probe, list) or len(raw_probe) != 512:
+            return {"hits": []}
+        try:
+            probe = np.asarray(raw_probe, dtype=np.float32)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="bad embedding")
+    ids, embs = [], []
+    for c in raw_candidates:
+        if not isinstance(c, dict) or "id" not in c:
+            continue
+        if "emb_b64" in c:
+            emb = decode_embedding_b64(c["emb_b64"])
+            if emb is None:
+                continue
+        else:
+            emb = c.get("emb")
+            if not isinstance(emb, list) or len(emb) != 512:
+                continue
+        try:
+            ids.append(int(c["id"]))
+        except (TypeError, ValueError):
+            continue
+        embs.append(emb)
+    if not ids:
+        return {"hits": []}
+    try:
+        mat = np.asarray(embs, dtype=np.float32)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="bad embedding")
     n = np.linalg.norm(probe)
     if n < 1e-6:
         return {"hits": []}
-    probe = probe / n
-    ids, embs = [], []
-    for c in body.candidates:
-        if len(c.emb) != 512:
-            continue
-        v = np.asarray(c.emb, dtype=np.float32)
-        m = np.linalg.norm(v)
-        if m < 1e-6:
-            continue
-        ids.append(c.id)
-        embs.append(v / m)
-    if not ids:
+    norms = np.linalg.norm(mat, axis=1)
+    valid = norms >= 1e-6
+    if not np.any(valid):
         return {"hits": []}
-    mat = np.vstack(embs)
-    scores = mat.dot(probe)  # 归一化后点积 = 余弦相似度
+    mat = mat[valid] / norms[valid, None]
+    ids = [i for i, ok in zip(ids, valid) if ok]
+    scores = mat.dot(probe / n)  # 归一化后点积 = 余弦相似度
     order = np.argsort(-scores)
-    hits = [{"id": int(ids[i]), "score": round(float(scores[i]), 6)} for i in order]
+    hits = [{"id": ids[i], "score": round(float(scores[i]), 6)} for i in order]
     return {"hits": hits}
+
+
+def scene_hits(body: SceneBody):
+    """CLIP 零样本图文匹配：图像编码一次，候选文本向量进程内缓存（候选集稳定时零重复编码）"""
+    import cv2
+    import hashlib
+    import torch
+    from PIL import Image
+    from cn_clip.clip import tokenize
+    if not isinstance(body.candidates, list) or not body.candidates:
+        return {"hits": []}
+    img = decode_image(body.image)
+    pil = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    model, preprocess = get_clip()
+    # 候选清洗：文本非空、id 为正整数
+    items = []
+    for c in body.candidates:
+        if not isinstance(c, dict):
+            continue
+        text = str(c.get("text", "")).strip()
+        try:
+            cid = int(c.get("id", 0))
+        except (TypeError, ValueError):
+            continue
+        if not text or cid <= 0:
+            continue
+        items.append((cid, text))
+    if not items:
+        return {"hits": []}
+    with torch.no_grad():
+        # 图像编码（resize 224，CPU 约 0.1s）
+        iemb = model.encode_image(preprocess(pil).unsqueeze(0))
+        iemb = (iemb / iemb.norm(dim=-1, keepdim=True))[0].numpy().astype(np.float32)
+        # 文本向量补齐缓存：仅编码未缓存过的文本（批量 tokenize 一次前向）
+        pending = [(hashlib.md5(t.encode("utf-8")).hexdigest(), t) for _, t in items]
+        todo = []
+        seen = set()
+        for k, t in pending:
+            if k not in _clip_texts and k not in seen:
+                todo.append((k, t))
+                seen.add(k)
+        if todo:
+            tembs = model.encode_text(tokenize([t for _, t in todo]))
+            tembs = tembs / tembs.norm(dim=-1, keepdim=True)
+            for (k, t), emb in zip(todo, tembs):
+                _clip_texts[k] = emb.numpy().astype(np.float32)
+    ids = [cid for cid, _ in items]
+    mat = np.stack([_clip_texts[k] for k, _ in pending])
+    scores = mat.dot(iemb)
+    topn = max(1, min(int(body.topn or 3), len(ids)))
+    order = np.argsort(-scores)[:topn]
+    return {"hits": [{"id": ids[i], "score": round(float(scores[i]), 4)} for i in order]}
+
+
+@app.post("/scene")
+def scene(body: SceneBody, x_face_secret: Optional[str] = Header(default=None)):
+    check_secret(x_face_secret)
+    return scene_hits(body)
 
 
 if __name__ == "__main__":

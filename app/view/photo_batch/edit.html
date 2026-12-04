@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>批量生成任务设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					{if !$info['id']}<i class="fa fa-plus"></i> 添加批量生成任务{else}<i class="fa fa-pencil"></i> 编辑批量生成任务{/if}
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form form-label-w6" lay-filter="">
+						<input type="hidden" name="info[id]" value="{$info.id}">
+						<div class="layui-form-item">
+							<label class="layui-form-label">任务名称：</label>
+							<div class="layui-input-inline">
+								<input type="text" name="info[name]" value="{$info.name}" lay-verify="required" lay-verType="tips" autocomplete="off" class="layui-input" placeholder="如：国风婚拍批量生成">
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">生成范围：</label>
+							<div class="layui-input-inline" style="width:460px;">
+								<select name="info[scope_category_ids]" id="batch-scope-ids" xm-select="batchScopeSel" xm-select-search>
+									<option value="">--请选择--</option>
+									{foreach $categories as $cate}
+									<option value="{$cate.id}" {if in_array($cate['id'],$selectedScope)}selected{/if}>{$cate.pre|raw}{$cate.name}</option>
+									{/foreach}
+								</select>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">不选则生成全部未上架主题；选中分类自动含子级</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">排除主题：</label>
+							<div class="layui-input-inline" style="width:460px;">
+								<select name="info[skip_theme_ids]" id="batch-skip-ids" xm-select="batchSkipSel" xm-select-search>
+									<option value="">--不排除--</option>
+									{foreach $themeOptions as $tid => $tname}
+									<option value="{$tid}" {if in_array($tid,$selectedSkip)}selected{/if}>{$tname}</option>
+									{/foreach}
+								</select>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">仅列出未上架主题（已上架主题无需排除）</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">模特照片池：</label>
+							<div class="layui-input-block" style="margin-left:130px;">
+								<div id="pool-rows" style="display:flex;flex-wrap:wrap;gap:12px;">
+									{foreach $poolList as $p}
+									<div class="pool-card" style="width:150px;padding:8px;border:1px solid #ebebeb;border-radius:6px;background:#fff;">
+										<input type="hidden" class="pool-url" value="{$p.url}">
+										<div class="pool-thumb" title="点击上传/更换照片" style="position:relative;width:134px;height:179px;border:1px solid #eee;border-radius:4px;overflow:hidden;cursor:pointer;background:#fafafa;">
+											{if $p.cover_url}<img src="{$p.cover_url}" style="width:100%;height:100%;object-fit:cover;display:block;">{else}<div class="pool-empty" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#bbb;"><i class="layui-icon layui-icon-add-1" style="font-size:26px;"></i><span style="font-size:12px;margin-top:6px;">添加照片</span></div>{/if}
+											<span class="pool-del" title="删除该模特" style="position:absolute;right:2px;top:2px;width:20px;height:20px;line-height:18px;text-align:center;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;">×</span>
+										</div>
+										<textarea class="layui-input pool-face" rows="2" maxlength="100" placeholder="人物特征描述（如：黑色长发、鹅蛋脸）" style="margin-top:6px;height:52px;font-size:12px;line-height:1.5;padding:4px 6px;">{$p.face}</textarea>
+									</div>
+									{/foreach}
+								</div>
+								<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="pool-add" style="margin-top:10px;"><i class="layui-icon layui-icon-add-1"></i> 添加模特</button>
+								<button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="pool-import" style="margin-top:10px;margin-left:8px;"><i class="layui-icon layui-icon-upload-circle"></i> 导入已有模特池</button>
+								<div class="layui-word-aux" style="margin-top:6px;">点击卡片图片区域上传；照片须为高清正脸照；特征描述将写入生成提示词锁定人物特征（同一主题 9 张模板为同一人物）；上传照片后自动识别人物特征，可手动修改</div>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">AI模型：</label>
+							<div class="layui-input-inline" style="width:300px;">
+								<select name="info[model_id]" lay-verify="required" lay-verType="tips">
+									<option value="">--请选择--</option>
+									{foreach $models as $mid => $mname}
+									<option value="{$mid}" {if $info['model_id']==$mid}selected{/if}>{$mname}</option>
+									{/foreach}
+								</select>
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">仅列出 kie 协议图像模型（执行器直调 Kie Jobs API）</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">生成参数：</label>
+							<div class="layui-input-inline" style="width:140px;">
+								<select name="info[aspect_ratio]">{$ratioOptions|raw}</select>
+							</div>
+							<div class="layui-input-inline" style="width:140px;">
+								<select name="info[resolution]">
+									<option value="1K" {if $info['resolution']=='1K'}selected{/if}>分辨率 1K</option>
+									<option value="2K" {if $info['resolution']=='2K'}selected{/if}>分辨率 2K</option>
+									<option value="4K" {if $info['resolution']=='4K'}selected{/if}>分辨率 4K</option>
+								</select>
+							</div>
+							<div class="layui-input-inline" style="width:160px;">
+								<select name="info[per_theme]">
+									<option value="1" {if $info['per_theme']==1}selected{/if}>每主题 1 张</option>
+									<option value="2" {if $info['per_theme']==2}selected{/if}>每主题 2 张</option>
+									<option value="3" {if $info['per_theme']==3}selected{/if}>每主题 3 张</option>
+									<option value="4" {if $info['per_theme']==4}selected{/if}>每主题 4 张</option>
+									<option value="5" {if $info['per_theme']==5}selected{/if}>每主题 5 张</option>
+									<option value="6" {if $info['per_theme']==6}selected{/if}>每主题 6 张</option>
+									<option value="7" {if $info['per_theme']==7}selected{/if}>每主题 7 张</option>
+									<option value="8" {if $info['per_theme']==8}selected{/if}>每主题 8 张</option>
+									<option value="9" {if $info['per_theme']==9}selected{/if}>每主题 9 张</option>
+								</select>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">分类配额：</label>
+							<div class="layui-input-inline" style="width:140px;">
+								<input type="number" name="info[grp_limit]" value="{$info.grp_limit}" min="1" max="50" class="layui-input" placeholder="每组主题数">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">每个三级分类（无三级则二级）最多生成上架的主题数，超限自动跳过不扣费</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label">模板定价：</label>
+							<div class="layui-input-inline" style="width:140px;">
+								<input type="number" name="info[tpl_price]" value="{$info.tpl_price}" min="0" step="0.01" class="layui-input">
+							</div>
+							<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">生成模板的售价（元）</div>
+						</div>
+						<div class="layui-form-item">
+							<div class="layui-input-block" style="margin-left:130px;">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">提 交</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.render();
+	if(layui.formSelects) layui.formSelects.render();
+
+	//模特池卡片：站内相对路径拼完整图片 URL（与后台 cover_url 同规则）
+	var POOL_PRE = '{:PRE_URL}';
+	function poolImgSrc(u) { u = String(u||''); if (!u) return ''; if (u.charAt(0) === '/') return POOL_PRE + u; return POOL_PRE + '/' + u; }
+	//upload/index 返回绝对 URL（PRE_URL 拼接）：统一归一为站内相对路径，避免二次拼域名/提交校验拒绝
+	function poolRelUrl(u) {
+		u = String(u || '');
+		if (u.indexOf(POOL_PRE + '/') === 0) u = u.substring(POOL_PRE.length + 1);
+		return u.replace(/^\/+/, '');
+	}
+	//模特池卡片上传绑定（点缩略图区域触发，逐卡片绑定避免动态卡片重复绑定）
+	function bindPoolUpload(cardEl) {
+		layui.upload.render({
+			elem: $(cardEl).find('.pool-thumb')[0],
+			url: "{:url('upload/index')}",
+			accept: 'images',
+			done: function (res) {
+				if (res.status == 0 || !res.url) { dialog(res.msg || '上传失败', 0); return; }
+				var card = $(this.item).closest('.pool-card');
+				var newUrl = poolRelUrl(res.url);
+				var oldUrl = String(card.find('.pool-url').val() || '');
+				card.find('.pool-url').val(newUrl);
+				card.find('.pool-thumb img,.pool-thumb .pool-empty').remove();
+				card.find('.pool-thumb').prepend('<img src="' + poolImgSrc(newUrl) + '" style="width:100%;height:100%;object-fit:cover;display:block;">');
+				//更换照片才重新识别：同一张照片不重复调用；换图清空旧描述与手动修改标记
+				if (newUrl !== oldUrl) {
+					card.removeData('faceManual');
+					card.find('.pool-face').val('');
+					startFaceRecognize(card, false);
+				}
+			}
+		});
+		//卡片状态条（识别中/失败提示）与「重新识别」入口
+		$(cardEl).append('<div class="pool-face-tip" style="display:none;margin-top:4px;font-size:12px;color:#FF5722;"></div>' +
+			'<div style="margin-top:4px;text-align:right;"><a href="javascript:;" class="pool-face-retry" style="font-size:12px;color:#1E9FFF;cursor:pointer;">重新识别</a></div>');
+		$(cardEl).find('.pool-face-retry').on('click', function () { startFaceRecognize($(cardEl), true); });
+	}
+	//动态/导入卡片 HTML（与手动添加卡片结构完全一致：隐藏 url + 缩略图 + 删除 + 特征 textarea）
+	function buildPoolCard(url, face) {
+		var u = String(url || '').replace(/^\/+/, '');
+		var f = String(face == null ? '' : face);
+		var imgHtml = u ? '<img src="' + poolImgSrc(u) + '" style="width:100%;height:100%;object-fit:cover;display:block;">'
+			: '<div class="pool-empty" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#bbb;"><i class="layui-icon layui-icon-add-1" style="font-size:26px;"></i><span style="font-size:12px;margin-top:6px;">添加照片</span></div>';
+		var html = '<div class="pool-card" style="width:150px;padding:8px;border:1px solid #ebebeb;border-radius:6px;background:#fff;">' +
+			'<input type="hidden" class="pool-url" value="">' +
+			'<div class="pool-thumb" title="点击上传/更换照片" style="position:relative;width:134px;height:179px;border:1px solid #eee;border-radius:4px;overflow:hidden;cursor:pointer;background:#fafafa;">' + imgHtml +
+			'<span class="pool-del" title="删除该模特" style="position:absolute;right:2px;top:2px;width:20px;height:20px;line-height:18px;text-align:center;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;">×</span></div>' +
+			'<textarea class="layui-input pool-face" rows="2" maxlength="100" placeholder="人物特征描述（如：黑色长发、鹅蛋脸）" style="margin-top:6px;height:52px;font-size:12px;line-height:1.5;padding:4px 6px;"></textarea></div>';
+		var card = $(html);
+		card.find('.pool-url').val(u);
+		card.find('.pool-face').val(f);
+		return card;
+	}
+	$('#pool-rows .pool-card').each(function () { bindPoolUpload(this); });
+	//添加模特卡片
+	$('#pool-add').click(function () {
+		var card = buildPoolCard('', '');
+		$('#pool-rows').append(card);
+		bindPoolUpload(card[0]);
+	});
+	//删除模特卡片（stopPropagation 避免触发缩略图上传）
+	$(document).on('click', '.pool-del', function (e) {
+		e.stopPropagation();
+		$(this).closest('.pool-card').remove();
+	});
+	//用户手动修改特征描述后，自动反推不再覆盖（重新识别为用户主动操作，不受此限）
+	$(document).on('input', '.pool-face', function () { $(this).closest('.pool-card').data('faceManual', 1); });
+
+	//==== 功能B：人物特征反推（并发上限 2，其余排队；失败静默降级不影响上传/保存） ====
+	var faceRunning = 0, faceQueue = [];
+	function startFaceRecognize(card, isRetry) {
+		card = $(card);
+		var url = String(card.find('.pool-url').val() || '');
+		if (!url) { if (isRetry) layer.msg('请先上传照片'); return; }
+		if (!isRetry && card.data('faceManual')) return;
+		if (card.data('faceBusy')) return;
+		if (!isRetry && card.data('faceLastUrl') === url) return;
+		faceQueue.push({ card: card, url: url });
+		pumpFaceQueue();
+	}
+	function pumpFaceQueue() {
+		while (faceRunning < 2 && faceQueue.length) {
+			var job = faceQueue.shift();
+			if (!job.card.closest('body').length) continue; //卡片已删除则跳过
+			if (job.card.data('faceBusy')) continue;
+			job.card.data('faceBusy', 1);
+			faceRunning++;
+			runFaceRecognize(job);
+		}
+	}
+	function runFaceRecognize(job) {
+		var card = job.card, url = job.url;
+		var faceEl = card.find('.pool-face'), tipEl = card.find('.pool-face-tip');
+		faceEl.prop('readonly', true);
+		tipEl.css('color', '#999').text('识别中…').show();
+		$.post("{:url('faceRecognize')}", { url: url }, function (res) {
+			finishFaceJob(card);
+			if (!card.closest('body').length) return;
+			if (res.status == 1 && res.data && res.data.face) {
+				card.data('faceLastUrl', url);
+				if (!card.data('faceManual')) faceEl.val(res.data.face);
+				tipEl.hide();
+			} else {
+				tipEl.css('color', '#FF5722').text('识别失败，可手动填写或点「重新识别」').show();
+			}
+		}).fail(function () {
+			finishFaceJob(card);
+			if (card.closest('body').length) tipEl.css('color', '#FF5722').text('识别失败，可手动填写或点「重新识别」').show();
+		});
+	}
+	function finishFaceJob(card) {
+		card.removeData('faceBusy');
+		card.find('.pool-face').prop('readonly', false);
+		faceRunning--;
+		pumpFaceQueue();
+	}
+
+	//==== 功能A：导入已有模特池（同 aid 其他任务，只读；url 去重追加合并，不覆盖已有描述） ====
+	var importState = { page: 1, limit: 5, keyword: '', selected: {} };
+	$('#pool-import').click(function () {
+		importState.selected = {};
+		var excludeId = parseInt($('input[name="info[id]"]').val(), 10) || 0;
+		var html = '<div style="padding:12px 15px;">' +
+			'<div style="margin-bottom:10px;"><input type="text" id="pool-import-kw" placeholder="搜索任务名称" class="layui-input" style="display:inline-block;width:240px;height:32px;">' +
+			'<button type="button" class="layui-btn layui-btn-sm" id="pool-import-search" style="margin-left:8px;">搜索</button>' +
+			'<span class="layui-word-aux" style="margin-left:10px;">勾选模特后导入；不勾选则导入该任务全部模特</span></div>' +
+			'<div id="pool-import-list" style="max-height:300px;overflow-y:auto;"></div><div id="pool-import-page" style="margin-top:10px;text-align:right;"></div>' +
+			'<div style="margin-top:12px;text-align:right;border-top:1px solid #f0f0f0;padding-top:10px;">' +
+			'<button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="pool-import-cancel">取消</button>' +
+			'<button type="button" class="layui-btn layui-btn-sm" id="pool-import-ok" style="margin-left:8px;">导入所选模特</button></div></div>';
+		layer.open({
+			type: 1, title: '导入已有模特池', area: [Math.min(620, $(window).width() - 20) + 'px', '560px'], content: html, shadeClose: false,
+			success: function (layero) {
+				loadImportList(excludeId);
+				layero.find('#pool-import-search').on('click', function () {
+					importState.keyword = $.trim(layero.find('#pool-import-kw').val());
+					importState.page = 1;
+					loadImportList(excludeId);
+				});
+				layero.find('#pool-import-kw').on('keydown', function (e) { if (e.keyCode === 13) { e.preventDefault(); layero.find('#pool-import-search').click(); } });
+				layero.find('#pool-import-cancel').on('click', function () { layer.closeAll(); });
+				layero.find('#pool-import-ok').on('click', function () { doPoolImport(); });
+			}
+		});
+	});
+	function loadImportList(excludeId) {
+		var listEl = $('#pool-import-list');
+		listEl.html('<div style="padding:30px;text-align:center;color:#999;">加载中…</div>');
+		$.get("{:url('poolList')}", { page: importState.page, limit: importState.limit, keyword: importState.keyword, exclude_id: excludeId }, function (res) {
+			if (res.code != 0) { listEl.html('<div style="padding:30px;text-align:center;color:#999;">加载失败</div>'); return; }
+			var rows = res.data || [];
+			if (!rows.length) { listEl.html('<div style="padding:30px;text-align:center;color:#999;">暂无可导入的模特池</div>'); $('#pool-import-page').empty(); return; }
+			var h = '';
+			for (var i = 0; i < rows.length; i++) {
+				var r = rows[i];
+				h += '<div class="pool-import-task" data-task="' + r.id + '" style="border:1px solid #ebebeb;border-radius:6px;padding:10px;margin-bottom:10px;">' +
+					'<div style="font-size:13px;font-weight:bold;">' + escapeHtml(r.name) +
+					'<span class="layui-word-aux" style="font-weight:normal;margin-left:8px;">模特 ' + r.pool_count + ' 位 · ' + escapeHtml(r.status_text || '') + ' · 更新于 ' + escapeHtml(r.updatetime_text || '') + '</span>' +
+					'<a href="javascript:;" class="pool-import-all" style="float:right;font-size:12px;color:#1E9FFF;">全选/取消</a></div>' +
+					'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">';
+				var pool = r.pool || [];
+				for (var j = 0; j < pool.length; j++) {
+					var p = pool[j];
+					var key = r.id + '_' + j;
+					var checked = importState.selected[key] ? ' checked' : '';
+					h += '<label style="display:inline-block;width:76px;cursor:pointer;text-align:center;">' +
+						'<input type="checkbox" class="pool-import-chk" data-key="' + key + '" data-task="' + r.id + '" data-url="' + escapeHtml(p.url) + '" data-face="' + escapeHtml(p.face || '') + '"' + checked + ' style="vertical-align:middle;">' +
+						'<img src="' + p.cover_url + '" style="width:64px;height:85px;object-fit:cover;border-radius:4px;border:1px solid #eee;display:block;margin:4px auto 0;">' +
+						'<span style="display:block;font-size:11px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(p.face || '') + '">' + escapeHtml(p.face || '无描述') + '</span></label>';
+				}
+				h += '</div></div>';
+			}
+			listEl.html(h);
+			layui.laypage.render({
+				elem: 'pool-import-page', count: res.count, limit: importState.limit, curr: importState.page,
+				jump: function (obj, first) { if (!first) { importState.page = obj.curr; loadImportList(excludeId); } }
+			});
+		}, 'json');
+	}
+	//弹窗内勾选状态维护（翻页保留勾选）
+	$(document).on('change', '.pool-import-chk', function () {
+		var key = $(this).data('key');
+		if (this.checked) importState.selected[key] = { url: $(this).data('url'), face: $(this).data('face') };
+		else delete importState.selected[key];
+	});
+	$(document).on('click', '.pool-import-all', function () {
+		var taskEl = $(this).closest('.pool-import-task');
+		var chks = taskEl.find('.pool-import-chk');
+		var allChecked = chks.length > 0 && chks.filter(':checked').length === chks.length;
+		chks.each(function () {
+			this.checked = !allChecked;
+			var key = $(this).data('key');
+			if (this.checked) importState.selected[key] = { url: $(this).data('url'), face: $(this).data('face') };
+			else delete importState.selected[key];
+		});
+	});
+	function doPoolImport() {
+		var items = [];
+		for (var k in importState.selected) items.push(importState.selected[k]);
+		if (!items.length) {
+			//未勾选：导入当前页第一个任务的全部模特（整体导入语义）
+			var firstTask = $('#pool-import-list .pool-import-task').first();
+			if (!firstTask.length) { layer.msg('暂无可导入的模特池'); return; }
+			firstTask.find('.pool-import-chk').each(function () { items.push({ url: $(this).data('url'), face: $(this).data('face') }); });
+		}
+		var exist = {};
+		$('#pool-rows .pool-card').each(function () {
+			var u = String($(this).find('.pool-url').val() || '');
+			if (u) exist[u] = 1;
+		});
+		var added = 0, skipped = 0;
+		for (var i = 0; i < items.length; i++) {
+			var u = String(items[i].url || '').replace(/^\/+/, '');
+			if (!u) continue;
+			if (exist[u]) { skipped++; continue; }
+			exist[u] = 1;
+			var card = buildPoolCard(u, items[i].face || '');
+			$('#pool-rows').append(card);
+			bindPoolUpload(card[0]);
+			added++;
+		}
+		layer.closeAll();
+		layer.msg('导入完成：新增 ' + added + ' 个、跳过 ' + skipped + ' 个重复', { time: 2500 });
+	}
+
+	//提交（收集模特池卡片 → pool[i][url]/pool[i][face]）
+	layui.form.on('submit(formsubmit)', function (obj) {
+		var field = obj.field;
+		var pool = [];
+		$('#pool-rows .pool-card').each(function () {
+			var u = $(this).find('.pool-url').val();
+			var f = $(this).find('.pool-face').val();
+			if (u === '' && f === '') return;
+			pool.push({ url: u, face: f });
+		});
+		var data = {};
+		for (var k in field) data[k] = field[k];
+		data.pool = pool;
+		var index = layer.load();
+		$.post("{:url('save')}", data, function (res) {
+			layer.close(index);
+			dialog(res.msg, res.status);
+			if (res.status == 1) {
+				setTimeout(function () {
+					parent.layer.closeAll();
+					parent.renderBatchTable();
+				}, 800);
+			}
+		});
+		return false;
+	});
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

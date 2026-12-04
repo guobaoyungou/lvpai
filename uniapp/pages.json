@@ -37,6 +37,8 @@
 				{"path": "shop/category3","style": {"navigationBarTitleText": "商品分类"}},
 				{"path": "shop/category4","style": {"navigationBarTitleText": "商品分类"}},
 				{"path": "shop/classify","style": {"navigationBarTitleText": "分类商品"}},
+				{"path": "photo/classify","style": {"navigationBarTitleText": "创作分类"}},
+				{"path": "photo/analysis","style": {"navigationBarTitleText": "形象分析改造"}},
 				{"path": "shop/fastbuy","style": {"navigationBarTitleText": "快速购买"}},
 				{"path": "shop/fastbuy2","style": {"navigationBarTitleText": ""}},
 				{"path": "shop/mendian","style": {"navigationBarTitleText": "门店"}},

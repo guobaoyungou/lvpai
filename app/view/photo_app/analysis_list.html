@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>分析记录</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.an-thumb{width:44px;height:56px;object-fit:cover;border-radius:3px;background:#eee;cursor:pointer;}
+	.an-summary{color:#666;font-size:12px;}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">创作</span>
+          <span class="margin-5">/</span>
+          <a class="breadcrumb_item" href="{:url('index')}">应用</a>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">分析记录</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="layui-form layui-col-md12 searchable flex-between align-center" style="margin-bottom:10px;">
+            <div class="layui-input-group" style="width:220px;">
+              <select id="search-status" class="layui-select" style="height:38px;">
+                <option value="">全部状态</option>
+                <option value="1">分析中</option>
+                <option value="2">分析成功</option>
+                <option value="3">分析失败</option>
+                <option value="4">照片不合格</option>
+              </select>
+            </div>
+            <div class="layui-input-inline" style="width:220px;">
+              <input type="text" id="search-keyword" placeholder="会员昵称" autocomplete="off" class="layui-input">
+            </div>
+            <div>
+              <button class="layui-btn layui-btn-sm" id="btn-search">搜索</button>
+              <button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-reset">重置</button>
+              <button class="layui-btn layui-btn-sm layui-btn-danger" id="btn-delchecked">删除选中</button>
+            </div>
+          </div>
+          <div class="layui-col-md12">
+            <table id="an-table" lay-filter="an-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  layui.use(['layer', 'table', 'form'], function () {
+    var table = layui.table;
+    var doSearch = function (reset) {
+      table.reload('an-table', {
+        where: { status: $('#search-status').val(), keyword: $('#search-keyword').val() },
+        page: { curr: reset ? 1 : undefined }
+      });
+    };
+    table.render({
+      elem: '#an-table',
+      id: 'an-table',
+      url: "{$Request.url}",
+      page: { limits: [20, 50, 100] },
+      limit: 20,
+      cols: [[
+        { type: 'checkbox', fixed: 'left' },
+        { field: 'id', title: 'ID', width: 70 },
+        { field: 'nickname', title: '会员', width: 140, templet: function (d) { return d.nickname || ('mid=' + d.mid); } },
+        { field: 'image_url', title: '自拍', width: 80, templet: function (d) {
+          if (!d.image_url) return '—';
+          return '<img class="an-thumb" src="' + d.image_url + '" onclick="layer.photos({photos:{data:[{src:\'' + d.image_url + '\'}]},anim:1})">';
+        }},
+        { field: 'status', title: '状态', width: 100, templet: function (d) {
+          var color = { 1: '#909399', 2: '#67c23a', 3: '#f56c6c', 4: '#e6a23c' };
+          var c = color[d.status] || '#909399';
+          return '<span style="color:' + c + '">' + d.status_text + '</span>';
+        }},
+        { field: 'summary_text', title: '诊断摘要', minWidth: 240, templet: function (d) {
+          if (d.fail_reason) return '<span class="an-summary" title="' + d.fail_reason + '">' + d.fail_reason + '</span>';
+          return '<span class="an-summary">' + (d.summary_text || '—') + '</span>';
+        }},
+        { field: 'batch_id', title: '出图批次', width: 210, templet: function (d) { return d.batch_id || '<span style="color:#bbb">未出图</span>'; } },
+        { field: 'date_text', title: '时间', width: 140 },
+        { field: 'operation', title: '操作', width: 130, templet: function (d) {
+          return '<button class="table-btn" onclick="anDetail(' + d.id + ')">详情</button>'
+               + '<button class="table-btn" style="color:#f56c6c" onclick="anDel([' + d.id + '])">删除</button>';
+        }}
+      ]]
+    });
+    $('#btn-search').click(function () { doSearch(true); });
+    $('#btn-reset').click(function () { $('#search-status').val(''); $('#search-keyword').val(''); doSearch(true); });
+    $('#btn-delchecked').click(function () {
+      var check = table.checkStatus('an-table').data;
+      if (!check.length) return dialog('请先勾选记录', 0);
+      var ids = check.map(function (r) { return r.id; });
+      anDel(ids);
+    });
+  });
+  function anDetail(id) {
+    openmax("{:url('analysisDetail')}?id=" + id);
+  }
+  function anDel(ids) {
+    layer.confirm('确认删除所选分析记录？（软删，出图订单不受影响）', function (i) {
+      layer.close(i);
+      var data = {};
+      ids.forEach(function (v, k) { data['ids[' + k + ']'] = v; });
+      $.post("{:url('analysisDel')}", data, function (res) {
+        dialog(res.msg, res.status);
+        if (res.status == 1) layui.table.reload('an-table');
+      });
+    });
+  }
+  </script>
+  {include file="public/copyright"/}
+</body>
+</html>

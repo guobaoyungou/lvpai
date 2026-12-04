@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-<title>猫头音AI照相馆</title>
+<title>照相馆</title>
 <!-- ============================================================
-  猫头音AI照相馆 · H5 创作页（多模板批量创作）
+  H5 创作页（多模板批量创作）
+  品牌名称由 app.js 从 ApiBrand 运行时注入（[data-brand]），本处只写中性兜底文案
   流程：隐私弹窗（单独同意+留证）→ 上传人像 → 多选模板 → 一次提交多任务 → 跳支付/详情
   ============================================================ -->
-<link rel="stylesheet" href="photo.css?v=20261127.4">
+<link rel="stylesheet" href="photo.css?v=20261203.1">
 </head>
 <body>
 
 <!-- 顶部头图 -->
 <div class="ph-hero">
-  <div class="t1">猫头音AI照相馆</div>
+  <div class="t1" data-brand>照相馆</div>
   <div class="t2">AI 证件照 · 民族风写真 · 一次上传 · 秒级成片</div>
 </div>
 
@@ -65,6 +66,9 @@
   <div class="ph-card" id="mine-card">
     <div class="ct">我的作品<span class="sub" id="mine-sub"></span></div>
     <div id="mine-list"><div class="ph-empty">加载中…</div></div>
+    <div id="mine-more-wrap" style="display:none;padding-top:12px;">
+      <button class="ph-btn ghost" id="btn-more-mine" style="width:100%;">加载更多</button>
+    </div>
   </div>
   <div class="ph-btnrow">
     <button class="ph-btn ghost" id="btn-refresh-mine">刷新列表</button>
@@ -82,14 +86,14 @@
   <div class="ph-dialog">
     <div class="dt">人像信息处理告知</div>
     <div class="dc">
-      在使用「猫头音AI照相馆」前，请仔细阅读并理解以下内容：<br><br>
+      在使用「<span data-brand>照相馆</span>」前，请仔细阅读并理解以下内容：<br><br>
       <b>1. 人像属于生物识别相关敏感个人信息。</b>你上传的人像照片将仅用于本次 AI 生成服务：<br>
       · 发送至生成引擎完成 AI 换装/证件照转换；<br>
       · 生成完成后原图与成品默认保留，用于你随时重新下载；<br>
       · 我们不会将你的人像用于模型训练，也不会向无关第三方提供。<br><br>
       <b>2. 保存期限：</b>成品与原图在你主动删除前持续保留；你也可以随时在「我的作品」中删除，删除后服务器上的图片文件将一并清除。<br><br>
       <b>3. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能。<br><br>
-      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《猫头音AI照相馆隐私协议》</a>（当前版本：2026-11-12-v1）。
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《<span data-brand>照相馆</span>隐私协议》</a>（当前版本：2026-11-12-v1）。
     </div>
     <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人像信息处理告知</label>
     <div class="btns">
@@ -110,7 +114,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261127.1"></script>
+<script src="app.js?v=20261204.1"></script>
 <script>
 (function () {
   var P = window.PHOTO;
@@ -123,6 +127,8 @@
     catTree: null,      // 创作分类树（ApiPhoto/categories 动态读取；null/空数组时回落老 category chips）
     allList: []         // 当前媒体类型的全量模板缓存（分类切换纯前端过滤，即时反馈）
   };
+  // 作品列表分页状态（必须在 boot() 之前初始化：隐私已同意时 boot 会立即调用 loadMine）
+  var mineState = { page: 0, raw: [], total: 0, hasmore: false, loading: false };
 
   /* ================= 引导流程 ================= */
   // 1) 隐私弹窗（未同意过当前版本则强制）
@@ -167,7 +173,8 @@
   // 本页不重新实现登录表单/校验/接口调用，仅负责唤起与回跳后重新探测会话。
   function showLogin() { P.$('#login-mask').style.display = 'flex'; }
   P.$('#btn-login').addEventListener('click', function () {
-    P.gotoLogin(location.origin + location.pathname);
+    //带回完整地址（含 ?tab=mine 等参数），登录成功后可回到原分段（如「我的作品」）
+    P.gotoLogin(location.origin + location.pathname + location.search);
   });
 
   /* ================= 上传 ================= */
@@ -428,6 +435,7 @@
   P.$('#seg-mine').addEventListener('click', function () { switchView('mine'); loadMine(); });
   P.$('#btn-back-create').addEventListener('click', function () { switchView('create'); });
   P.$('#btn-refresh-mine').addEventListener('click', function () { loadMine(); });
+  P.$('#btn-more-mine').addEventListener('click', function () { loadMine(true); });
   function switchView(v) {
     P.$('#seg-create').classList.toggle('on', v == 'create');
     P.$('#seg-mine').classList.toggle('on', v == 'mine');
@@ -439,63 +447,167 @@
     else P.$('#ph-footer').style.padding = '';
   }
 
+  /* 同主题批次只展示一张卡；状态/金额按批次聚合，进入批次页查看每个模板。 */
+  function groupThemeOrders(rows) {
+    var groups = {}, order = [];
+    rows.forEach(function (o) {
+      if (!o.theme_batch_id) { order.push(o); return; }
+      var key = o.theme_batch_id;
+      if (!groups[key]) {
+        groups[key] = {
+          is_theme: true, theme_batch_id: key, theme_name: o.theme_name,
+          template_name: o.theme_name || '主题模板', id: o.id, payorderid: o.payorderid,
+          price: 0, count: 0, completed_count: 0, failed_count: 0, pending_count: 0,
+          output_url: '', output_type: 'image', poster_url: '', status: 2
+        };
+        order.push(groups[key]);
+      }
+      var g = groups[key], st = parseInt(o.status, 10);
+      g.price += parseFloat(o.price || 0);
+      g.count++;
+      if (st == 3) {
+        g.completed_count++;
+        if (!g.output_url) {
+          g.output_url = o.output_url || '';
+          g.output_type = o.output_type || 'image';
+          g.poster_url = o.poster_url || '';
+        }
+      }
+      else if (st == 4 || st == 5) g.failed_count++;
+      else g.pending_count++;
+    });
+    order.forEach(function (o) {
+      if (!o.is_theme) return;
+      if (o.pending_count == o.count) { o.status = 0; o.status_text = '待支付'; }
+      else if (o.completed_count == o.count) { o.status = 3; o.status_text = '全部完成'; }
+      else if (o.completed_count && o.failed_count) { o.status = 4; o.status_text = '部分完成 · 部分失败'; }
+      else if (o.completed_count) { o.status = 2; o.status_text = '部分完成'; }
+      else if (o.failed_count == o.count) { o.status = 4; o.status_text = '全部失败'; }
+      else { o.status = 2; o.status_text = '生成中'; }
+    });
+    return order;
+  }
+
   /* ================= 我的作品 ================= */
-  function loadMine() {
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function thumbHtml(o, st) {
+    if (st != 3 || !o.output_url) return '待成片';
+    if (o.output_type == 'video') {
+      if (!o.poster_url) return '视频成片';
+      return '<img src="' + escHtml(o.poster_url) + '" loading="lazy"><span class="ph-play">▶</span>';
+    }
+    return '<img src="' + escHtml(o.output_url) + '" loading="lazy">';
+  }
+  function loadMine(more) {
+    if (mineState.loading) return;
     var box = P.$('#mine-list');
-    box.innerHTML = '<div class="ph-empty">加载中…</div>';
-    P.api('ApiPhoto/orders', { page: 1 }, function (res) {
+    var moreWrap = P.$('#mine-more-wrap');
+    var moreBtn = P.$('#btn-more-mine');
+    if (!more) {
+      mineState.page = 0;
+      mineState.raw = [];
+      mineState.total = 0;
+      mineState.hasmore = false;
+      box.innerHTML = '<div class="ph-empty">加载中…</div>';
+      moreWrap.style.display = 'none';
+    } else {
+      moreBtn.textContent = '加载中…';
+      moreBtn.disabled = true;
+    }
+    mineState.loading = true;
+    P.api('ApiPhoto/orders', { page: mineState.page + 1 }, function (res) {
+      mineState.loading = false;
+      moreBtn.textContent = '加载更多';
+      moreBtn.disabled = false;
       if (res.status != 1) {
-        box.innerHTML = '<div class="ph-empty">' + (P.looksLikeNeedLogin(res) ? '请先登录' : (res.msg || '加载失败')) + '</div>';
+        if (more) { P.toast(res.msg || '加载失败'); return; }
+        box.innerHTML = '<div class="ph-empty">' + (P.looksLikeNeedLogin(res) ? '请先登录' : escHtml(res.msg || '加载失败')) + '</div>';
         if (P.looksLikeNeedLogin(res)) showLogin();
         return;
       }
-      var list = res.data.list || [];
-      P.$('#mine-sub').textContent = list.length ? '共 ' + list.length + ' 条' : '';
-      if (!list.length) { box.innerHTML = '<div class="ph-empty">还没有作品，去创作一张吧</div>'; return; }
-      box.innerHTML = '';
-      list.forEach(function (o) {
-        var st = parseInt(o.status);
-        var stCls = st == 3 ? 'ok' : (st == 4 ? 'fail' : (st == 1 || st == 2 ? 'doing' : ''));
-        var el = document.createElement('div');
-        el.className = 'ph-ord';
-        el.innerHTML =
-          '<div class="thumb">' + (st == 3 && o.output_url ? '<img src="' + o.output_url + '" loading="lazy">' : '待成片') + '</div>' +
-          '<div class="main">' +
-          '<div class="nm">' + o.template_name + '</div>' +
-          '<div class="st ' + stCls + '">' + o.status_text + (st == 0 ? ' · ' + P.moneyRaw(o.price) : '') + '</div>' +
-          '</div>' +
-          '<div class="ops"></div>';
-        var ops = el.querySelector('.ops');
-        if (st == 3 || st == 1 || st == 2 || st == 5) {
-          var op = document.createElement('div');
-          op.className = 'op';
-          op.textContent = st == 3 ? '查看' : '查看进度';
-          op.addEventListener('click', function () { P.gotoDetail(o.id); });
-          ops.appendChild(op);
-        }
+      var d = res.data || {};
+      mineState.page += 1;
+      mineState.raw = mineState.raw.concat(d.list || []);
+      mineState.total = parseInt(d.total) || mineState.raw.length;
+      mineState.hasmore = !!d.hasmore;
+      renderMine();
+    });
+  }
+  function renderMine() {
+    var box = P.$('#mine-list');
+    var list = groupThemeOrders(mineState.raw);
+    //作品数取服务端 total（订单数）；展示卡片为按主题批次聚合后的数量
+    P.$('#mine-sub').textContent = list.length ? '共 ' + (mineState.total || list.length) + ' 个作品' : '';
+    P.$('#mine-more-wrap').style.display = mineState.hasmore ? '' : 'none';
+    if (!list.length) { box.innerHTML = '<div class="ph-empty">还没有作品，去创作一张吧</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(function (o) {
+      var st = parseInt(o.status);
+      var stCls = st == 3 ? 'ok' : (st == 4 ? 'fail' : (st == 1 || st == 2 ? 'doing' : ''));
+      var el = document.createElement('div');
+      el.className = 'ph-ord';
+      var statusText = o.status_text || '';
+      el.innerHTML =
+        '<div class="thumb">' + thumbHtml(o, st) + '</div>' +
+        '<div class="main">' +
+        '<div class="nm">' + (o.is_theme ? '【主题】' : '') + escHtml(o.template_name) + '</div>' +
+        '<div class="st ' + stCls + '">' + escHtml(statusText) + (o.is_theme ? ' · ' + o.completed_count + '/' + o.count + ' 个成片' : '') + (st == 0 ? ' · ' + P.moneyRaw(o.price) : '') + '</div>' +
+        '</div>' +
+        '<div class="ops"></div>';
+      var ops = el.querySelector('.ops');
+      if (o.is_theme) {
         if (st == 0) {
           var pay = document.createElement('div');
           pay.className = 'op';
           pay.textContent = '去支付';
-          pay.addEventListener('click', function () { P.gotoPay(o.payorderid || 0); });
+          pay.addEventListener('click', function () {
+            P.gotoThemePay(o.payorderid || 0, o.theme_batch_id);
+          });
           ops.appendChild(pay);
         }
-        if (st != 2) { // 生成中不可删
-          var del = document.createElement('div');
-          del.className = 'op del';
-          del.textContent = '删除';
-          del.addEventListener('click', function () {
-            if (confirm('删除后原图与成品将一并清除，无法恢复，确定删除？')) {
-              P.api('ApiPhoto/delete', { orderid: o.id }, function (r) {
-                if (r.status == 1) { P.toast('已删除'); loadMine(); }
-                else P.toast(r.msg || '删除失败');
-              });
-            }
-          });
-          ops.appendChild(del);
-        }
+        var view = document.createElement('div');
+        view.className = 'op';
+        view.textContent = st == 0 ? '订单详情' : '查看主题成片';
+        view.addEventListener('click', function () {
+          location.href = P.themeOrderUrl(o.theme_batch_id);
+        });
+        ops.appendChild(view);
         box.appendChild(el);
-      });
+        return;
+      }
+      if (st == 3 || st == 1 || st == 2 || st == 5) {
+        var op = document.createElement('div');
+        op.className = 'op';
+        op.textContent = st == 3 ? '查看' : '查看进度';
+        op.addEventListener('click', function () { P.gotoDetail(o.id); });
+        ops.appendChild(op);
+      }
+      if (st == 0) {
+        var pay2 = document.createElement('div');
+        pay2.className = 'op';
+        pay2.textContent = '去支付';
+        pay2.addEventListener('click', function () { P.gotoPay(o.payorderid || 0); });
+        ops.appendChild(pay2);
+      }
+      if (st != 1 && st != 2) { // 排队中/生成中不可删（与接口保护一致）
+        var del = document.createElement('div');
+        del.className = 'op del';
+        del.textContent = '删除';
+        del.addEventListener('click', function () {
+          if (confirm('删除后原图与成品将一并清除，无法恢复，确定删除？')) {
+            P.api('ApiPhoto/delete', { orderid: o.id }, function (r) {
+              if (r.status == 1) { P.toast('已删除'); loadMine(); }
+              else P.toast(r.msg || '删除失败');
+            });
+          }
+        });
+        ops.appendChild(del);
+      }
+      box.appendChild(el);
     });
   }
 })();

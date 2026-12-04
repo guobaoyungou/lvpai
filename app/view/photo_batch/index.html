@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>批量生成</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+				<div class="layui-card-header">
+					<span class="breadcrumb_item">创作</span>
+					<span class="margin-5">/</span>
+					<span class="breadcrumb_item2">批量生成</span>
+				</div>
+				<div class="layui-card-body">
+					<div class="flex-between layui-option-but align-center">
+						<div class="layui-col-md8">
+							<div class="layui-inline">
+								<input type="text" id="batch-keyword" placeholder="任务名称" autocomplete="off" class="layui-input" style="width:200px;display:inline-block;">
+								<button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-batch-search">搜索</button>
+								<button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-batch-refresh">刷新</button>
+							</div>
+						</div>
+						<a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">添加任务</a>
+					</div>
+					<div class="layui-col-md12">
+						<table id="batch-table" lay-filter="batch-table"></table>
+					</div>
+				</div>
+			</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	var renderBatchTable = '';
+	layui.use(['layer', 'table', 'form'], function () {
+		var layer = layui.layer;
+		var table = layui.table;
+		//任务列表（数据源 PhotoBatch/index AJAX）
+		renderBatchTable = function () {
+			table.reload('batch-table', { url: "{$Request.url}", where: { keyword: $('#batch-keyword').val() } });
+		};
+		table.render({
+			elem: '#batch-table',
+			id: 'batch-table',
+			url: "{$Request.url}",
+			page: true,
+			limit: 15,
+			cols: [[
+				{ type: "checkbox" },
+				{ field: 'id', title: 'ID', width: 60 },
+				{ field: 'name', title: '任务名称', minWidth: 150 },
+				{ field: 'scope_text', title: '生成范围', width: 150 },
+				{ field: 'pool_count', title: '模特池', width: 80, templet: function (d) {
+					return d.pool_count > 0 ? d.pool_count + ' 位' : '<span style="color:#ff5722">未配置</span>';
+				}},
+				{ field: 'model_name', title: '模型', width: 160, templet: function (d) {
+					return d.model_name || '<span style="color:#ff5722">未配置</span>';
+				}},
+				{ field: 'params', title: '参数', width: 170, templet: function (d) {
+					return d.aspect_ratio + ' / ' + d.resolution + '<br>每组' + d.grp_limit + '主题 × 每主题' + d.per_theme + '张';
+				}},
+				{ field: 'progress', title: '进度 成/败/跳/总', width: 130, templet: function (d) {
+					return '<span style="color:#16b777;font-weight:600">' + d.done_themes + '</span>/<span style="color:#ff5722;font-weight:600">' + d.fail_themes + '</span>/<span style="color:#999">' + d.skip_themes + '</span>/' + d.total_themes;
+				}},
+				{ field: 'status', title: '状态', width: 130, templet: function (d) {
+					var color = d.status == 1 ? '#16b777' : ((d.status == 2 || d.status == 3) ? '#ff9800' : (d.status == 4 ? '#ff5722' : (d.status == 5 ? '#01aaed' : '#999')));
+					var html = '<span style="color:' + color + ';font-weight:600">' + d.status_text + '</span>';
+					if (d.status == 1 && d.alive == 0) html += '<br><span style="color:#ff5722;font-size:12px">进程丢失，可重新启动</span>';
+					if (d.stop_reason) html += '<br><span style="color:#ff5722;font-size:12px" title="' + d.stop_reason + '">' + d.stop_reason.substring(0, 18) + '</span>';
+					return html;
+				}},
+				{ field: 'createtime_text', title: '创建时间', width: 150 },
+				{ field: 'operation', title: '操作', templet: function (d) { return batchOps(d); }, width: 260, fixed: 'right' }
+			]],
+			done: function () { }
+		});
+		$('#btn-batch-refresh').click(function () { renderBatchTable(); });
+		$('#btn-batch-search').click(function () { renderBatchTable(); });
+		$('#batch-keyword').keydown(function (e) { if (e.keyCode == 13) renderBatchTable(); });
+	})
+
+	//操作列：按状态渲染 启动/暂停/停止/明细/日志/编辑/删除
+	function batchOps(d) {
+		var html = '';
+		if (d.status == 1) {
+			html += '<button class="table-btn" onclick="batchPause(' + d.id + ')">暂停</button>';
+			html += '<button class="table-btn" onclick="batchStop(' + d.id + ')">停止</button>';
+		} else if (d.status == 2) {
+			html += '<button class="table-btn" onclick="batchStop(' + d.id + ')">停止</button>';
+		} else {
+			html += '<button class="table-btn" style="color:#16b777" onclick="batchStart(' + d.id + ')">启动</button>';
+		}
+		html += '<button class="table-btn" onclick="batchItems(' + d.id + ')">明细</button>';
+		html += '<button class="table-btn" onclick="batchLog(' + d.id + ')">日志</button>';
+		if (d.status != 1 && d.status != 2) {
+			html += '<button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/' + d.id + '\')">编辑</button>';
+			html += '<button class="table-btn" style="color:#ff5722" onclick="batchDel(' + d.id + ')">删除</button>';
+		}
+		return html;
+	}
+
+	//启动（从 Kie 扣费生成，二次确认）
+	function batchStart(id) {
+		layer.confirm('启动后执行器将持续调用 Kie.ai 生成模板并扣费，确定启动吗？', { icon: 7, title: '操作确认' }, function (index) {
+			layer.close(index);
+			$.post("{:url('start')}", { id: id }, function (data) {
+				dialog(data.msg, data.status);
+				if (data.status == 1) renderBatchTable();
+			});
+		});
+	}
+	//暂停（当前主题完成后自动暂停，支持断点续跑）
+	function batchPause(id) {
+		$.post("{:url('pause')}", { id: id }, function (data) {
+			dialog(data.msg, data.status);
+			if (data.status == 1) renderBatchTable();
+		});
+	}
+	//停止（立即终止执行器）
+	function batchStop(id) {
+		layer.confirm('停止将立即终止执行器进程，未完成主题保留进度，确定停止吗？', { icon: 7, title: '操作确认' }, function (index) {
+			layer.close(index);
+			$.post("{:url('stop')}", { id: id }, function (data) {
+				dialog(data.msg, data.status);
+				if (data.status == 1) renderBatchTable();
+			});
+		});
+	}
+	//删除（服务端校验运行中不可删）
+	function batchDel(id) {
+		var ids = [];
+		if (id == 0) {
+			var checkData = layui.table.checkStatus('batch-table').data;
+			if (checkData.length === 0) return layer.msg('请选择数据');
+			for (var i = 0; i < checkData.length; i++) {
+				if (checkData[i].status == 1 || checkData[i].status == 2) return layer.msg('所选任务中包含运行中/暂停中任务，请先停止');
+				ids.push(checkData[i]['id']);
+			}
+		} else { ids.push(id); }
+		layer.confirm('确定要删除所选任务吗？明细一并删除且无法恢复！', { icon: 7, title: '操作确认' }, function (index) {
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('del')}", { ids: ids }, function (data) {
+				layer.close(load);
+				dialog(data.msg, data.status);
+				if (data.status == 1) renderBatchTable();
+			});
+		});
+	}
+
+	//主题执行明细弹层
+	function batchItems(id) {
+		var html = '<div style="padding:10px;">' +
+			'<div style="margin-bottom:8px;">' +
+			'<select id="batch-item-st" lay-filter="batch-item-st" style="display:inline-block;width:160px;">' +
+			'<option value="-1">全部状态</option><option value="0">待处理</option><option value="1">处理中</option>' +
+			'<option value="2">完成</option><option value="3">失败</option><option value="4">跳过</option></select>' +
+			'<button class="layui-btn layui-btn-sm layui-btn-primary" style="margin-left:10px;" onclick="batchRetryFail(' + id + ')">重试失败明细</button>' +
+			'</div>' +
+			'<table id="batch-item-table" lay-filter="batch-item-table"></table></div>';
+		layer.open({ type: 1, area: ['1000px', '640px'], title: '主题执行明细（任务#' + id + '）', content: html, shadeClose: false,
+			end: function () { renderBatchTable(); } });
+		layui.form.render('select');
+		layui.form.on('select(batch-item-st)', function (obj) {
+			layui.table.reload('batch-item-table', { where: { task_id: id, st: obj.value } });
+		});
+		layui.table.render({
+			elem: '#batch-item-table',
+			id: 'batch-item-table',
+			url: "{:url('items')}",
+			where: { task_id: id, st: -1 },
+			page: true,
+			limit: 15,
+			cols: [[
+				{ field: 'id', title: 'ID', width: 60 },
+				{ field: 'theme_name', title: '主题', minWidth: 170 },
+				{ field: 'series', title: '系列', width: 100 },
+				{ field: 'made', title: '已生成', width: 75 },
+				{ field: 'status_text', title: '状态', width: 85, templet: function (d) {
+					var color = d.status == 2 ? '#16b777' : (d.status == 3 ? '#ff5722' : (d.status == 4 ? '#999' : (d.status == 1 ? '#01aaed' : '#666')));
+					return '<span style="color:' + color + ';font-weight:600">' + d.status_text + '</span>';
+				}},
+				{ field: 'err', title: '失败/跳过原因', minWidth: 200 }
+			]]
+		});
+	}
+	//重试失败明细（须非运行中，重置后点启动续跑）
+	function batchRetryFail(id) {
+		$.post("{:url('retryfail')}", { task_id: id }, function (data) {
+			dialog(data.msg, data.status);
+			if (data.status == 1) layui.table.reload('batch-item-table', { where: { task_id: id } });
+		});
+	}
+
+	//运行日志弹层（尾部200行，支持自动刷新）
+	var batchLogTimer = null;
+	function batchLog(id) {
+		var html = '<div style="padding:10px;">' +
+			'<div style="margin-bottom:8px;">' +
+			'<button class="layui-btn layui-btn-sm layui-btn-primary" id="batch-log-refresh">刷新</button>' +
+			'<label style="margin-left:15px;cursor:pointer;vertical-align:middle;"><input type="checkbox" id="batch-log-auto"> 自动刷新（3秒）</label>' +
+			'</div>' +
+			'<pre id="batch-log-pre" style="max-height:480px;overflow:auto;background:#1e1e1e;color:#4ec9b0;padding:12px;font-size:12px;line-height:1.7;margin:0;">加载中…</pre></div>';
+		layer.open({ type: 1, area: ['900px', '600px'], title: '运行日志（任务#' + id + '）', content: html, shadeClose: true,
+			end: function () { if (batchLogTimer) { clearInterval(batchLogTimer); batchLogTimer = null; } } });
+		var load = function () {
+			$.post("{:url('log')}", { task_id: id }, function (data) {
+				if (data.status == 1) $('#batch-log-pre').text(data.data);
+			});
+		};
+		load();
+		$('#batch-log-refresh').click(load);
+		$('#batch-log-auto').change(function () {
+			if (this.checked) batchLogTimer = setInterval(load, 3000);
+			else if (batchLogTimer) { clearInterval(batchLogTimer); batchLogTimer = null; }
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

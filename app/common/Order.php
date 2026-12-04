@@ -3725,7 +3725,7 @@ class Order
         $where = [];
         $where[] = ['aid', '=', $aid];
         $where[] = ['status', '=', 0];
-        $module = ['shop','seckill','scoreshop','collage','lucky_collage','kecheng','tuangou','fishpond','hotel','zhiyoubao','huodong_baoming'];
+        $module = ['shop','seckill','scoreshop','collage','lucky_collage','kecheng','tuangou','fishpond','hotel','zhiyoubao','huodong_baoming','photo'];
         if(getcustom('maidan_collect_time')){
             $module[] = 'maidan';
         }
@@ -3742,18 +3742,19 @@ class Order
         $recordList = Db::name('member_commission_record')->where($where)->select()->toArray();
         foreach($recordList as $k=>$record){
             $order = Db::name($record['type'].'_order')->where('id',$record['orderid'])->find();
-            if(!$order || $order['status'] == 4){
+            if(!$order || $order['status'] == 4 || ($record['type'] === 'photo' && $order['status'] == 5)){
                 Db::name('member_commission_record')->where('id',$record['id'])->update(['status'=>2]);
                 continue;
             }
             $status = $order['status'];
+            $payTime = $record['type'] === 'photo' ? intval($order['trigger_time']) : intval($order['paytime']);
             if($record['type'] == 'kecheng' && $status == 1) $status = 3;
             if($record['type'] == 'hotel' && $status == 1) $status = 0; //已支付未确认
             if($record['type'] == 'hotel' && $status == 4) $status = 3; //已离店  0未支付;1已支付;2已确认 ,3已到店 4已离店 -1已关闭
             if(getcustom('maidan_collect_time')){
                 if($record['type'] == 'maidan' && $status == 1 && $order['collect_status'] ==1) $status = 3; //买单
             }
-            if(($admin_set['fxjiesuantime'] == 0 && $status==3 && $order['paytime'] < $dtime) || ($admin_set['fxjiesuantime'] == 1 && in_array($status,[1,2,3]) && $order['paytime'] < $dtime)){
+            if(($admin_set['fxjiesuantime'] == 0 && $status==3 && $payTime < $dtime) || ($admin_set['fxjiesuantime'] == 1 && in_array($status,[1,2,3]) && $payTime < $dtime)){
                 self::giveCommission($order,$record['type']);
             }
         }
@@ -4186,20 +4187,21 @@ class Order
         if($week != date('w')) return;
         $dtime = strtotime(date('Y-m-d',time()-86400));
         $recordList = Db::name('member_commission_record')->where('aid',$aid)->where('status',0)
-            ->where('type','in',['shop','seckill','scoreshop','collage','lucky_collage','kecheng','tuangou','fishpond','zhiyoubao','huodong_baoming'])->where('createtime','<',$dtime)
+            ->where('type','in',['shop','seckill','scoreshop','collage','lucky_collage','kecheng','tuangou','fishpond','zhiyoubao','huodong_baoming','photo'])->where('createtime','<',$dtime)
             /*->where('createtime','>',$dtime-30*86400)*/->select()->toArray();
         foreach($recordList as $k=>$record){
             $order = Db::name($record['type'].'_order')->where('id',$record['orderid'])->find();
-            if(!$order || $order['status'] == 4){
+            if(!$order || $order['status'] == 4 || ($record['type'] === 'photo' && $order['status'] == 5)){
                 Db::name('member_commission_record')->where('id',$record['id'])->update(['status'=>2]);
                 continue;
             }
             $status = $order['status'];
+            $payTime = $record['type'] === 'photo' ? intval($order['trigger_time']) : intval($order['paytime']);
             if($record['type'] == 'kecheng' && $status == 1) $status = 3;
             if(getcustom('commission_times_coupon',$aid)){
                 if($record['type'] == 'coupon' && $status == 1) $status = 3;
             }
-            if(($admin_set['fxjiesuantime'] == 0 && $status==3 && $order['paytime'] < $dtime) || ($admin_set['fxjiesuantime'] == 1 && in_array($status,[1,2,3]) && $order['paytime'] < $dtime)){
+            if(($admin_set['fxjiesuantime'] == 0 && $status==3 && $payTime < $dtime) || ($admin_set['fxjiesuantime'] == 1 && in_array($status,[1,2,3]) && $payTime < $dtime)){
                 self::giveCommission($order,$record['type']);
             }
         }
@@ -4577,6 +4579,35 @@ class Order
                     //$rs = \app\common\Sms::send($aid,$tel,'tmpl_fenxiaosuccess');
                 }
 
+            }
+        }elseif($type == 'photo'){
+            $records = Db::name('member_commission_record')->where('aid',$aid)->where('type','photo')
+                ->where('orderid',$order['id'])->where('status',0)->select()->toArray();
+            foreach($records as $record){
+                Db::startTrans();
+                try{
+                    $record = Db::name('member_commission_record')->where('id',$record['id'])->where('status',0)->lock(true)->find();
+                    if(!$record){ Db::commit(); continue; }
+                    if(floatval($record['commission']) > 0){
+                        $member = Db::name('member')->where('aid',$aid)->where('id',$record['mid'])->find();
+                        $toMoney = $fxfh_send_wallet == 1 && $member && (empty($fxfh_send_wallet_levelids) || in_array('-1',$fxfh_send_wallet_levelids) || in_array($member['levelid'],$fxfh_send_wallet_levelids));
+                        if($toMoney){
+                            $rs = \app\common\Member::addmoney($aid,$record['mid'],$record['commission'],$record['remark'],$record['frommid']);
+                        }else{
+                            $rs = \app\common\Member::addcommission($aid,$record['mid'],$record['frommid'],$record['commission'],$record['remark'],1,'fenxiao',0,0,$record['id']);
+                        }
+                        if(!is_array($rs) || $rs['status'] != 1) throw new \Exception('theme commission failed');
+                    }
+                    if(intval($record['score']) > 0){
+                        $rs = \app\common\Member::addscore($aid,$record['mid'],$record['score'],$record['remark']);
+                        if(!is_array($rs) || $rs['status'] != 1) throw new \Exception('theme commission score failed');
+                    }
+                    Db::name('member_commission_record')->where('id',$record['id'])->update(['status'=>1,'endtime'=>time()]);
+                    Db::commit();
+                }catch(\Throwable $e){
+                    Db::rollback();
+                    Log::write('theme commission failed id='.$record['id'].' err='.$e->getMessage());
+                }
             }
         }elseif($type == 'kecheng'){
             //佣金

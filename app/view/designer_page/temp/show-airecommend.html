@@ -1,0 +1,47 @@
+<div class="dsn-mod dp-airecommend" ng-class="{'dsn-mod-select':Item.id == focus}" ng-style="{'background':renderBackground(Item.params),'margin':Item.params.margin_y+'px '+Item.params.margin_x+'px 0','padding':Item.params.padding_y+'px '+Item.params.padding_x+'px','border-radius':Item.params.bgradius+'px'}">
+
+        <div style="line-height: 80px; text-align: center; color: #999; font-size: 14px;width:100%" ng-show="Item.data == '' || Item.data == undefined">暂无推荐内容...</div>
+        <!--单列卡片流（仿推荐流沉浸式大卡）+ 右侧抖音式互动栏（画布为示意计数，实际计数以前台为准）-->
+        <div class="item" ng-repeat="item in Item.data" ng-style="{'background-color':Item.params.probgcolor,'border-radius':Item.params.probgradius+'px','overflow':'hidden','margin-bottom':'12px','box-shadow':'0 2px 8px rgba(0,0,0,0.06)'}">
+                <div style="position:relative;width:100%;">
+                        <img ng-src="{{item.pic}}" style="width:100%;display:block;height:340px;object-fit:cover;" />
+                        <span ng-if="item.media_type=='video' && Item.params.showvideo != '0'" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;">视频</span>
+                        <!--右侧竖向互动栏：头像+关注/点赞/评论/收藏/分享/音乐（内联 SVG 白描边图标，示意计数）-->
+                        <div ng-if="Item.params.showbar != '0'" style="position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;z-index:5;">
+                                <div style="display:flex;flex-direction:column;align-items:center;">
+                                        <img ng-src="{{item.avatar}}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%278.2%27 r=%274%27 fill=%27%23CCCCCC%27/%3E%3Cpath d=%27M4 20.5c0-4.2 3.6-6.6 8-6.6s8 2.4 8 6.6Z%27 fill=%27%23CCCCCC%27/%3E%3C/svg%3E'" style="width:38px;height:38px;border-radius:50%;border:1px solid #fff;box-sizing:border-box;background:#EEE;object-fit:cover;" />
+                                        <div style="width:18px;height:18px;line-height:16px;margin-top:-8px;border-radius:50%;background:#fff;color:#333;font-size:14px;font-weight:600;text-align:center;">+</div>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+                                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.3C7.4 16.6 3.8 13.3 3.8 9.4A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 8.2 2.3c0 3.9-3.6 7.2-8.2 10.9Z'/%3E%3C/svg%3E" style="width:32px;height:32px;" />
+                                        <span style="color:#fff;font-size:11px;line-height:15px;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.5);">128</span>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+                                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.3a8.3 8.3 0 0 1-12.2 7.4L3.5 20.5l1.8-5.3A8.3 8.3 0 1 1 21 11.3Z'/%3E%3C/svg%3E" style="width:32px;height:32px;" />
+                                        <span style="color:#fff;font-size:11px;line-height:15px;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.5);">356</span>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+                                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6l2.6 5.2 5.8.9-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.9L12 3.6Z'/%3E%3C/svg%3E" style="width:32px;height:32px;" />
+                                        <span style="color:#fff;font-size:11px;line-height:15px;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.5);">892</span>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+                                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.5 2.5L11 13M21.5 2.5l-6.8 19.4-3.7-8.4-8.5-3.7L21.5 2.5Z'/%3E%3C/svg%3E" style="width:32px;height:32px;" />
+                                        <span style="color:#fff;font-size:11px;line-height:15px;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.5);">208</span>
+                                </div>
+                                <div style="display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+                                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5.5L21 3v12.5'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='18' cy='15.5' r='3'/%3E%3C/svg%3E" style="width:32px;height:32px;" />
+                                        <span style="color:#fff;font-size:11px;line-height:15px;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.5);">音乐</span>
+                                </div>
+                        </div>
+                </div>
+                <div style="padding:8px 10px 10px;" ng-if="Item.params.showname != '0' || Item.params.showhot != '0' || Item.params.showprice != '0' || Item.params.showbtn != '0'">
+                        <div ng-if="Item.params.showname == '1'" style="font-size:14px;color:#333;line-height:20px;height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;">{{item.name}}</div>
+                        <div ng-if="Item.params.showhot == '1'" style="font-size:11px;color:#999;line-height:16px;margin-top:3px;">{{item.use_count}}人制作过</div>
+                        <div style="display:flex;align-items:center;margin-top:6px;">
+                                <div ng-if="Item.params.showprice == '1'" style="flex:1;font-size:15px;color:#8B7BC7;font-weight:600;">{{item.pricetxt}}</div>
+                                <div ng-if="Item.params.showbtn == '1'" style="flex:1;font-size:15px;color:#8B7BC7;font-weight:600;" ng-hide="Item.params.showprice == '1'"></div>
+                                <div ng-if="Item.params.showbtn == '1'" style="flex:0 0 auto;background:linear-gradient(90deg,#8B7BC7,#A78FD6);color:#fff;font-size:12px;line-height:26px;padding:0 14px;border-radius:13px;">{{Item.params.btntxt || '制作同款'}}</div>
+                        </div>
+                </div>
+        </div>
+</div>

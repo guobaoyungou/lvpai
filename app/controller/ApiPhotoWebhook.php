@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 艺为AI照相馆 — 异步生成执行端点（P1 中台 photo 模块）
+// | AI照相馆 — 异步生成执行端点（P1 中台 photo 模块）
 // +----------------------------------------------------------------------
 // | 职责：接收 HMAC-SHA256 验签的异步触发（来自 ApiPhoto/ApiAuto 的非阻塞自请求），
 // |       执行订单-生成状态机：1已支付待生成 → 2生成中 → 3完成/4失败 → 5已退款
@@ -97,7 +97,7 @@ class ApiPhotoWebhook extends BaseController
             }
             $params['photo'] = ['type' => 'image', 'data' => $photoB64];
         }
-        foreach (['prompt', 'spec', 'bg_color'] as $k) {
+        foreach (['prompt', 'spec', 'bg_color', 'scene_prompt', 'resolution'] as $k) {
             if (isset($tplParams[$k]) && $tplParams[$k] !== '') $params[$k] = (string)$tplParams[$k];
         }
 
@@ -262,10 +262,10 @@ class ApiPhotoWebhook extends BaseController
     private function _autoRefund($order)
     {
         if ($order['refund_status'] != 0) return; // 幂等
-        // ===== P1 点数单：全额退点（不走支付渠道） =====
+        // ===== P1 点数单：全额退点给计费主体商户（不走支付渠道）；平台自营/商户无行无账可退直接放行 =====
         $pointCost = intval(isset($order['point_cost']) ? $order['point_cost'] : 0);
         if ($pointCost > 0) {
-            $rs = \app\common\Member::addAiToken($order['aid'], intval($order['mid']), $pointCost, 'refund', 'ot_template', intval($order['id']), '模板生成失败退点', (string)$order['ordernum']);
+            $rs = \app\common\PhotoBizToken::refund(intval($order['aid']), intval($order['bid']), $pointCost, (string)$order['ordernum'], '模板生成失败退点', intval($order['id']));
             if (is_array($rs) && $rs['status'] == 1) {
                 Db::name('photo_order')->where('id', $order['id'])->update([
                     'refund_status' => 1, 'refund_time' => time(), 'status' => 5,
@@ -279,10 +279,10 @@ class ApiPhotoWebhook extends BaseController
         }
         $price = floatval($order['price']);
         if ($price <= 0) {
-            // 免费单无需退款，直接关账
-            Db::name('photo_order')->where('id', $order['id'])->update([
-                'refund_status' => 1, 'refund_time' => time(), 'status' => 5,
-            ]);
+            // 免费单（含积分全额抵扣主题）关账并返还抵扣积分。
+            if (!\app\controller\ApiPhoto::completePhotoRefund($order['id'])) {
+                Db::name('photo_order')->where('id', $order['id'])->update(['refund_status' => 2]);
+            }
             return;
         }
         if ($order['payorderid'] <= 0) return;
@@ -296,9 +296,9 @@ class ApiPhotoWebhook extends BaseController
             'AI照片生成失败自动退款', $order['bid'], $payorder
         );
         if (is_array($rs) && $rs['status'] == 1) {
-            Db::name('photo_order')->where('id', $order['id'])->update([
-                'refund_status' => 1, 'refund_time' => time(), 'status' => 5,
-            ]);
+            if (!\app\controller\ApiPhoto::completePhotoRefund($order['id'])) {
+                Db::name('photo_order')->where('id', $order['id'])->where('refund_status', 0)->update(['refund_status' => 2]);
+            }
             writeLog('photo order refunded id=' . $order['id'], 'photo');
         } else {
             Db::name('photo_order')->where('id', $order['id'])->update([

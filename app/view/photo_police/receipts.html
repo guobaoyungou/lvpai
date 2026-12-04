@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>回执单状态</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">创作</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">公安回执单状态</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="flex-between layui-option-but align-center">
+            <div class="layui-col-md9">
+              <form class="layui-form layui-form-pane" onsubmit="return false" id="rc-filter">
+                <div class="layui-inline">
+                  <label class="layui-form-label" style="width:auto">回执状态</label>
+                  <div class="layui-input-inline" style="width:150px">
+                    <select name="receipt_status">
+                      <option value="">全部</option>
+                      {$statusOptions|raw}
+                    </select>
+                  </div>
+                </div>
+                <div class="layui-inline">
+                  <label class="layui-form-label" style="width:auto">回执号</label>
+                  <div class="layui-input-inline" style="width:150px">
+                    <input type="text" name="receipt_no" class="layui-input" autocomplete="off">
+                  </div>
+                </div>
+                <div class="layui-inline">
+                  <label class="layui-form-label" style="width:auto">订单号</label>
+                  <div class="layui-input-inline" style="width:170px">
+                    <input type="text" name="ordernum" class="layui-input" autocomplete="off">
+                  </div>
+                </div>
+                <div class="layui-inline">
+                  <button class="layui-btn layui-btn-sm" id="btn-rc-search">查询</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="layui-word-aux" style="padding:6px 2px">说明：展示带回执单身份证照订单的回执申报状态（数据表预留字段）。公安对接前可由运营人工维护状态；对接后由平台回调自动写入。</div>
+          <div class="layui-col-md12">
+            <table id="rc-table" lay-filter="rc-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  var renderReceiptTable = '';
+  layui.use(['layer', 'table', 'form'], function () {
+    var layer = layui.layer;
+    var table = layui.table;
+    var whereOf = function () {
+      var w = {};
+      layui.each(layui.dom.find('#rc-filter [name]'), function (i, el) { if (el.value !== '') w[el.name] = el.value; });
+      return w;
+    };
+    renderReceiptTable = function () { table.reload('rc-table', { where: whereOf(), page: { curr: 1 } }); };
+    table.render({
+      elem: '#rc-table',
+      id: 'rc-table',
+      url: "{:url('receipts')}",
+      where: whereOf(),
+      page: true,
+      limit: 20,
+      cols: [[
+        { field: 'id', title: 'ID', width: 70 },
+        { field: 'ordernum', title: '订单号', width: 160 },
+        { field: 'template_name', title: '模板', minWidth: 150 },
+        { field: 'status', title: '生成状态', width: 90, templet: function (d) {
+          var m = {0:'待支付',1:'生成中',2:'生成中',3:'已完成',4:'已关闭',5:'失败'};
+          return m[d.status] !== undefined ? m[d.status] : d.status;
+        }},
+        { field: 'receipt_no', title: '回执单号', width: 150, templet: function (d) {
+          return d.receipt_no ? d.receipt_no : '<span class="layui-word-aux">-</span>';
+        }},
+        { field: 'receipt_status', title: '回执状态', width: 110, templet: function (d) {
+          var cls = {0:'status-gray',1:'status-orange',2:'status-orange',3:'status-green',4:'status-red'};
+          return '<span class="status-btn ' + (cls[d.receipt_status]||'status-gray') + '">' + d.receipt_status_text + '</span>';
+        }},
+        { field: 'has_receipt_file', title: '回执文件', width: 90, templet: function (d) {
+          return d.has_receipt_file ? '<span class="status-btn status-green">有</span>' : '无';
+        }},
+        { field: 'receipt_audit_msg', title: '审核意见', minWidth: 140 },
+        { field: 'operation', title: '操作', templet: function (d) {
+          return '<button class="table-btn" onclick="rcSet(' + d.id + ',' + d.receipt_status + ')">维护状态</button>';
+        }, width: 110 }
+      ]],
+      done: function () { }
+    });
+    $('#btn-rc-search').click(function () { renderReceiptTable(); });
+  });
+
+  //人工维护回执状态（对接前运营兜底；选择状态→可填回执号/意见）
+  function rcSet(orderid, cur) {
+    var opts = {0:'未申报',1:'待提交',2:'已提交待审核',3:'审核通过',4:'审核驳回'};
+    var html = '<div style="padding:16px">'
+      + '<div class="layui-form-item"><label class="layui-form-label" style="width:80px">状态</label><div class="layui-input-inline" style="width:200px"><select id="rc-st">';
+    for (var k in opts) html += '<option value="' + k + '"' + (k == cur ? ' selected' : '') + '>' + opts[k] + '</option>';
+    html += '</select></div></div>'
+      + '<div class="layui-form-item"><label class="layui-form-label" style="width:80px">回执号</label><div class="layui-input-inline" style="width:200px"><input id="rc-no" class="layui-input" placeholder="公安回执单号"></div></div>'
+      + '<div class="layui-form-item"><label class="layui-form-label" style="width:80px">意见</label><div class="layui-input-inline" style="width:200px"><input id="rc-msg" class="layui-input" placeholder="审核意见（可选）"></div></div>'
+      + '</div>';
+    layer.open({ type: 1, title: '维护回执状态', area: ['360px', 'auto'], content: html, btn: ['保存', '取消'], success: function () { layui.form.render('select'); },
+      yes: function (index) {
+        var load = layer.load();
+        $.post("{:url('receiptUpdate')}", {
+          orderid: orderid,
+          receipt_status: layui.dom('#rc-st').value,
+          receipt_no: layui.dom('#rc-no').value,
+          receipt_audit_msg: layui.dom('#rc-msg').value
+        }, function (data) {
+          layer.close(load);
+          dialog(data.msg, data.status);
+          if (data.status == 1) { layer.close(index); renderReceiptTable(); }
+        });
+      } });
+  }
+  </script>
+  {include file="public/copyright"/}
+</body>
+</html>

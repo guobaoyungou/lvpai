@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>批量修改主题计价</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.tpl-tip{color:#999;font-size:12px;line-height:1.7}
+	.bp-section{border:1px solid #eee;border-radius:4px;padding:12px 15px;margin-bottom:15px;background:#fafbfc;}
+	.bp-section-title{font-weight:bold;margin-bottom:10px;}
+	.bp-count{color:#e6a23c;font-weight:bold;}
+	.bp-row{margin-bottom:10px;}
+	.bp-row .layui-input-inline{margin-right:8px;}
+	.bp-disabled{opacity:.45;pointer-events:none;}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+				<div class="layui-card-header">
+					<i class="fa fa-money"></i> 批量修改主题计价
+					<i class="layui-icon layui-icon-close" style="font-size:18px;font-weight:bold;cursor:pointer" onclick="closeself()"></i>
+				</div>
+				<div class="layui-card-body" pad15>
+					<div class="layui-form" lay-filter="">
+						<div class="bp-section">
+							<div class="bp-section-title">应用范围 <span class="bp-count" id="affectCount">0</span> 个主题 <span class="tpl-tip" id="singleTip"></span></div>
+							{if $checkedIds}
+							<div class="bp-row">
+								<input type="radio" name="target" value="ids" title="仅已勾选的主题" checked lay-filter="target">
+								<input type="radio" name="target" value="filter" title="按条件筛选" lay-filter="target">
+							</div>
+							{else/}
+							<input type="radio" name="target" value="filter" checked lay-filter="target" style="display:none">
+							{/if}
+							<div id="filterArea" class="bp-row">
+								<div class="layui-input-inline" style="width:150px;">
+									<select name="media_type" lay-filter="scope-change">
+										<option value="">全部媒体</option>
+										<option value="photo">含照片模板</option>
+										<option value="video">含视频模板</option>
+									</select>
+								</div>
+								<div class="layui-input-inline" style="width:220px;">
+									<select name="cate_id" lay-filter="scope-change">
+										<option value="">全部分类</option>
+										{foreach $cateOptions as $o}
+										<option value="{$o.id}">{$o.pre|raw}{$o.name}</option>
+										{/foreach}
+									</select>
+								</div>
+								<span class="tpl-tip">媒体类型按主题关联的模板判定；分类含其下子分类；均不选则作用于全部主题</span>
+							</div>
+						</div>
+						<div class="bp-section">
+							<div class="bp-section-title">修改内容（勾选启用项才会修改，未勾选保持原值）</div>
+							<div class="bp-row">
+								<div class="layui-input-inline" style="width:110px;">
+									<input type="checkbox" name="enable_base" value="1" title="修改" lay-skin="primary" lay-filter="enable">
+								</div>
+								<div class="layui-input-inline bp-fields" style="width:120px;">
+									<input type="text" name="base_price" value="" autocomplete="off" class="layui-input" placeholder="29.90">
+								</div>
+								<span class="tpl-tip">基础价（元，主题整包价，0 表示免费）</span>
+							</div>
+							<div class="bp-row">
+								<div class="layui-input-inline" style="width:110px;">
+									<input type="checkbox" name="enable_extra" value="1" title="修改" lay-skin="primary" lay-filter="enable">
+								</div>
+								<div class="layui-input-inline bp-fields" style="width:120px;">
+									<input type="text" name="extra_price" value="" autocomplete="off" class="layui-input" placeholder="9.90">
+								</div>
+								<span class="tpl-tip">超出单价（元/张，超出包含张数后每张加价，0 表示不加价）</span>
+							</div>
+							<div class="bp-row">
+								<div class="layui-input-inline" style="width:110px;">
+									<input type="checkbox" name="enable_included" value="1" title="修改" lay-skin="primary" lay-filter="enable">
+								</div>
+								<div class="layui-input-inline bp-fields" style="width:120px;">
+									<input type="text" name="included_count" value="" autocomplete="off" class="layui-input" placeholder="9">
+								</div>
+								<span class="tpl-tip">包含张数（基础价内含的成品数量）</span>
+							</div>
+						</div>
+						<div class="layui-form-item">
+							<label class="layui-form-label"></label>
+							<div class="layui-input-block">
+								<button class="layui-btn" lay-submit lay-filter="formsubmit">确认修改</button>
+								<button type="button" class="layui-btn layui-btn-primary" onclick="closeself()">取消</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	layui.form.render('checkbox');
+	layui.form.render('radio');
+	layui.form.render('select');
+	var checkedIds = [];
+	{if $checkedIds}
+	checkedIds = '{$checkedIds}'.split(',').filter(function(x){ return x !== ''; });
+	{/if}
+	var affectCount = 0;
+	//初始：未勾选时按条件区可用；勾选模式时条件区置灰
+	function syncScope(){
+		var t = $('input[name=target]:checked').val() || 'filter';
+		if(checkedIds.length === 0) t = 'filter';
+		$('#filterArea').toggleClass('bp-disabled', t === 'ids');
+		refreshCount();
+	}
+	//影响数量：与执行接口同一口径（preview），并提示单选模式主题数量
+	function refreshCount(){
+		var data = scopeFields();
+		data.preview = 1;
+		$.post("{:url('doBatchPrice')}", data, function(res){
+			if(res && res.status == 1){
+				affectCount = res.count;
+				$('#affectCount').text(res.count);
+				$('#singleTip').text(res.single > 0 ? '（含 ' + res.single + ' 个单选模式主题，按模板价计费，不受主题价影响）' : '');
+			}
+		}, 'json');
+	}
+	function scopeFields(){
+		var t = $('input[name=target]:checked').val() || 'filter';
+		var data = {};
+		if(t === 'ids'){
+			data['ids'] = checkedIds;
+		}else{
+			data.media_type = $('select[name=media_type]').val() || '';
+			data.cate_id = $('select[name=cate_id]').val() || '';
+		}
+		return data;
+	}
+	layui.form.on('radio(target)', function(){ syncScope(); });
+	layui.form.on('select(scope-change)', function(){ refreshCount(); });
+	//启用项勾选后对应输入区高亮可用
+	layui.form.on('checkbox(enable)', function(obj){
+		$(obj.elem).closest('.bp-row').find('.bp-fields').toggleClass('bp-disabled', !obj.elem.checked);
+	});
+	$('.bp-fields').addClass('bp-disabled');
+	syncScope();
+	layui.form.on('submit(formsubmit)', function(obj){
+		var f = obj.field;
+		var data = scopeFields();
+		var steps = [];
+		if(f.enable_base != undefined){
+			if(f.base_price === undefined || f.base_price === '' || isNaN(parseFloat(f.base_price)) || parseFloat(f.base_price) < 0) return layer.msg('请填写正确的基础价（不小于0）',{icon:5});
+			steps.push('基础价→' + parseFloat(f.base_price) + '元'); data.enable_base = 1; data.base_price = f.base_price;
+		}
+		if(f.enable_extra != undefined){
+			if(f.extra_price === undefined || f.extra_price === '' || isNaN(parseFloat(f.extra_price)) || parseFloat(f.extra_price) < 0) return layer.msg('请填写正确的超出单价（不小于0）',{icon:5});
+			steps.push('超出单价→' + parseFloat(f.extra_price) + '元'); data.enable_extra = 1; data.extra_price = f.extra_price;
+		}
+		if(f.enable_included != undefined){
+			if(f.included_count === undefined || f.included_count === '' || !/^\d+$/.test(f.included_count)) return layer.msg('请填写正确的包含张数（非负整数）',{icon:5});
+			steps.push('包含张数→' + f.included_count); data.enable_included = 1; data.included_count = f.included_count;
+		}
+		if(!steps.length) return layer.msg('请至少勾选一项要修改的内容',{icon:5});
+		if(!affectCount) return layer.msg('没有符合条件的主题',{icon:5});
+		layer.confirm('确定修改 ' + affectCount + ' 个主题（' + steps.join('；') + '）？<br><span style="color:#999;font-size:12px">修改后立即对 C 端生效</span>',{icon:7,title:'操作确认'}, function(index){
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('doBatchPrice')}", data, function(res){
+				layer.close(load);
+				dialog(res.msg, res.status);
+				if(res.status == 1){
+					setTimeout(function(){
+						parent.tableIns.reload();
+						parent.layer.closeAll();
+					},1000)
+				}
+			}, 'json');
+		});
+		return false;
+	});
+  </script>
+	{include file="public/copyright"/}
+</body>
+</html>

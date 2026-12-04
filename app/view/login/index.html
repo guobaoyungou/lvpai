@@ -162,7 +162,7 @@
 	// ===== PC 微信扫码登录 =====
 	(function(){
 		var AID = {$wxlogin_aid};
-		var fromurl = decodeURIComponent('{:input("param.fromurl/s","")}');
+		var fromurl = {$wxlogin_fromurl};
 		var pollTimer = null, layerIdx = null, stopped = false;
 		function esc(s){ return $('<div>').text(s||'').html(); }
 		function openQr(target, title){

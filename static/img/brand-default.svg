@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 品牌默认占位图：后台未配置 LOGO 或图片加载失败时使用，不含任何品牌标识 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="默认图片">
+    <rect x="0" y="0" width="120" height="120" rx="20" fill="#EEF0F4"/>
+    <path d="M34 78l18-22 12 14 10-11 14 19z" fill="#C6CBD6"/>
+    <circle cx="46" cy="42" r="8" fill="#C6CBD6"/>
+    <rect x="24" y="24" width="72" height="72" rx="10" fill="none" stroke="#D5DAE3" stroke-width="3"/>
+</svg>

@@ -1547,7 +1547,7 @@ window.fetch=function(input,init){var u=(typeof input==='string')?input:(input&&
 if(isBiz(u)){var h={};var eh=init.headers;if(eh){if(eh instanceof Headers){eh.forEach(function(v,k){h[k]=v})}else if(Array.isArray(eh)){eh.forEach(function(x){h[x[0]]=x[1]})}else{for(var k in eh){h[k]=eh[k]}}}
 var method=(init.method||(input&&input.method)||'GET');
 if(!LOGGED){
-var isExec=isRun(u)||/\/trpc\/[a-zA-Z]+\.(run|start|execute|submit|send|generate)/.test(pathOf(u));
+var isExec=isRun(u)||/\/trpc\/[a-zA-Z]+\.(run|start|execute|submit|send|generate)/.test(pathOf(u))||(method.toUpperCase()!=='GET'&&method.toUpperCase()!=='HEAD');
 if(isExec){otSaveDraft();try{var pb=(typeof init.body==='string')?init.body:'';sessionStorage.setItem('ot_pending_fetch',JSON.stringify({u:u,m:method,b:pb,ts:Date.now()}));}catch(e){}
 try{parent.postMessage({type:'ot-login'},'*')}catch(e){}return new Promise(function(){})}
 if(T)h['Authorization']='Bearer '+T;}
@@ -1619,6 +1619,11 @@ if(typeof data==='string'){try{var jm=JSON.parse(data)||{};cmd=jm.command;var jd
 else{try{var u8=(data instanceof ArrayBuffer)?new Uint8Array(data):data;
 if(window.__otMP&&window.__otMP!=='loading'){try{var dm=window.__otMP.unpack(u8)||{};cmd=dm.command;var dd=dm.data||{};quote={model:dd.model||'',kind:dd.mode||'image',count:dd.variations||1,duration:dd.duration||0}}catch(e){}}
 if(!cmd){var s='';for(var i=0;i<u8.length&&i<400;i++){var c=u8[i];s+=(c>=32&&c<127)?String.fromCharCode(c):'.';}var m=s.match(/run_job|generate_media|chat_message/);cmd=m?m[0]:null;}}catch(e){}}
+if(!LOGGED){var SAFE=/^(ping|pong|subscribe|unsubscribe|authenticate|auth|hello|client_ready|ready|get_|list_|fetch_|read_)/;
+if(!cmd||!SAFE.test(cmd)){otSaveDraft();try{var b64x='';
+if(typeof data==='string'){b64x=btoa(unescape(encodeURIComponent(data)))}else{var u8x=(data instanceof ArrayBuffer)?new Uint8Array(data):new Uint8Array(data.buffer||data);var binx='';for(var bx=0;bx<u8x.length;bx++)binx+=String.fromCharCode(u8x[bx]);b64x=btoa(binx)}
+sessionStorage.setItem('ot_pending_cmd',JSON.stringify({b64:b64x,str:typeof data==='string',ts:Date.now()}));}catch(e){}
+try{parent.postMessage({type:'ot-login'},'*')}catch(e){}return}}
 if(cmd==='run_job'||cmd==='generate_media'||cmd==='chat_message'){if(!LOGGED){otSaveDraft();try{var b64='';
 if(typeof data==='string'){b64=btoa(unescape(encodeURIComponent(data)))}else{var u8b=(data instanceof ArrayBuffer)?new Uint8Array(data):new Uint8Array(data.buffer||data);var bin='';for(var bi=0;bi<u8b.length;bi++)bin+=String.fromCharCode(u8b[bi]);b64=btoa(bin)}
 sessionStorage.setItem('ot_pending_cmd',JSON.stringify({b64:b64,str:typeof data==='string',ts:Date.now()}));}catch(e){}

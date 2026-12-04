@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>形象分析改造 · 应用设置</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+	<style>
+	.app-tip{color:#999;font-size:12px;line-height:1.7}
+	.app-sec{margin:14px 0 6px;padding-left:110px;font-weight:bold;color:#555}
+	.style-card{border:1px solid #eee;border-radius:4px;padding:12px 12px 2px;margin:0 110px 12px;background:#fafafa}
+	.style-card .layui-form-item{margin-bottom:10px}
+	.style-cover{width:64px;height:80px;object-fit:cover;border-radius:4px;background:#eee;float:left;margin-right:12px}
+	.style-warn{color:#e6a23c;font-size:12px}
+	</style>
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+        <div class="layui-card">
+          	<div class="layui-card-header">
+				<span class="breadcrumb_item">创作</span>
+             	<span class="margin-5">/</span>
+				<a class="breadcrumb_item" href="{:url('index')}">应用</a>
+             	<span class="margin-5">/</span>
+				<span class="breadcrumb_item2">形象分析改造</span>
+			</div>
+			<div class="layui-card-body" pad15>
+				<div class="layui-form" lay-filter="">
+					<div class="app-sec">基础信息</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">应用状态：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[status]" value="1" title="启用" {if $info['status']==1}checked{/if}>
+							<input type="radio" name="info[status]" value="0" title="停用" {if $info['status']==0}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux">停用后 C 端应用页与入口卡均不可用，已有订单不受影响</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">应用名称：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[name]" value="{$info.name}" autocomplete="off" class="layui-input" placeholder="形象分析改造 · AI私人造型师">
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">副标题：</label>
+						<div class="layui-input-inline" style="width:400px;">
+							<input type="text" name="info[subtitle]" value="{$info.subtitle}" autocomplete="off" class="layui-input" placeholder="一张自拍，看懂自己的脸型、气质与风格">
+						</div>
+					</div>
+					<div class="layui-form-item layui-form-text">
+						<label class="layui-form-label">应用说明：</label>
+						<div class="layui-input-inline" style="width:640px;">
+							<textarea name="info[description]" placeholder="展示在应用页说明卡" class="layui-textarea" style="height:80px;">{$info.description}</textarea>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">应用封面：</label>
+						<input type="hidden" name="info[cover]" id="cover" class="layui-input" value="{$info.cover}">
+						<button style="float:left;" type="button" class="layui-btn layui-btn-primary" upload-input="cover" upload-preview="coverPreview" onclick="uploader(this)">上传图片</button>
+						<div class="layui-form-mid layui-word-aux" style="margin-left:10px;">入口横条卡封面，建议 750×320</div>
+						<div id="coverPreview" style="float:left;padding-top:10px;margin-left:110px;clear: both;">
+							<div class="layui-imgbox" style="width:120px;"><div class="layui-imgbox-img">
+							{if $info['cover_url']}<img src="{$info.cover_url}"/>{/if}
+							</div></div>
+						</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">排序：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="number" name="info[sort]" value="{$info.sort}" autocomplete="off" class="layui-input">
+						</div>
+						<div class="layui-form-mid layui-word-aux">数字越大越靠前</div>
+					</div>
+
+					<div class="app-sec">计费与防刷</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">出图价格：</label>
+						<div class="layui-input-inline" style="width:160px;">
+							<input type="text" name="info[price]" value="{$info.price}" autocomplete="off" class="layui-input" placeholder="19.9">
+						</div>
+						<div class="layui-form-mid layui-word-aux">元/次（含 5 版全部效果图打包价），0 = 免费出图；分析始终免费</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">每日分析限次：</label>
+						<div class="layui-input-inline" style="width:160px;">
+							<input type="number" name="info[free_daily_limit]" value="{$info.free_daily_limit}" min="1" max="100" autocomplete="off" class="layui-input" placeholder="10">
+						</div>
+						<div class="layui-form-mid layui-word-aux">同一用户每日免费分析次数上限（1-100），防刷护栏</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">视觉模型：</label>
+						<div class="layui-input-inline" style="width:300px;">
+							<select name="info[vision_model_id]">
+								<option value="">默认（bailian qwen-vl-max）</option>
+								{foreach $models as $m}
+								<option value="{$m.model_id}" {if $info['vision_model_id']==$m['model_id']}selected{/if}>{$m.name}（{$m.model_id}）</option>
+								{/foreach}
+							</select>
+						</div>
+						<div class="layui-form-mid layui-word-aux">用于形象分析的视觉大模型，需在「扩展 → AI配置 → 模型管理」启用多模态模型</div>
+					</div>
+
+					<div class="app-sec">5 版风格模板</div>
+					<div class="layui-form-item" style="margin-bottom:8px;">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-block" style="margin-left:110px;">
+							<div class="app-tip">风格即 5 条隐藏模板（不进 C 端橱窗与主题列表，仅供本应用出图）。提示词支持占位变量：<code>{gender} {face} {hair} {makeup} {outfit} {colors}</code>，生成时由分析结果自动填充；留空则沿用预置提示词。</div>
+						</div>
+					</div>
+					{foreach $styles as $k=>$s}
+					<div class="style-card">
+						<input type="hidden" name="styles[{$k}][template_id]" value="{$s.template_id}">
+						<div style="overflow:hidden;margin-bottom:10px;">
+							{if $s['cover']}<img class="style-cover" src="{$s.cover}"/>{else}<div class="style-cover"></div>{/if}
+							<div style="padding-top:2px;">
+								<div class="layui-form-item" style="margin-bottom:6px;">
+									<label style="width:60px;display:inline-block;color:#666;">名称：</label>
+									<div class="layui-input-inline" style="width:220px;">
+										<input type="text" name="styles[{$k}][name]" value="{$s.name}" class="layui-input">
+									</div>
+									<label style="width:60px;display:inline-block;color:#666;">排序：</label>
+									<div class="layui-input-inline" style="width:100px;">
+										<input type="number" name="styles[{$k}][sort]" value="{$s.sort}" class="layui-input">
+									</div>
+									{if $s['workflow_empty']}<span class="style-warm style-warn">该模板未配置生成工作流，启用应用前需补齐</span>{/if}
+								</div>
+								<div class="layui-form-item" style="margin-bottom:6px;">
+									<label style="width:60px;display:inline-block;color:#666;">定位：</label>
+									<div class="layui-input-inline" style="width:560px;">
+										<input type="text" name="styles[{$k}][desc]" value="{$s.desc}" class="layui-input" placeholder="一句话改造定位，展示在效果图版本名旁">
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="layui-form-item layui-form-text">
+							<label style="width:60px;display:inline-block;color:#666;">提示词：</label>
+							<textarea name="styles[{$k}][prompt_tpl]" class="layui-textarea" style="height:90px;font-family:monospace;width:640px;display:inline-block;vertical-align:top;" placeholder="留空沿用预置提示词">{$s.prompt_tpl}</textarea>
+						</div>
+					</div>
+					{/foreach}
+					{if !$styles}
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-block" style="margin-left:110px;color:#f56c6c;">未检测到风格模板，请先执行 install/photo_app_analysis_preset.sql 预置 5 条隐藏模板。</div>
+					</div>
+					{/if}
+
+					<div class="layui-form-item">
+						<label class="layui-form-label"></label>
+						<div class="layui-input-block">
+							<button class="layui-btn" lay-submit lay-filter="formsubmit">保 存</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	//整页表单：保存成功后刷新本页
+	layui.form.on('submit(formsubmit)', function(obj){
+		var field = obj.field;
+		var index = layer.load();
+		$.post("{:url('saveSettings')}", field, function(data){
+			layer.close(index);
+			dialog(data.msg, data.status);
+			if(data.status == 1){
+				setTimeout(function(){ location.reload(); }, 1000);
+			}
+		});
+		return false;
+	});
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

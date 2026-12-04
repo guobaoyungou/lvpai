@@ -1,12 +1,21 @@
 <div class="dsn-mod dp-aitpl" ng-class="{'dsn-mod-select':Item.id == focus}" ng-style="{'background':renderBackground(Item.params),'margin':Item.params.margin_y+'px '+Item.params.margin_x+'px 0','padding':Item.params.padding_y+'px '+Item.params.padding_x+'px','border-radius':Item.params.bgradius+'px'}">
 
+        <!--筛选条示意（仅主题模板开启筛选时；按管理员配置的维度顺序渲染，名称取自定义值，实际选项由 C 端按数据聚合）-->
+        <div ng-if="Item.params.aitpltype=='theme' && Item.params.filteron=='1'" style="width:100%;margin-bottom:10px;">
+                <div ng-repeat="dim in Item.params.filterorder track by $index" ng-if="({cate:Item.params.filtercate,group:Item.params.filtergroup,tag:Item.params.filtertag,location:Item.params.filterlocation,media:Item.params.filtermedia})[dim]=='1'" style="display:flex;align-items:center;margin-bottom:6px;flex-wrap:nowrap;overflow:hidden;">
+                        <span style="font-size:12px;color:#666;flex:0 0 auto;margin-right:8px;">{{Item.params.filterlabels[dim] || ({cate:'分类',group:'分组',tag:'适合',location:'地点',media:'媒体'})[dim]}}</span>
+                        <span style="font-size:12px;color:#FFF;background:#8B7BC7;border-radius:15px;padding:3px 12px;margin-right:6px;white-space:nowrap;">全部</span>
+                        <span style="font-size:12px;color:#333;background:#F5F3FA;border-radius:15px;padding:3px 12px;margin-right:6px;white-space:nowrap;">{{({cate:['分类一','分类二'],group:['最新','热卖'],tag:['女士','情侣'],location:['城市一','城市二'],media:['照片','视频']})[dim][0]}}</span>
+                        <span style="font-size:12px;color:#333;background:#F5F3FA;border-radius:15px;padding:3px 12px;margin-right:6px;white-space:nowrap;">{{({cate:['分类一','分类二'],group:['最新','热卖'],tag:['女士','情侣'],location:['城市一','城市二'],media:['照片','视频']})[dim][1]}}</span>
+                </div>
+        </div>
         <div style="line-height: 80px; text-align: center; color: #999; font-size: 14px;width:100%" ng-show="Item.data == '' || Item.data == undefined">暂无AI模板...</div>
         <!--123排-->
         <div ng-show="Item.params.style=='1' || Item.params.style=='2' || Item.params.style=='3'" style="display:flex;flex-wrap:wrap;">
                 <div class="item" ng-repeat="item in Item.data" ng-init="index = $index" style="{{Item.params.style==2 ? 'width:49%;margin-right:'+(index%2==0?'2%':0) : (Item.params.style==3 ? 'width:32%;margin-right:'+(index%3!=2?'2%':0) : 'width:100%')}}" ng-style="{'background-color':Item.params.probgcolor,'border-radius':Item.params.probgradius+'px','overflow':'hidden','margin-bottom':'10px','box-shadow':'0 2px 8px rgba(0,0,0,0.06)'}">
                         <div style="position:relative;width:100%;">
                                 <img ng-src="{{item.pic}}" ng-style="{'border-radius':(Item.params.picbgradius||0)+'px'}" style="width:100%;display:block;min-height:120px;object-fit:cover;" />
-                                <span ng-if="item.media_type=='video'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
+                                <span ng-if="item.media_type=='video' && Item.params.showvideo != '0'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
                         </div>
                         <div style="padding:6px 8px 8px;" ng-if="Item.params.showname != '0' || Item.params.showprice != '0'">
                                 <div ng-if="Item.params.showname == '1'" style="font-size:12px;color:#333;line-height:18px;height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{item.name}}</div>
@@ -19,7 +28,7 @@
                 <div class="item" ng-repeat="item in Item.data" style="flex:0 0 45%;width:45%;margin-right:2.5%;" ng-style="{'background-color':Item.params.probgcolor,'border-radius':Item.params.probgradius+'px','overflow':'hidden','box-shadow':'0 2px 8px rgba(0,0,0,0.06)'}">
                         <div style="position:relative;width:100%;">
                                 <img ng-src="{{item.pic}}" ng-style="{'border-radius':(Item.params.picbgradius||0)+'px'}" style="width:100%;display:block;height:130px;object-fit:cover;" />
-                                <span ng-if="item.media_type=='video'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
+                                <span ng-if="item.media_type=='video' && Item.params.showvideo != '0'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
                         </div>
                         <div style="padding:6px 8px 8px;" ng-if="Item.params.showname != '0' || Item.params.showprice != '0'">
                                 <div ng-if="Item.params.showname == '1'" style="font-size:12px;color:#333;line-height:18px;height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{item.name}}</div>
@@ -32,7 +41,7 @@
                 <div class="item" ng-repeat="item in Item.data" style="break-inside:avoid;-webkit-column-break-inside:avoid;width:100%;display:inline-block;margin-bottom:10px;" ng-style="{'background-color':Item.params.probgcolor,'border-radius':Item.params.probgradius+'px','overflow':'hidden','box-shadow':'0 2px 8px rgba(0,0,0,0.06)'}">
                         <div style="position:relative;width:100%;">
                                 <img ng-src="{{item.pic}}" ng-style="{'border-radius':(Item.params.picbgradius||0)+'px'}" style="width:100%;display:block;min-height:120px;object-fit:cover;" />
-                                <span ng-if="item.media_type=='video'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
+                                <span ng-if="item.media_type=='video' && Item.params.showvideo != '0'" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;">视频</span>
                         </div>
                         <div style="padding:6px 8px 8px;" ng-if="Item.params.showname != '0' || Item.params.showprice != '0'">
                                 <div ng-if="Item.params.showname == '1'" style="font-size:12px;color:#333;line-height:18px;height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{item.name}}</div>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>无法进入门店工作台</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">创作</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">自拍工作台</span>
+        </div>
+        <div class="layui-card-body" pad15>
+          <div style="padding:60px 20px;text-align:center;">
+            <i class="layui-icon layui-icon-face-cry" style="font-size:48px;color:#e6a23c;"></i>
+            <div style="margin-top:20px;font-size:16px;color:#333;line-height:2;">{$msg}</div>
+            <div class="cap-tip" style="margin-top:10px;">
+              登录账号：{$loginname|htmlspecialchars}&nbsp;&nbsp;|&nbsp;&nbsp;门店ID：{$reqmd}
+            </div>
+            <div style="margin-top:28px;">
+              <a class="layui-btn layui-btn-sm" href="{:url('index')}">返回自拍工作台</a>
+            </div>
+            <div class="cap-tip" style="margin-top:16px;">专属工作台地址仅限具备该门店权限的管理员账号登录后使用；顾客选片请扫工作台右侧的免登录二维码。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	{include file="public/copyright"/}
+</body>
+</html>

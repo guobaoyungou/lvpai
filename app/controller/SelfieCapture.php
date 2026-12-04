@@ -4,8 +4,12 @@
  * ============================================================
  * 职责：WebRTC 摄像头帧分析（笑脸阈值自动抓拍 + 手动抓拍）、同人去重、
  *       抓拍落库（私有原图 + 公开水印预览 + 人脸特征索引）、
- *       顾客 H5 入口二维码、门店推荐模板绑定管理。
+ *       顾客 H5 入口二维码、门店自拍选片地址二维码、门店推荐模板绑定管理；
+ *       抓拍落库后按配置自动生成待售成片（门店选片相册，成本=商户Token）。
+ * 入口：工作台 /SelfieCapture/index；门店专属地址 /SelfieCapture/index/md/{门店id}
+ *       （需后台登录，登录回跳带 fromurl；账号门店权限 mdid 校验通过后自动绑定门店）
  * 数据表：ddwx_selfie_capture / ddwx_selfie_face / ddwx_selfie_bind
+ *         ddwx_selfie_pick（选片成片，见 install/selfie_pick_tables.sql）
  * 依赖：photo\FaceClient（人脸 sidecar）、GD 水印（static/fonts/msyh.ttf）
  * 流程：前端每 detect_interval_ms 抓帧 → analyze（不落库，最大脸摘要+笑脸判定）
  *       → 达阈值/手动 → store（去重校验 → 私有原图+水印预览+特征索引）
@@ -30,10 +34,22 @@ class SelfieCapture extends Common
 		if($set){
 			$stores = Db::name('mendian')->where('aid',aid)->where('bid',bid)->where('status',1)->order('id')->column('name','id');
 		}
+		//专属工作台地址 /SelfieCapture/index/md/{门店id}：校验门店归属 + 账号门店权限，通过后自动绑定
+		$md = intval(input('param.md'));
+		$defaultmd = 0;
+		if($md > 0){
+			if(!$this->_checkStore($md)) return $this->_deny('门店不存在、已停用或不属于当前商户，无法进入该门店工作台。');
+			if(!$this->_checkStoreAuth($md)) return $this->_deny('当前账号没有该门店的操作权限，无法进入该门店工作台。请联系管理员为该账号分配门店权限，或改用门店管理员账号登录。');
+			$defaultmd = $md;
+		}
 		View::assign('set',$set);
 		View::assign('stores',$stores);
 		View::assign('closedmsg',$rs['status'] == 1 ? '' : $rs['msg']);
+		View::assign('defaultmd',$defaultmd);
+		View::assign('defaultname',($defaultmd && isset($stores[$defaultmd])) ? $stores[$defaultmd] : '');
+		View::assign('workbase',PRE_URL.(string)url('index'));
 		View::assign('h5base',PRE_URL.'/h5/selfie/index.html');
+		View::assign('albumbase',PRE_URL.'/h5/selfie/album.html');
 		return View::fetch();
 	}
 
@@ -81,6 +97,7 @@ class SelfieCapture extends Common
 		$set = $rs['set'];
 		$md = intval(input('post.md'));
 		if(!$this->_checkStore($md)) return json(['status'=>0,'msg'=>'门店不存在或不可用']);
+		if(!$this->_checkStoreAuth($md)) return json(['status'=>0,'msg'=>'当前账号没有该门店的操作权限']);
 		$b64 = (string)input('post.base64');
 		if($b64 === '' || strlen($b64) > 8388608) return json(['status'=>0,'msg'=>'图片数据为空或超限']);
 		//解码（兼容 dataURL 前缀）+ 魔数校验（防伪装文件写盘）
@@ -134,6 +151,8 @@ class SelfieCapture extends Common
 		]);
 		Db::name('selfie_capture')->where('id',$capId)->update(['face_id'=>$faceId]);
 		\app\common\System::plog('自拍抓拍入库 id='.$capId.' 门店'.$md.' 笑脸'.round(floatval($face['smile']),2));
+		// 门店选片相册：抓拍成功后按配置自动生成待售成片（独立链路，失败不阻断抓拍）
+		$this->_createPickItems($capId, $md, $face['gender'], $set);
 		return json(['status'=>1,'is_dup'=>0,'msg'=>'抓拍成功','data'=>[
 			'id'=>$capId,'wm_url'=>$imgs['wm_url'],
 			'gender'=>$face['gender'],'age_group'=>$face['age_group'],'smile'=>floatval($face['smile']),
@@ -149,6 +168,7 @@ class SelfieCapture extends Common
 		if($rs['status'] != 1) return json(['status'=>0,'msg'=>$rs['msg']]);
 		$md = intval(input('post.md'));
 		if(!$this->_checkStore($md)) return json(['status'=>0,'msg'=>'门店不存在或不可用']);
+		if(!$this->_checkStoreAuth($md)) return json(['status'=>0,'msg'=>'当前账号没有该门店的操作权限']);
 		$gender = (string)input('post.gender');
 		if(!in_array($gender,['male','female'])) $gender = 'all';
 		$tpls = [];
@@ -270,6 +290,20 @@ class SelfieCapture extends Common
 		return Db::name('mendian')->where('aid',aid)->where('bid',bid)->where('id',$md)->where('status',1)->find();
 	}
 
+	/** 账号门店权限：mdid=0 不限门店；mdid>0 仅限该门店（用户组配置优先，Common 已合并） */
+	private function _checkStoreAuth($md){
+		$limit = intval($this->mdid);
+		return $limit <= 0 || $limit === intval($md);
+	}
+
+	/** 专属地址准入失败页：明确提示，不进入抓拍界面 */
+	private function _deny($msg){
+		View::assign('msg',$msg);
+		View::assign('loginname',(string)session('ADMIN_NAME'));
+		View::assign('reqmd',intval(input('param.md')));
+		return View::fetch('denied');
+	}
+
 	/** bbox 面积最大脸 */
 	private function _bestFace($faces){
 		$best = null; $bestArea = 0;
@@ -278,6 +312,69 @@ class SelfieCapture extends Common
 			if($area > $bestArea){ $bestArea = $area; $best = $f; }
 		}
 		return $best;
+	}
+
+	/**
+	 * 门店选片相册：抓拍落库后自动建片并异步生成（先生成后付款模式）
+	 * 取门店绑定优先（性别适配）的 money 计价模板前 N 个（不足补全量上架），
+	 * 每模板一张成片：price=顾客选购价，point_cost=模板 point_price（商户承担的生成成本）；
+	 * 异步触发 ApiSelfieWebhook/executePick（扣商户 Token 后调引擎），失败不阻断抓拍主流程。
+	 */
+	private function _createPickItems($capId, $md, $gender, $set){
+		try{
+			if(empty($set['album_on'])) return; // 相册开关关闭：不建片
+			$genCount = intval($this->_clamp(isset($set['album_gen_count']) ? $set['album_gen_count'] : 3, 1, 9));
+			// 1) 门店绑定优先（gender_limit 适配抓拍性别，priority 大在前）
+			$bindIds = Db::name('selfie_bind')->where('aid',aid)->where('md',$md)
+				->where('gender_limit','in',['all',$gender])
+				->order('priority desc,id asc')->column('template_id');
+			$tpls = [];
+			if($bindIds){
+				$rows = Db::name('photo_template')->where('aid',aid)->where('status',1)->where('media_type','photo')
+					->where('id','in',$bindIds)
+					->where('price','>',0)->where('workflow_id','<>','')
+					->field('id,name,price,point_price,workflow_id,params_map')->select()->toArray();
+				$map = [];
+				foreach($rows as $r) $map[$r['id']] = $r;
+				foreach($bindIds as $tid) if(isset($map[$tid])) $tpls[] = $map[$tid];
+			}
+			// 2) 不足补齐：全量上架 money 模板（sort desc）
+			if(count($tpls) < $genCount){
+				$exclude = array_map('intval',array_column($tpls,'id'));
+				$q = Db::name('photo_template')->where('aid',aid)->where('status',1)->where('media_type','photo')
+					->where('price','>',0)->where('workflow_id','<>','');
+				if($exclude) $q->where('id','not in',$exclude);
+				$more = $q->order('sort desc,id desc')
+					->field('id,name,price,point_price,workflow_id,params_map')
+					->limit($genCount - count($tpls))->select()->toArray();
+				foreach($more as $r) $tpls[] = $r;
+			}
+			if(!count($tpls)) return; // 无可用金额模板
+			$tpls = array_slice($tpls, 0, $genCount);
+			$now = time();
+			$pickIds = [];
+			foreach($tpls as $t){
+				$pickNum = 'PK'.date('ymdHis').rand(10000,99999);
+				$pickId = Db::name('selfie_pick')->insertGetId([
+					'aid'=>aid,'bid'=>bid,'md'=>$md,'capture_id'=>$capId,
+					'template_id'=>intval($t['id']),'template_name'=>$t['name'],
+					'workflow_id'=>$t['workflow_id'],'params'=>(string)$t['params_map'],
+					'picknum'=>$pickNum,'price'=>floatval($t['price']),
+					'point_cost'=>intval($t['point_price']),
+					'status'=>0,'privacy_version'=>(string)$set['privacy_version'],
+					'isdel'=>0,'createtime'=>$now,
+				]);
+				if($pickId) $pickIds[] = $pickId;
+			}
+			// 3) 逐张异步触发（非阻塞 fsockopen，账目/状态机由 executePick 闭环）
+			foreach($pickIds as $pickId){
+				\app\controller\ApiSelfieWebhook::triggerPickGen(aid, $pickId);
+			}
+			\app\common\System::plog('选片成片已建片 capture='.$capId.' 门店'.$md.' 数量'.count($pickIds));
+		}catch(\Throwable $e){
+			// 建片失败不阻断抓拍主流程（相册侧下次抓拍重建；日志留痕排查）
+			writeLog('selfie createPickItems fail: '.$e->getMessage().' @'.$e->getFile().':'.$e->getLine(), 'selfie');
+		}
 	}
 
 	/**
@@ -294,7 +391,10 @@ class SelfieCapture extends Common
 		$dir = ROOT_PATH.'upload/selfie_private/'.aid.'/cap/'.$ym;
 		if(!is_dir($dir) && !@mkdir($dir,0755,true)) return ['err'=>'私有目录创建失败'];
 		$origRel = 'upload/selfie_private/'.aid.'/cap/'.$ym.'/'.$base.'.jpg';
-		if(!imagejpeg($im,ROOT_PATH.$origRel,92)) return ['err'=>'原图保存失败'];
+		if(!imagejpeg($im,ROOT_PATH.$origRel,92)){
+			@unlink(ROOT_PATH.$origRel);
+			return ['err'=>'原图保存失败'];
+		}
 		//2) 公开水印预览：upload/{aid}/selfie/{Ym}/
 		$dw = $w; $dh = $h;
 		$short = min($w,$h);
@@ -304,20 +404,34 @@ class SelfieCapture extends Common
 			$dh = max(1,intval($h * $scale));
 		}
 		$wm = imagecreatetruecolor($dw,$dh);
+		if(!$wm){
+			imagedestroy($im);
+			@unlink(ROOT_PATH.$origRel);
+			return ['err'=>'预览图创建失败'];
+		}
 		imagecopyresampled($wm,$im,0,0,0,0,$dw,$dh,$w,$h);
 		imagedestroy($im);
-		if(!empty($set['water_on'])) $this->_drawWatermark($wm,$dw,$dh,$set['water_text']);
+		if(!empty($set['water_on'])) $this->_drawWatermark($wm,$dw,$dh,$set['water_text'], aid);
 		$pubDir = ROOT_PATH.'upload/'.aid.'/selfie/'.$ym;
-		if(!is_dir($pubDir) && !@mkdir($pubDir,0755,true)) return ['err'=>'预览目录创建失败'];
+		if(!is_dir($pubDir) && !@mkdir($pubDir,0755,true)){
+			imagedestroy($wm);
+			@unlink(ROOT_PATH.$origRel);
+			return ['err'=>'预览目录创建失败'];
+		}
 		$wmRel = 'upload/'.aid.'/selfie/'.$ym.'/'.$base.'_wm.jpg';
-		if(!imagejpeg($wm,ROOT_PATH.$wmRel,85)) return ['err'=>'预览图保存失败'];
+		if(!imagejpeg($wm,ROOT_PATH.$wmRel,85)){
+			imagedestroy($wm);
+			@unlink(ROOT_PATH.$origRel);
+			@unlink(ROOT_PATH.$wmRel);
+			return ['err'=>'预览图保存失败'];
+		}
 		imagedestroy($wm);
 		return ['orig'=>$origRel,'wm'=>$wmRel,'wm_url'=>PRE_URL.'/'.$wmRel];
 	}
 
 	/** 右下角半透明品牌紫（#8B7BC7）底条 + 白字水印（msyh.ttf） */
-	private function _drawWatermark($im,$dw,$dh,$text){
-		$text = ($text !== '' && $text !== null) ? $text : '猫头音AI · AI生成预览';
+	private function _drawWatermark($im,$dw,$dh,$text,$aid=0){
+		$text = ($text !== '' && $text !== null) ? $text : brandName($aid) . ' · AI生成预览'; // 默认水印取后台商家名称
 		$pad = 10;
 		$font = ROOT_PATH.'static/fonts/msyh.ttf';
 		if(is_readable($font)){

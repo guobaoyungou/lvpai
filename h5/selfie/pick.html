@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>门店自拍 · 选片购买</title>
+<!-- ============================================================
+  门店自拍选片页（扫码进入：pick.html?md=门店id&c=抓拍id&t=选片token，品牌名由 app.js 运行时注入）
+  数据源：
+    ApiSelfie/pickList  （免登录）人像 + 全部待售成片（水印预览 + 价格）
+    ApiSelfie/pickPay   （登录）多选成片建批次 + 支付单（type=selfie_pick，bid=商户全额收款）
+    ApiSelfie/pickStatus（登录）支付页回跳轮询批次状态 → 已支付即关联到「我的作品」
+  流程：多选 → 去结算（未登录先登录回跳）→ 支付 → 回跳轮询 → 成功卡片（查看我的作品）
+  计费口径：C 端用户只付选购金额，生成成本由商户 token 承担；下载无水印不再收费
+  ============================================================ -->
+<link rel="stylesheet" href="../photo/photo.css?v=20261127.4">
+<style>
+:root{ --pp:#8b7bc7; --ppd:#6a5aa8; --bg1:#17141f; --bg2:#221d33; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:radial-gradient(120% 100% at 50% 0%, var(--bg2) 0%, var(--bg1) 62%, #0e0c15 100%);color:#eee;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100%}
+.pk-wrap{min-height:100vh;padding-bottom:78px}
+.pk-top{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.pk-top .face{width:52px;height:52px;border-radius:50%;border:2px solid var(--pp);object-fit:cover;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.pk-top .face.ph{background:linear-gradient(135deg,var(--pp),#b48be0);display:flex;align-items:center;justify-content:center;font-size:22px}
+.pk-top .t1{font-size:15px;font-weight:600;letter-spacing:.5px}
+.pk-top .t2{font-size:11px;color:#9a93b8;margin-top:3px;line-height:1.5}
+.pk-cnt{font-size:11px;color:#8d86a8;padding:0 16px 10px}
+.pk-cnt b{color:#cfc6ee}
+.pk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 14px}
+@media (min-width:560px){.pk-grid{grid-template-columns:repeat(3,1fr)}}
+.pk-card{position:relative;border-radius:12px;overflow:hidden;background:#241f36;box-shadow:0 6px 22px rgba(0,0,0,.4);border:2px solid transparent;transition:border-color .15s,transform .15s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pk-card:active{transform:scale(.97)}
+.pk-card img{width:100%;height:190px;object-fit:cover;display:block}
+.pk-card .nm{font-size:11px;color:#cfc6ee;padding:6px 8px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-card .pr{font-size:13px;color:#fff;font-weight:700;padding:0 8px 8px}
+.pk-card .tick{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;transition:.15s}
+.pk-card.on{border-color:var(--pp)}
+.pk-card.on .tick{background:var(--pp);border-color:var(--pp);color:#fff;box-shadow:0 0 10px rgba(139,123,199,.8)}
+.pk-empty{color:#9a93b8;text-align:center;padding-top:16vh;font-size:14px;line-height:2}
+.pk-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(23,20,31,.92);backdrop-filter:blur(8px);border-top:1px solid rgba(139,123,199,.35);display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:50}
+.pk-bar .sum{flex:1;min-width:0}
+.pk-bar .s1{font-size:12px;color:#9a93b8}
+.pk-bar .s2{font-size:17px;font-weight:700;color:#fff;margin-top:2px}
+.pk-bar .s2 em{font-style:normal;font-size:11px;font-weight:400;color:#cfc6ee;margin-left:6px}
+.pk-bar .btn{flex:none;border:none;border-radius:22px;padding:12px 26px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--pp),#a98be0);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pk-bar .btn:disabled{opacity:.4}
+/* 成功卡片 */
+.pk-done{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.pk-done .ok{width:74px;height:74px;border-radius:50%;background:linear-gradient(135deg,var(--pp),#a98be0);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;box-shadow:0 0 34px rgba(139,123,199,.55);margin-bottom:16px}
+.pk-done .dt{font-size:17px;font-weight:700;color:#fff}
+.pk-done .dd{font-size:12px;color:#9a93b8;line-height:1.9;margin:10px 0 26px;max-width:320px}
+.pk-done .dd b{color:#cfc6ee}
+.pk-done .bn{display:block;width:min(78vw,300px);text-align:center;padding:13px 0;border-radius:24px;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:12px}
+.pk-done .bn.go{color:#fff;background:linear-gradient(135deg,var(--pp),#a98be0)}
+.pk-done .bn.more{color:#cfc6ee;border:1px solid rgba(139,123,199,.55)}
+</style>
+</head>
+<body>
+<div class="pk-wrap" id="wrap">
+  <div class="pk-top">
+    <div class="face ph" id="cap-face">📸</div>
+    <div style="min-width:0">
+      <div class="t1" id="t-cap">现场自拍 · 选片购买</div>
+      <div class="t2">勾选喜欢的成片付款后<b style="color:#cfc6ee">自动关联到你的账户</b><br>「我的作品」可随时下载无水印原图</div>
+    </div>
+  </div>
+  <div class="pk-cnt" id="pk-cnt"></div>
+  <div class="pk-grid" id="grid"></div>
+  <div class="pk-empty" id="empty" style="display:none">该人像暂无可购成片<br><span style="font-size:12px">可能已被人买走，可返回相册看看其他照片</span></div>
+</div>
+
+<div class="pk-bar" id="bar" style="display:none">
+  <div class="sum">
+    <div class="s1" id="sel-cnt">已选 0 张</div>
+    <div class="s2" id="sel-sum">¥0.00<em>支付后自动关联到我的作品</em></div>
+  </div>
+  <button class="btn" id="btn-pay" disabled>去结算</button>
+</div>
+
+<!-- 支付成功 -->
+<div class="pk-done" id="done">
+  <div class="ok">✓</div>
+  <div class="dt">购买成功，已关联到你的账户</div>
+  <div class="dd">所选 <b id="done-n">-</b> 张成片已存入「我的作品」<br>可随时免费下载<b>无水印</b>原图</div>
+  <a class="bn go" id="btn-mine" href="javascript:void(0)">查看我的作品</a>
+  <a class="bn more" id="btn-more" href="javascript:void(0)">继续逛相册</a>
+</div>
+
+<script src="app.js?v=20261204.1"></script>
+<script>
+(function () {
+  var P = window.SELFIE;
+  var qs = new URLSearchParams(location.search);
+  var md = parseInt(qs.get('md') || '0', 10);
+  var c = parseInt(qs.get('c') || '0', 10);
+  var t = (qs.get('t') || '').replace(/[^a-zA-Z0-9]/g, '');
+  var PENDING_KEY = 'selfie_pick_pending_batch';
+  var MAX_SEL = 30, POLL_MAX = 20, POLL_MS = 3000;
+
+  if (!md || !c || !t) {
+    P.$('#grid').style.display = 'none';
+    var em = P.$('#empty'); em.style.display = 'block';
+    em.innerHTML = '请扫描门店相册中的人像二维码进入选片页';
+    return;
+  }
+
+  var state = { picks: [], sel: {}, submitting: false, done: false };
+
+  /* ================= 待售成片列表（免登录可浏览） ================= */
+  function load() {
+    P.api('ApiSelfie/pickList', { md: md, capture_id: c, token: t }, function (res) {
+      if (res.status != 1) {
+        P.$('#grid').style.display = 'none';
+        var em = P.$('#empty'); em.style.display = 'block';
+        em.innerHTML = (res.msg || '选片链接无效') + '<br><span style="font-size:12px">请返回相册重新扫码</span>';
+        return;
+      }
+      var d = res.data || {};
+      var cap = d.capture || {};
+      if (cap.wm_url) {
+        var f = P.$('#cap-face');
+        f.classList.remove('ph');
+        f.innerHTML = '<img src="' + cap.wm_url + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="人像" onerror="this.parentNode.classList.add(\'ph\');this.parentNode.textContent=\'📸\'">';
+      }
+      state.picks = d.picks || [];
+      render();
+      resume();
+    });
+  }
+
+  function render() {
+    var grid = P.$('#grid');
+    grid.innerHTML = '';
+    P.$('#empty').style.display = state.picks.length ? 'none' : 'block';
+    P.$('#bar').style.display = state.picks.length ? 'flex' : 'none';
+    P.$('#pk-cnt').innerHTML = '该人像共有 <b>' + state.picks.length + '</b> 张成片待售';
+    state.picks.forEach(function (p) {
+      var el = document.createElement('div');
+      el.className = 'pk-card' + (state.sel[p.id] ? ' on' : '');
+      el.dataset.id = p.id;
+      el.innerHTML =
+        '<img src="' + p.wm_url + '" loading="lazy" alt="成片" onerror="this.closest(\'.pk-card\').style.display=\'none\'">' +
+        '<div class="tick">✓</div>' +
+        '<div class="nm">' + p.template_name + '</div>' +
+        '<div class="pr">¥' + p.price.toFixed(2) + '</div>';
+      el.addEventListener('click', function () { toggle(p.id, el); });
+      grid.appendChild(el);
+    });
+    renderBar();
+  }
+
+  function toggle(id, el) {
+    if (state.done) return;
+    if (state.sel[id]) { delete state.sel[id]; el.classList.remove('on'); }
+    else {
+      if (Object.keys(state.sel).length >= MAX_SEL) { P.toast('单次最多选择' + MAX_SEL + '张成片'); return; }
+      state.sel[id] = true; el.classList.add('on');
+    }
+    renderBar();
+  }
+
+  function renderBar() {
+    var n = 0, total = 0;
+    state.picks.forEach(function (p) { if (state.sel[p.id]) { n++; total += parseFloat(p.price) || 0; } });
+    total = Math.round(total * 100) / 100;
+    P.$('#sel-cnt').textContent = '已选 ' + n + ' 张';
+    P.$('#sel-sum').innerHTML = '¥' + total.toFixed(2) + '<em>支付后自动关联到我的作品</em>';
+    P.$('#btn-pay').disabled = !(n > 0 && total > 0 && !state.submitting && !state.done);
+  }
+
+  /* ================= 结算（未登录先登录回跳；成功进支付页） ================= */
+  function backHere() { return location.origin + location.pathname + '?md=' + md + '&c=' + c + '&t=' + t; }
+
+  P.$('#btn-pay').addEventListener('click', function () {
+    if (state.submitting || state.done) return;
+    var ids = Object.keys(state.sel).join(',');
+    if (!ids) { P.toast('请先选择要购买的成片'); return; }
+    state.submitting = true; renderBar();
+    P.loading(true, '提交中…');
+    P.api('ApiSelfie/pickPay', { md: md, capture_id: c, token: t, ids: ids }, function (res) {
+      P.loading(false); state.submitting = false; renderBar();
+      if (P.looksLikeNeedLogin(res)) { P.gotoLogin(backHere()); return; }
+      if (res.status != 1) { P.toast(res.msg || '提交失败，请重试'); return; }
+      var d = res.data || {};
+      if (!d.payorderid || !d.batchid) { P.toast('支付单创建失败，请重试'); return; }
+      try { localStorage.setItem(PENDING_KEY, JSON.stringify({ batchid: d.batchid, n: Object.keys(state.sel).length })); } catch (e) { }
+      P.toast('请在支付页完成付款');
+      P.gotoPay(d.payorderid);
+    });
+  });
+
+  /* ================= 支付回跳轮询：已支付 → 成片已关联账户 ================= */
+  function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch (e) { } }
+  function readPending() {
+    try {
+      var v = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+      return (v && v.batchid) ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function resume() {
+    if (state.done) return;
+    var pend = readPending();
+    if (!pend) return;
+    var times = 0;
+    var timer = setInterval(function () {
+      times++;
+      if (state.done || times > POLL_MAX) { clearInterval(timer); if (!state.done) P.toast('支付确认中，可稍后在「我的作品」查看'); return; }
+      P.api('ApiSelfie/pickStatus', { batchid: pend.batchid }, function (r) {
+        if (P.looksLikeNeedLogin(r)) { clearInterval(timer); P.gotoLogin(backHere()); return; }
+        if (r.status != 1) return;
+        var d = r.data || {};
+        if (d.batch_status == 1) { clearInterval(timer); clearPending(); showDone(pend.n || 0, d.mine_url); }
+      });
+    }, POLL_MS);
+  }
+
+  function showDone(n, mineUrl) {
+    state.done = true;
+    P.$('#wrap').style.display = 'none';
+    P.$('#bar').style.display = 'none';
+    P.$('#done-n').textContent = n > 0 ? n : '所选';
+    P.$('#btn-mine').href = mineUrl || ('/h5/selfie/index.html?md=' + md + '&tab=mine');
+    P.$('#btn-more').href = 'album.html?md=' + md;
+    P.$('#done').style.display = 'flex';
+  }
+
+  // 支付页返回（含 bfcache）与首次进入均尝试恢复批次
+  window.addEventListener('pageshow', function () { resume(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

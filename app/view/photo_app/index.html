@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>创作应用</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+        <div class="layui-card-header">
+          <span class="breadcrumb_item">创作</span>
+          <span class="margin-5">/</span>
+          <span class="breadcrumb_item2">应用</span>
+        </div>
+        <div class="layui-card-body">
+          <div class="flex-between layui-option-but align-center">
+            <div class="layui-col-md8">
+              <button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-app-refresh">刷新</button>
+            </div>
+          </div>
+          <div class="layui-col-md12">
+            <table id="app-table" lay-filter="app-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"/}
+  <script>
+  var renderAppTable = '';
+  layui.use(['layer', 'table'], function () {
+    var table = layui.table;
+    renderAppTable = function () {
+      table.reload('app-table', { url: "{$Request.url}" });
+    };
+    table.render({
+      elem: '#app-table',
+      id: 'app-table',
+      url: "{$Request.url}",
+      page: false,
+      cols: [[
+        { field: 'id', title: 'ID', width: 70 },
+        { field: 'code', title: '标识', width: 110 },
+        { field: 'name', title: '应用名称', minWidth: 220 },
+        { field: 'analysis_count', title: '分析记录', width: 100 },
+        { field: 'setting_ok', title: '配置状态', width: 110, templet: function (d) {
+          if (d.code != 'analysis') return '<span style="color:#999">—</span>';
+          return d.setting_ok == 1 ? '<span class="status-btn status-green">已就绪</span>' : '<span class="status-btn status-red">缺风格模板</span>';
+        }},
+        { field: 'sort', title: '序号', width: 70, sort: true },
+        { field: 'status', title: '状态', width: 80, templet: function (d) {
+          return d.status == 1 ? '<span class="status-btn status-green">启用</span>' : '<span class="status-btn status-red">停用</span>';
+        }},
+        { field: 'operation', title: '操作', templet: function (d) {
+          var html = '';
+          if (d.code == 'analysis') {
+            html += '<button class="table-btn" onclick="openmax(\'{:url(\'settings\')}\')">设置</button>';
+            html += '<button class="table-btn" onclick="location.href=\'{:url(\'analysisList\')}\'">分析记录</button>';
+          }
+          return html || '—';
+        }, width: 200 }
+      ]],
+      done: function () { }
+    });
+    $('#btn-app-refresh').click(function () { renderAppTable(); });
+  });
+  </script>
+</body>
+</html>

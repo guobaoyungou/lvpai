@@ -19,7 +19,7 @@
 						<span class="t1">会员卡</span>
 					</div>
 				</div>
-				<div class="custom_field" ng-show="Item.params.moneyshow==1 || Item.params.scoreshow==1 || Item.params.couponshow==1 || Item.params.commissionshow==1 || Item.params.overdraftmoneyshow==1 ">
+				<div class="custom_field" ng-show="Item.params.moneyshow==1 || Item.params.scoreshow==1 || Item.params.couponshow==1 || Item.params.commissionshow==1 || Item.params.overdraftmoneyshow==1 || Item.params.tokenshow==1 ">
 					<div class='item' ng-show="Item.params.moneyshow==1">
 						<span class='t2'>0.00</span>
 						<span class="t1">{:t('余额')}</span>
@@ -27,6 +27,10 @@
 					<div class='item' ng-show="Item.params.commissionshow==1">
 						<span class='t2'>0</span>
 						<span class="t1">{:t('佣金')}</span>
+					</div>
+					<div class='item' ng-show="Item.params.tokenshow==1">
+						<span class='t2'>0</span>
+						<span class="t1">{:t('AI点数')}</span>
 					</div>
 					<div class='item' ng-show="Item.params.scoreshow==1">
 						<span class='t2'>0</span>
@@ -95,7 +99,7 @@
 				<img src="__STATIC__/img/ico-card2.png" class="img"/>
 				<span class="t1">会员卡</span>
 			</div>
-			<div class="custom_field" ng-show="Item.params.moneyshow==1 || Item.params.scoreshow==1 || Item.params.couponshow==1 || Item.params.commissionshow==1">
+			<div class="custom_field" ng-show="Item.params.moneyshow==1 || Item.params.scoreshow==1 || Item.params.couponshow==1 || Item.params.commissionshow==1 || Item.params.tokenshow==1">
 				<div class='item' ng-show="Item.params.moneyshow==1">
 					<span class='t2'>0.00</span>
 					<span class="t1">{:t('余额')}</span>
@@ -103,6 +107,10 @@
 				<div class='item' ng-show="Item.params.commissionshow==1">
 					<span class='t2'>0</span>
 					<span class="t1">{:t('佣金')}</span>
+				</div>
+				<div class='item' ng-show="Item.params.tokenshow==1">
+					<span class='t2'>0</span>
+					<span class="t1">{:t('AI点数')}</span>
 				</div>
 				<div class='item' ng-show="Item.params.scoreshow==1">
 					<span class='t2'>0</span>
@@ -159,6 +167,12 @@
 			<div class="f2"><span>查看全部订单</span><img src="__STATIC__/img/arrowright.png" class="image"/></div>
 		</div>
 		<div class="content">
+			 <div class="item">
+					<div style="width: 30px;height: 24px;display: flex;align-items: center;justify-content: center;">
+						<img src="__STATIC__/imgsrc/wozuopin.png" style="width:120%;height: 125%;"/>
+					</div>
+					<span class="t3">我的作品</span>
+			 </div>
 			 <div class="item">
 					<span class="iconfont icondaifukuan" style="font-size:30px;color:{:t('color1')};"></span>
 					<span class="t3">待付款</span>

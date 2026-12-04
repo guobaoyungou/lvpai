@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{$webinfo.webname} · AI创作灵感</title>
-<meta name="description" content="{$webinfo.webname} — 上传照片，AI生成电子相册视频、动态照片与风格写真。">
+<title>{:platformName()} · AI创作灵感</title>
+<meta name="description" content="{:platformName()} — 上传照片，AI生成电子相册视频、动态照片与风格写真。">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 {if $webinfo.ico}<link rel="shortcut icon" type="image/x-icon" href="{$webinfo.ico}" />{else}<link rel="icon" href="/favicon.ico">{/if}
 <style>
@@ -448,7 +448,7 @@ body.drawer .drawer-mask{display:block}
 <body>
 <div class="layout">
 <aside class="side">
-  <div class="logo"><img src="/logo.png" alt="猫头音"><b>猫头音 AI</b><button class="fold" id="foldBtn" title="折叠侧栏"></button></div>
+  <div class="logo"><img src="{:htmlspecialchars(platformLogo())}" alt="LOGO"><b>{:htmlspecialchars(platformName())}</b><button class="fold" id="foldBtn" title="折叠侧栏"></button></div>
   <nav id="sideNav"></nav>
   <div class="foot">
     <div class="gotv" id="goTv"><span>前往专业工作台创作</span></div>
@@ -474,7 +474,7 @@ body.drawer .drawer-mask{display:block}
       <span class="bellwrap"><button class="bell" id="bellBtn"></button><i class="dot" id="bellDot" style="display:none"></i>
         <div class="bellpop" id="bellPop"></div>
       </span>
-      <span class="avwrap" id="avWrap"><img class="avatar" id="avBtn" src="/logo.png" alt="会员头像">
+      <span class="avwrap" id="avWrap"><img class="avatar" id="avBtn" src="{:htmlspecialchars(platformLogo())}" alt="会员头像">
         <div class="upanel" id="upanel"></div>
       </span>
     </span>
@@ -510,6 +510,8 @@ var GALLERY_TABS={apps:'应用',storyboards:'分镜',timelines:'时间线',sketc
 var CATNAME={idphoto:'证件照',xiezhen:'摄影写真',album:'相册视频',video:'视频特效',photo:'照片模板',style:'风格插画',ecommerce:'电商营销',anime:'动漫游戏',design:'平面设计',creative:'创意玩法',cultural:'文创周边',novel:'小说推文'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* 平台品牌：后台-控制台-系统设置（系统名称/LOGO），兜底由 platformName()/platformLogo() 提供 */
+var PLAT_NAME={:json_encode(platformName())},PLAT_LOGO={:json_encode(platformLogo())};
 function api(path,opt){opt=opt||{};opt.credentials='same-origin';opt.headers=opt.headers||{};
  if(opt.body&&typeof opt.body!=='string'&&!(opt.body instanceof FormData)){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(opt.body)}
  return fetch('/index.php?s=/'+path+'&aid='+AID,opt).then(function(r){return r.json()})}
@@ -611,13 +613,13 @@ function renderNav(){var box=$('sideNav');box.innerHTML='';
 function closeModal(){$('modalRoot').innerHTML='';if(S.qrTimer){clearInterval(S.qrTimer);S.qrTimer=null}}
 function modal(html){closeModal();var m=document.createElement('div');m.className='mask';
  var lg=html.indexOf('lg-banner')>=0;
- m.innerHTML='<div class="modal'+(lg?' lg':'')+'">'+(lg?'':'<div class="mbrand"><img src="/logo.png"><span>猫头音 OTOBot</span></div>')+html+'</div>';
+ m.innerHTML='<div class="modal'+(lg?' lg':'')+'">'+(lg?'':'<div class="mbrand"><img src="'+esc(PLAT_LOGO)+'"><span>'+esc(PLAT_NAME)+'</span></div>')+html+'</div>';
  m.addEventListener('click',function(e){if(e.target===m&&!lg)closeModal()});$('modalRoot').appendChild(m);return m.querySelector('.modal')}
 function refreshSession(){return api('photo_auth/otSession').then(function(r){if(r.status===1){S.logged=r.logged_in;S.name=r.name||'';S.tokens=r.tokens;S.rate=r.token_rate||1000;S.headimg=r.headimg||'';S.mid=r.mid||0;S.score=r.score||0;
  var b=$('authBtn');
  if(S.logged){b.style.display='none';$('meWrap').style.display='flex';
   $('ptsBtn').innerHTML=I('bolt',14)+'<span>'+fmt(S.tokens)+'</span>';
-  $('avBtn').src=S.headimg||'/logo.png';
+  $('avBtn').src=S.headimg||PLAT_LOGO;
   loadPanel();
  }else{b.style.display='';b.className='pill login';b.textContent='登录/注册';$('meWrap').style.display='none';$('upanel').className='upanel';$('bellPop').className='bellpop'}}return r}).catch(function(){return null})}
 function needLogin(after){if(S.logged){after();return}showLogin(after)}
@@ -721,7 +723,7 @@ function renderBell(){var p=$('bellPop');var rows=(PANEL&&PANEL.recent_works)||[
 function renderPanel(){var d=PANEL;if(!d)return;var p=$('upanel');
  var vipTxt=d.vip.active?('会员卡剩余 '+d.vip.days+' 天'):(d.vip.end>0?('基础版VIP已过期'+d.vip.days+'天'):'未开通会员');
  var teamHtml=d.biz?('<button class="up-team" id="upTeam" title="我的商户">'+I('shop',13)+'<span style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(d.biz.name)+'</span><i class="phb" style="opacity:.9">'+esc(d.biz.status_text)+'</i></button>'):('<button class="up-team" id="upTeam">'+I('plus',13)+'注册商户</button>');
- p.innerHTML='<div class="up-head"><img src="'+esc(d.headimg||'/logo.png')+'"><div class="nm"><b>'+esc(d.name)+'</b><span class="uid">'+(d.source==='admin'?'管理员':'UID '+d.mid)+'<button id="upCopy" title="复制UID">'+I('copy',12)+'</button></span></div>'+teamHtml+'</div>'
+ p.innerHTML='<div class="up-head"><img src="'+esc(d.headimg||PLAT_LOGO)+'"><div class="nm"><b>'+esc(d.name)+'</b><span class="uid">'+(d.source==='admin'?'管理员':'UID '+d.mid)+'<button id="upCopy" title="复制UID">'+I('copy',12)+'</button></span></div>'+teamHtml+'</div>'
  +'<div class="up-vip"><div class="r1"><span>'+vipTxt+'</span><button class="openbtn ph" id="upVip">开通会员<i class="phb">占位</i></button></div><div class="r2 ph"><span class="t">活动权益：新用户登录即送 AI 创作积分礼包</span><span>查看更多<i class="phb">占位</i></span></div></div>'
  +'<div class="up-pts"><div class="r1"><span class="lab">积分余额 <b>'+fmt(d.score)+'</b> '+I('right',12)+'</span><span class="sp"></span><span class="lk" id="upPay">充值</span><span style="color:var(--line)">|</span><span class="lk ph" id="upOrder">设置消耗顺序<i class="phb">占位</i></span></div>'
  +'<div class="grid"><span>累计获得 <b>'+fmt(d.score_gain)+'</b></span><span>累计使用 <b>'+fmt(d.score_used)+'</b></span><span>AI点数余额 <b>'+fmt(d.ai_tokens)+'</b> 点</span><span>AI充值 <b>'+fmt(d.points.recharge)+'</b> 点</span><span>AI消耗 <b>'+fmt(d.points.consume)+'</b> 点</span><span>失败退回 <b>'+fmt(d.points.refund)+'</b> 点</span></div></div>'
@@ -785,7 +787,7 @@ function renderBanners(){var box=$('banners');box.innerHTML='';
  b2.innerHTML='<div class="tx"><h2>图片视频生成</h2><p>快捷创作图片、视频</p><span class="cta">立即生成</span></div><div class="collage">'+cg+'</div>';
  b2.onclick=function(){location.href='/ot/'};box.appendChild(b2);
  var b3=document.createElement('div');b3.className='bn small';
- b3.innerHTML='<div class="tx"><h2>OTOBot 工作台</h2><p>专业创作工具</p></div><svg class="graph" viewBox="0 0 200 140"><g stroke="#27FFF9" stroke-width="1.4" fill="none" opacity=".8"><path d="M30 30h44v26H30zM120 16h52v30h-52zM120 84h52v30h-52zM30 96h44v26H30z"/><path d="M74 43c30 0 20-12 46-12M74 43c30 0 20 56 46 56M74 109c30 0 20-10 46-10"/></g><g fill="#27FFF9"><circle cx="74" cy="43" r="3"/><circle cx="120" cy="31" r="3"/><circle cx="120" cy="99" r="3"/><circle cx="74" cy="109" r="3"/></g></svg>';
+ b3.innerHTML='<div class="tx"><h2>'+esc(PLAT_NAME)+' 工作台</h2><p>专业创作工具</p></div><svg class="graph" viewBox="0 0 200 140"><g stroke="#27FFF9" stroke-width="1.4" fill="none" opacity=".8"><path d="M30 30h44v26H30zM120 16h52v30h-52zM120 84h52v30h-52zM30 96h44v26H30z"/><path d="M74 43c30 0 20-12 46-12M74 43c30 0 20 56 46 56M74 109c30 0 20-10 46-10"/></g><g fill="#27FFF9"><circle cx="74" cy="43" r="3"/><circle cx="120" cy="31" r="3"/><circle cx="120" cy="99" r="3"/><circle cx="74" cy="109" r="3"/></g></svg>';
  b3.onclick=function(){location.href='/workspace'};box.appendChild(b3);
  var b4=document.createElement('div');b4.className='bn small';
  var cg4='';photos.slice(2,5).forEach(function(t){cg4+='<img src="'+esc(t.cover)+'">'});
@@ -863,7 +865,7 @@ function renderWall(){
   var modelTag=it.fromTpl?('模板'+(it.model_name||'')):'官方样片';
   el.innerHTML='<div class="img">'+(cov?'<img src="'+esc(cov)+'" loading="lazy">':'<div style="height:220px;display:flex;align-items:center;justify-content:center;color:var(--sub)">样片待上传</div>')
    +'<div class="tl"><span>'+esc(catName(it.category))+'</span></div>'
-   +'<div class="ov"><img src="/logo.png"><span class="an">'+(it.fromTpl?'猫头音官方':'官方样片')+'</span><span class="st">'+I('play',12)+fmt(it.use_count)+'</span><span class="st">'+I('imgs',12)+it.photo_count+'</span></div>'
+   +'<div class="ov"><img src="'+esc(PLAT_LOGO)+'"><span class="an">'+(it.fromTpl?esc(PLAT_NAME)+'官方':'官方样片')+'</span><span class="st">'+I('play',12)+fmt(it.use_count)+'</span><span class="st">'+I('imgs',12)+it.photo_count+'</span></div>'
    +'<div class="usebtn">使用模板</div></div>'
    +'<div class="mtag">'+esc(modelTag)+'</div>'
    +'<div class="tt">'+esc(it.template_name)+'</div>';
@@ -889,10 +891,10 @@ function renderWfWall(){var g=$('wall');g.innerHTML='';
  if(!list.length&&!S.wfLoaded){loadWfs();return}
  if(!list.length)$('wallEmpty').textContent='暂无工作流';
  list.forEach(function(w){var el=document.createElement('div');el.className='wcard';
-  var cov=w.thumbnail||'/logo.png'; /* 封面使用平台默认封面 */
-  el.innerHTML='<div class="img"><img src="'+esc(cov)+'" loading="lazy" onerror="this.src=\'/logo.png\'">'
+  var cov=w.thumbnail||PLAT_LOGO; /* 封面兜底用控制台 LOGO */
+  el.innerHTML='<div class="img"><img src="'+esc(cov)+'" loading="lazy" onerror="this.onerror=null;this.src=\'/static/img/brand-default.svg\'">'
    +'<div class="tl"><span>工作流</span></div><div class="tr">'+(w.node_count||0)+' 节点</div>'
-   +'<div class="ov"><img src="/logo.png"><span class="an">创作平台</span><span class="st">'+I('play',12)+wfTime(w.updated_at)+'</span></div>'
+   +'<div class="ov"><img src="'+esc(PLAT_LOGO)+'"><span class="an">'+esc(PLAT_NAME)+'</span><span class="st">'+I('play',12)+wfTime(w.updated_at)+'</span></div>'
    +'<div class="usebtn">使用工作流</div></div>'
    +'<div class="mtag">工作流</div>'
    +'<div class="tt">'+esc(w.name)+'</div>'
@@ -904,14 +906,14 @@ function renderWfWall(){var g=$('wall');g.innerHTML='';
 function openWfDetail(w){
  $('listView').style.display='none';
  var d=$('modelDetail');d.style.display='block';
- var cov=w.thumbnail||'/logo.png';
+ var cov=w.thumbnail||PLAT_LOGO;
  d.innerHTML='<div class="md-back" id="mdBack">'+I('right',14)+' 返回工作流列表</div>'
- +'<div class="md-wrap"><div class="md-gallery"><div class="md-hero"><img src="'+esc(cov)+'" onerror="this.src=\'/logo.png\'"></div>'
+ +'<div class="md-wrap"><div class="md-gallery"><div class="md-hero"><img src="'+esc(cov)+'" onerror="this.onerror=null;this.src=\'/static/img/brand-default.svg\'"></div>'
  +'<div class="md-sec">工作流说明</div><div class="md-desc">'+esc(w.description||'该工作流由创作平台提供，打开画布可查看节点编排并运行。')+'</div></div>'
  +'<div class="md-side"><div class="md-title">'+esc(w.name)+'</div>'
  +'<div class="md-tags"><span class="tag">工作流</span><span class="tag gray">'+(w.node_count||0)+' 节点</span><span class="tag gray">在线运行</span></div>'
  +'<div class="md-stats"><span><b>'+(w.node_count||0)+'</b>节点数</span><span><b>'+wfTime(w.updated_at)+'</b>更新</span><span><b>'+esc(w.run_mode||'workflow')+'</b>运行模式</span></div>'
- +'<div class="md-author"><img src="/logo.png"><div><div class="n">创作平台</div><div class="v">已验证 · 真实工作流</div></div></div>'
+ +'<div class="md-author"><img src="'+esc(PLAT_LOGO)+'"><div><div class="n">'+esc(PLAT_NAME)+'</div><div class="v">已验证 · 真实工作流</div></div></div>'
  +'<div class="md-actions"><button class="btn" id="wfOpen">'+(w.is_example?'添加到我的画布':'打开画布')+'</button><button class="btn ghost" id="wfFav">加入收藏</button></div>'
  +'<div class="md-info">'
  +'<div class="row"><span class="k">类型</span><span class="val">工作流</span></div>'
@@ -1263,8 +1265,8 @@ function renderCreateInspire(){
  box.innerHTML='';
  list.forEach(function(it){
   var el=document.createElement('div');el.className='cv-card';
-  var cov=it.cover||'/logo.png';
-  el.innerHTML='<img src="'+esc(cov)+'" loading="lazy" onerror="this.src=\'/logo.png\'">'
+  var cov=it.cover||PLAT_LOGO;
+  el.innerHTML='<img src="'+esc(cov)+'" loading="lazy" onerror="this.onerror=null;this.src=\'/static/img/brand-default.svg\'">'
   +'<span class="tag">'+esc(it.template_name||'模板')+'</span>'
   +'<span class="same">做同款</span>';
   el.onclick=function(){goTpl(it.template_id||it.id)};
@@ -1285,10 +1287,10 @@ function renderGalleryWall(){var g=$('wall');g.innerHTML='';
  if(!list.length)$('wallEmpty').textContent='暂无'+GALLERY_TABS[type]+'示例';
  var kindLabel=GALLERY_TABS[type];
  list.forEach(function(w){var el=document.createElement('div');el.className='wcard';
-  var cov=w.thumbnail||'/logo.png';
-  el.innerHTML='<div class="img"><img src="'+esc(cov)+'" loading="lazy" onerror="this.src=\'/logo.png\'">'
+  var cov=w.thumbnail||PLAT_LOGO;
+  el.innerHTML='<div class="img"><img src="'+esc(cov)+'" loading="lazy" onerror="this.onerror=null;this.src=\'/static/img/brand-default.svg\'">'
    +'<div class="tl"><span>'+kindLabel+'</span></div>'+(w.meta?'<div class="tr">'+esc(w.meta)+'</div>':'')
-   +'<div class="ov"><img src="/logo.png"><span class="an">创作平台</span></div>'
+   +'<div class="ov"><img src="'+esc(PLAT_LOGO)+'"><span class="an">'+esc(PLAT_NAME)+'</span></div>'
    +'<div class="usebtn">打开'+kindLabel+'</div></div>'
    +'<div class="mtag">'+kindLabel+'</div>'
    +'<div class="tt">'+esc(w.name)+'</div>'
@@ -1300,13 +1302,13 @@ function openGalleryDetail(w){
  $('listView').style.display='none';
  var d=$('modelDetail');d.style.display='block';
  var kindLabel=GALLERY_TABS[w.kind]||'示例';
- var cov=w.thumbnail||'/logo.png';
+ var cov=w.thumbnail||PLAT_LOGO;
  d.innerHTML='<div class="md-back" id="mdBack">'+I('right',14)+' 返回'+kindLabel+'列表</div>'
- +'<div class="md-wrap"><div class="md-gallery"><div class="md-hero"><img src="'+esc(cov)+'" onerror="this.src=\'/logo.png\'"></div>'
+ +'<div class="md-wrap"><div class="md-gallery"><div class="md-hero"><img src="'+esc(cov)+'" onerror="this.onerror=null;this.src=\'/static/img/brand-default.svg\'"></div>'
  +'<div class="md-sec">'+kindLabel+'说明</div><div class="md-desc">'+esc(w.description||'该'+kindLabel+'由创作平台提供，打开后可查看并编辑。')+'</div></div>'
  +'<div class="md-side"><div class="md-title">'+esc(w.name)+'</div>'
  +'<div class="md-tags"><span class="tag">'+kindLabel+'</span>'+(w.meta?'<span class="tag gray">'+esc(w.meta)+'</span>':'')+'<span class="tag gray">在线编辑</span></div>'
- +'<div class="md-author"><img src="/logo.png"><div><div class="n">创作平台</div><div class="v">已验证 · 真实示例</div></div></div>'
+ +'<div class="md-author"><img src="'+esc(PLAT_LOGO)+'"><div><div class="n">'+esc(PLAT_NAME)+'</div><div class="v">已验证 · 真实示例</div></div></div>'
  +'<div class="md-actions"><button class="btn" id="glOpen">打开'+kindLabel+'</button><button class="btn ghost" id="glFav">加入收藏</button></div>'
  +'<div class="md-info">'
  +'<div class="row"><span class="k">类型</span><span class="val">'+kindLabel+'</span></div>'
@@ -1345,7 +1347,7 @@ function renderModelWall(){var g=$('wall');g.innerHTML='';
   var phIcon=m.type==='audio'?'mic':(m.type==='video'?'play':'imgs');
   el.innerHTML='<div class="img'+(cov?'':' wfph')+'">'+(cov?'<img src="'+esc(cov)+'" loading="lazy">':'<div class="wfgen">'+I(phIcon,26)+'<span>'+esc(m.provider_name||m.provider)+'</span><button class="btn sm genCover" data-id="'+m.id+'">生成封面</button></div>')
    +'<div class="tl"><span>'+esc(m.provider_name||m.provider)+'</span></div><div class="tr">¥'+m.charge_value+unit+'</div>'
-   +'<div class="ov"><img src="/logo.png"><span class="an">'+esc(m.model_id)+'</span></div>'
+   +'<div class="ov"><img src="'+esc(PLAT_LOGO)+'"><span class="an">'+esc(m.model_id)+'</span></div>'
    +'<div class="usebtn">去使用</div></div>'
    +'<div class="mtag">'+esc(m.type==='video'?'视频模型':(m.type==='audio'?'音频模型':'图片模型'))+'</div>'
    +'<div class="tt">'+esc(m.name)+'</div>'
@@ -1370,7 +1372,7 @@ function openModelDetail(m){
  +'<div class="md-side"><div class="md-title">'+esc(m.name)+'</div>'
  +'<div class="md-tags"><span class="tag">'+esc(tyName)+'</span><span class="tag gray">'+esc(m.provider_name||m.provider)+'</span><span class="tag gray">在线生成</span></div>'
  +'<div class="md-stats"><span><b id="mdGenCount">—</b>在线生成数</span><span><b>¥'+m.charge_value+unit+'</b>单价</span><span><b>'+esc(m.model_id)+'</b>模型标识</span></div>'
- +'<div class="md-author"><img src="/logo.png"><div><div class="n">猫头音官方</div><div class="v">已验证 · 内容由 AI 生成</div></div></div>'
+ +'<div class="md-author"><img src="'+esc(PLAT_LOGO)+'"><div><div class="n">'+esc(PLAT_NAME)+'官方</div><div class="v">已验证 · 内容由 AI 生成</div></div></div>'
  +'<div class="md-actions"><button class="btn" id="mdUse">去使用</button><button class="btn ghost" id="mdFav">加入收藏</button></div>'
  +'<div class="md-info">'
  +'<div class="row"><span class="k">类型</span><span class="val">'+esc(tyName)+'</span></div>'

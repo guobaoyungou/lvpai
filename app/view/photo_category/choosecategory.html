@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>选择创作分类</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card layui-col-md12">
+        <div class="layui-card-header">创作分类</div>
+        <div class="layui-card-body" pad15>
+          <div class="layui-col-md8" style="padding-bottom:10px">
+            <a class="layui-btn layuiadmin-btn-list" href="javascript:void(0)" onclick="chooseCategorys()">多选</a>
+          </div>
+          <div class="layui-col-md12">
+            <table id="tabledata" lay-filter="tabledata"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {include file="public/js"}
+  <script>
+  var table = layui.table;
+  var tableIns = table.render({
+    elem: '#tabledata'
+    ,data: {$categories|json_encode}
+    ,page: false
+    ,cols: [[
+      {type: 'checkbox'},
+      {field: 'id', title: 'ID', width: 80},
+      {field: 'showname', title: '名称'},
+      {field: 'sort', title: '序号', width: 80},
+      {field: 'status', title: '状态', templet: function(d){ return d.status == 1 ? '<span class="status-btn status-green">显示</span>' : '<span class="status-btn status-red">隐藏</span>'; }, width: 80},
+      {field: 'operation', title: '操作', templet: function(d){ return '<button class="table-btn" type="button" onclick="chooseCategory(' + d.id + ')">选择</button>'; }, align: 'center', width: 80}
+    ]]
+  });
+  function chooseCategory(id){
+    window.parent.chooseThemeCategories(String(id));
+  }
+  function chooseCategorys(){
+    var data = table.checkStatus('tabledata').data;
+    if(!data.length) return layer.msg('请选择数据');
+    var ids = data.map(function(item){ return item.id; });
+    window.parent.chooseThemeCategories(ids.join(','));
+  }
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 <?php
 /**
- * 猫头音模板中心运维任务（crontab）
+ * 模板中心运维任务（crontab）
  * 用法: php ot_ops.php cleanup|reconcile
  * cleanup: 照片保留30天/视频保留90天，到期删除文件并标记（isdel=1 保留订单行供财务对账）
  * reconcile: 孤儿预扣（status=1/2 超30分钟无job且引擎无对应任务）→ 失败退点

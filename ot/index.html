@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>模板中心 · 猫头音 OTOBot</title>
+<title>模板中心</title>
 <link rel="icon" href="/favicon.ico">
 <style>
 :root{--bg:#14181b;--panel:#1d2327;--panel2:#161b1f;--line:rgba(255,255,255,.09);--txt:#e8edee;--sub:#93a1a8;--cyan:#27FFF9;--cyan2:#0fd8cf;--dark:#061824;--err:#ff7a6b}
@@ -180,12 +180,12 @@ i.phb{font-style:normal;font-size:10px;color:var(--sub);border:1px solid var(--l
 </head>
 <body>
 <header>
-  <img src="/logo.png" alt="猫头音">
-  <div class="brand">猫头音<em>OTOBot</em> · 模板中心</div>
+  <img src="/static/img/brand-default.svg" alt="LOGO" id="platLogo" onerror="this.onerror=null;this.src='/static/img/brand-default.svg'">
+  <div class="brand" id="platBrand">模板中心</div>
   <div class="sp"></div>
   <div class="chip" id="balChip" style="display:none">⚡ <b id="balVal">0</b> 点</div>
   <span class="bellwrap" id="bellWrap" style="display:none"><button class="bell" id="bellBtn"></button><i class="dot" id="bellDot" style="display:none"></i><div class="bellpop" id="bellPop"></div></span>
-  <span class="avwrap" id="avWrap" style="display:none"><img class="avatar" id="avBtn" src="/logo.png" alt="会员头像"><div class="upanel" id="upanel"></div></span>
+  <span class="avwrap" id="avWrap" style="display:none"><img class="avatar" id="avBtn" src="/static/img/brand-default.svg" alt="会员头像" onerror="this.onerror=null;this.src='/static/img/brand-default.svg'"><div class="upanel" id="upanel"></div></span>
   <button class="btn sm" id="authBtn">登录</button>
 </header>
 <main>
@@ -210,18 +210,27 @@ function api(path,opt){opt=opt||{};opt.credentials='same-origin';opt.headers=opt
  // path 可含 & 附加参数（如 qrcode&target=member），统一用 & 拼接到 s=/ 之后
  return fetch('/index.php?s=/'+path+'&aid='+AID,opt).then(function(r){return r.json()})}
 function fmt(n){return Number(n||0).toLocaleString()}
+/* ---------- 平台品牌（后台-控制台-系统设置：系统名称 / LOGO；接口不可用时保留中性文案） ---------- */
+var PLAT={name:'',logo:'/static/img/brand-default.svg'};/* 默认中性占位图，实际品牌由 ApiBrand&t=platform 下发 */
+function platCache(){ try{var c=JSON.parse(localStorage.getItem('aigc_brand_plat_v1')||'null');if(c&&c.name){PLAT.name=c.name;PLAT.logo=c.logo||PLAT.logo}}catch(e){} }
+function applyPlat(){ if(!PLAT.name)return; document.title='模板中心 · '+PLAT.name;
+ var b=$('platBrand'); if(b)b.innerHTML=esc(PLAT.name)+'<em>模板中心</em>';
+ var l=$('platLogo'); if(l&&PLAT.logo&&l.src!==PLAT.logo)l.src=PLAT.logo; }
+function loadPlat(){ platCache(); applyPlat();
+ api('ApiBrand/index&t=platform').then(function(r){ if(r&&r.status==1&&r.data&&r.data.name){PLAT.name=r.data.name;PLAT.logo=r.data.logo||PLAT.logo;
+ try{localStorage.setItem('aigc_brand_plat_v1',JSON.stringify({name:PLAT.name,logo:PLAT.logo}))}catch(e){} applyPlat()} }).catch(function(){}) }
 /* ---------- modal ---------- */
 function closeModal(){ $('modalRoot').innerHTML=''; if(S.qrTimer){clearInterval(S.qrTimer);S.qrTimer=null} }
 function modal(html){ closeModal(); var m=document.createElement('div');m.className='mask';
  var lg=html.indexOf('lg-banner')>=0;
- m.innerHTML='<div class="modal'+(lg?' lg':'')+'">'+(lg?'':'<div class="mbrand"><img src="/logo.png"><span>猫头音<em>OTOBot</em></span></div>')+html+'</div>';
+ m.innerHTML='<div class="modal'+(lg?' lg':'')+'">'+(lg?'':'<div class="mbrand"><img src="'+esc(PLAT.logo)+'"><span>'+esc(PLAT.name||'模板中心')+'</span></div>')+html+'</div>';
  m.addEventListener('click',function(e){if(e.target===m)closeModal()}); $('modalRoot').appendChild(m); return m.querySelector('.modal') }
 /* ---------- session ---------- */
 function refreshSession(){ return api('photo_auth/otSession').then(function(r){ if(r.status===1){S.logged=r.logged_in;S.name=r.name||'';S.tokens=r.tokens;S.rate=r.token_rate||1000;S.headimg=r.headimg||'';S.mid=r.mid||0;S.score=r.score||0;
  $('balChip').style.display=S.logged?'flex':'none'; $('balVal').textContent=fmt(S.tokens);
  $('authBtn').style.display=S.logged?'none':''; $('authBtn').textContent='登录';
  $('bellWrap').style.display=S.logged?'':'none'; $('avWrap').style.display=S.logged?'':'none';
- if(S.logged){ $('avBtn').src=S.headimg||'/logo.png'; loadPanel(); } else { $('upanel').className='upanel'; $('bellPop').className='bellpop'; }
+ if(S.logged){ $('avBtn').src=S.headimg||PLAT.logo; loadPanel(); } else { $('upanel').className='upanel'; $('bellPop').className='bellpop'; }
  } return r }).catch(function(){return null}) }
 $('authBtn').onclick=function(){ showLogin(null) };
 /* ---------- 会员头像悬停面板（1:1 liblib） ---------- */
@@ -238,7 +247,7 @@ function renderBell(){var p=$('bellPop');var rows=(PANEL&&PANEL.recent_works)||[
 function renderPanel(){var d=PANEL;if(!d)return;var p=$('upanel');
  var vipTxt=d.vip.active?('会员卡剩余 '+d.vip.days+' 天'):(d.vip.end>0?('基础版VIP已过期'+d.vip.days+'天'):'未开通会员');
  var teamHtml=d.biz?('<button class="up-team" id="upTeam" title="我的商户">'+UI('shop',13)+'<span style="max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(d.biz.name)+'</span><i class="phb" style="opacity:.9">'+esc(d.biz.status_text)+'</i></button>'):('<button class="up-team" id="upTeam">'+UI('plus',13)+'注册商户</button>');
- p.innerHTML='<div class="up-head"><img src="'+esc(d.headimg||'/logo.png')+'"><div class="nm"><b>'+esc(d.name)+'</b><span class="uid">'+(d.source==='admin'?'管理员':'UID '+d.mid)+'<button id="upCopy" title="复制UID">'+UI('copy',12)+'</button></span></div>'+teamHtml+'</div>'
+ p.innerHTML='<div class="up-head"><img src="'+esc(d.headimg||PLAT.logo)+'"><div class="nm"><b>'+esc(d.name)+'</b><span class="uid">'+(d.source==='admin'?'管理员':'UID '+d.mid)+'<button id="upCopy" title="复制UID">'+UI('copy',12)+'</button></span></div>'+teamHtml+'</div>'
  +'<div class="up-vip"><div class="r1"><span>'+vipTxt+'</span><button class="openbtn ph" id="upVip">开通会员<i class="phb">占位</i></button></div><div class="r2 ph"><span class="t">活动权益：新用户登录即送 AI 创作积分礼包</span><span>查看更多<i class="phb">占位</i></span></div></div>'
  +'<div class="up-pts"><div class="r1"><span class="lab">积分余额 <b>'+fmt(d.score)+'</b> '+UI('right',12)+'</span><span class="sp"></span><span class="lk" id="upPay">充值</span><span style="color:var(--line)">|</span><span class="lk ph" id="upOrder">设置消耗顺序<i class="phb">占位</i></span></div>'
  +'<div class="grid"><span>累计获得 <b>'+fmt(d.score_gain)+'</b></span><span>累计使用 <b>'+fmt(d.score_used)+'</b></span><span>AI点数余额 <b>'+fmt(d.ai_tokens)+'</b> 点</span><span>AI充值 <b>'+fmt(d.points.recharge)+'</b> 点</span><span>AI消耗 <b>'+fmt(d.points.consume)+'</b> 点</span><span>失败退回 <b>'+fmt(d.points.refund)+'</b> 点</span></div></div>'
@@ -480,6 +489,7 @@ function openHashTpl(){ return applyHash() }
 window.addEventListener('hashchange',function(){ if(applyHash()){return}
  if(location.hash.indexOf('#media-')===0){ $('tabTpl').onclick() } });
 refreshSession().then(function(){ if(location.hash==='#works'&&S.logged){$('tabWorks').onclick()} loadTemplates()});
+loadPlat();
 loadCats();
 })();
 </script>

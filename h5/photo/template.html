@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-<title>模板详情 · 猫头音AI</title>
+<title>模板详情</title>
 <!-- ============================================================
-  猫头音AI · 模板详情页（参照 AI 旅拍小程序详情布局）
+  模板详情页（参照 AI 旅拍小程序详情布局）
+  品牌名称由 app.js 从 ApiBrand 运行时注入，页面只写中性兜底文案
   流程：模板橱窗进入 → 看样片 → 上传人像 → 立即支付/生成 → 支付页/详情轮询
   数据：模板信息复用 ApiPhoto/templates（前端按 id 匹配）；
         样片墙 ApiPhoto/tplSamples（免登录，最新已完成成品，脱敏）
@@ -67,14 +68,14 @@
   <div class="ph-dialog">
     <div class="dt">人像信息处理告知</div>
     <div class="dc">
-      在使用「猫头音AI照相馆」前，请仔细阅读并理解以下内容：<br><br>
+      在使用「<span data-brand>照相馆</span>」前，请仔细阅读并理解以下内容：<br><br>
       <b>1. 人像属于生物识别相关敏感个人信息。</b>你上传的人像照片将仅用于本次 AI 生成服务：<br>
       · 发送至生成引擎完成 AI 换装/证件照转换；<br>
       · 生成完成后原图与成品默认保留，用于你随时重新下载；<br>
       · 我们不会将你的人像用于模型训练，也不会向无关第三方提供。<br><br>
       <b>2. 保存期限：</b>成品与原图在你主动删除前持续保留；你也可以随时在「我的作品」中删除，删除后服务器上的图片文件将一并清除。<br><br>
       <b>3. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能。<br><br>
-      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《猫头音AI照相馆隐私协议》</a>（当前版本：2026-11-12-v1）。
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《<span data-brand>照相馆</span>隐私协议》</a>（当前版本：2026-11-12-v1）。
     </div>
     <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人像信息处理告知</label>
     <div class="btns">
@@ -90,12 +91,12 @@
     <div class="dt">请先登录</div>
     <div class="ph-login" style="margin-top:14px">
       <button type="button" class="ph-btn main" id="btn-login" style="width:100%">去 登 录</button>
-      <div class="hint">跳转平台统一登录/注册页（手机验证码、账号密码、微信授权均可），账号与 App / 小程序通用；登录成功后自动返回本页</div>
+      <div class="hint">跳转平台统一登录/注册页（手机验证码、账号密码、微信授权均可），账号与 App / 小程序通用；登录成功后自动返回本页，已上传的照片会自动保留，无需重新上传</div>
     </div>
   </div>
 </div>
 
-<script src="app.js?v=20261127.1"></script>
+<script src="app.js?v=20261204.1"></script>
 <script>
 (function () {
   var P = window.PHOTO;
@@ -105,6 +106,7 @@
     tpl: null,        // 当前模板
     all: [],          // 全量模板缓存（详情+更多推荐共用一次拉取）
     uploaded: '',     // 已上传人像 URL
+    loggedIn: false,  // 会话有效性（页面加载即探测，未登录上传前先引导登录）
     samples: [],      // 样片列表 [{url, poster, media_type}]
     sampleIdx: 0
   };
@@ -159,7 +161,7 @@
 
   function renderTpl() {
     var t = state.tpl;
-    document.title = (t.name || '模板详情') + ' · 猫头音AI';
+    P.setTitle(t.name || '模板详情');
     P.$('#tp-cap').textContent = t.name || '';
     var meta = [];
     if (t.category && CAT_NAMES[t.category]) meta.push('<span class="tag">' + esc(CAT_NAMES[t.category]) + '</span>');
@@ -245,10 +247,12 @@
   var fileInput = P.$('#tp-file');
   P.$('#tp-upload').addEventListener('click', function (e) {
     if (e.target.id === 'tp-re' || (e.target.closest && e.target.closest('#tp-re'))) return; // 更换按钮单独绑定
+    if (!state.loggedIn) { showLogin(); return; } // 上传前先确保登录：避免上传后点生成才被登录打断、回跳丢失照片
     fileInput.click();
   });
   P.$('#tp-re').addEventListener('click', function (e) {
     e.stopPropagation();
+    if (!state.loggedIn) { showLogin(); return; }
     fileInput.click();
   });
   fileInput.addEventListener('change', function () {
@@ -263,11 +267,15 @@
     // 上传
     P.loading(true, '照片上传中…');
     state.uploaded = '';
+    P.$('#tp-upload').classList.remove('done');
+    P.$('#tp-prev').style.display = 'none'; // 重选时先隐藏旧已传态
     P.upload(file, function (res) {
       P.loading(false);
       if (res.status == 1 && res.url) {
         state.uploaded = res.url;
+        try { sessionStorage.setItem('photo_tpl_up_' + tplId, res.url); } catch (e) {} // 暂存：登录回跳/刷新后恢复
         P.$('#tp-upload').classList.add('done');
+        P.$('#tp-prev').style.display = 'flex'; // 已就绪区显示（原先漏展示，补全）
         P.$('#tp-prev-name').textContent = file.name || '照片';
         P.toast('照片已就绪');
       } else {
@@ -309,6 +317,7 @@
       if (P.looksLikeNeedLogin(res)) { showLogin(); return; }
       if (res.status != 1) { P.toast(res.msg || '下单失败'); return; }
       var d = res.data || {};
+      try { sessionStorage.removeItem('photo_tpl_up_' + tplId); } catch (e) {} // 下单成功即清除恢复暂存
       if (d.payorderid) {
         // 付费：唤起编译版 app 支付页（hash 路由）
         P.gotoPay(d.payorderid);
@@ -342,6 +351,20 @@
     if (document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
     else location.href = 'home.html';
   });
+
+  /* ================= 已上传照片恢复 + 登录态探测（登录回跳/刷新后不丢照片） ================= */
+  (function restoreUpload() {
+    var saved = '';
+    try { saved = sessionStorage.getItem('photo_tpl_up_' + tplId) || ''; } catch (e) { saved = ''; }
+    if (saved) {
+      state.uploaded = saved;
+      P.$('#tp-upload').classList.add('done');
+      P.$('#tp-prev-img').src = saved;
+      P.$('#tp-prev-name').textContent = '已恢复上传的照片，可直接生成';
+      P.$('#tp-prev').style.display = 'flex';
+    }
+  })();
+  P.checkLogin(function (ok) { state.loggedIn = ok; });
 
   loadAll();
 })();

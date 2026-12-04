@@ -40,6 +40,7 @@
 						<option value="0">未退款</option>
 						<option value="1">已退款</option>
 						<option value="2">退款失败</option>
+						<option value="3">退款中</option>
 					</select>
 				</div>
 				<div class="layui-inline">
@@ -78,7 +79,7 @@
 				return '<span class="status-btn '+(cls[d.status_text]||'')+'">'+d.status_text+'</span>';
 			}},
       {field: 'refund_status', title: '退款', width:90, templet: function(d){
-				return d.refund_status==1?'<span class="status-btn status-blue">已退款</span>':(d.refund_status==2?'<span class="status-btn status-red">退款失败</span>':'<span style="color:#999">—</span>');
+				return d.refund_status==1?'<span class="status-btn status-blue">已退款</span>':(d.refund_status==2?'<span class="status-btn status-red">退款失败</span>':(d.refund_status==3?'<span style="color:#999">处理中</span>':'<span style="color:#999">—</span>'));
 			}},
       {field: 'createtime', title: '下单时间', width:160, templet: function(d){ return date('Y-m-d H:i',d.createtime); }},
       {field: 'operation', title: '操作', width:200, templet: function(d){

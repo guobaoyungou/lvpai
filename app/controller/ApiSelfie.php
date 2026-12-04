@@ -8,6 +8,11 @@
 // |       createOrder(单模板) → 支付(复用payorder,type=selfie) →
 // |       paynotify(旁路推进) → 异步生成(ApiSelfieWebhook/execute) →
 // |       status轮询(补偿触发+对账) → result签名URL交付
+// |       选片相册：albumInfo(免登录) → 扫人像码进选片页 pickList(免登录) →
+// |       多选 pickPay(登录,批次+payorder) → 支付后 markPickPaidAndDeliver 关联账户
+// | 计费主体=商户：生成成本由商户承担（模板 point_price → 扣 ddwx_business.ai_tokens，
+// |       流水 ai_token_log 可追溯）；C 端用户不扣点不支付 token；
+// |       选片金额单经 payorder(bid=商户) 全额归商户，平台不抽成
 // | 宪法约束：零侵入；查询全部带 aid；成品私有目录签名交付
 // +----------------------------------------------------------------------
 namespace app\controller;
@@ -111,81 +116,83 @@ class ApiSelfie extends ApiCommon
     public function search()
     {
         $this->requireLogin();
-        $set = FaceClient::getConfig($this->aid);
-        if (!$set) return $this->json(['status' => 0, 'msg' => '自拍功能未配置']);
-        // 合规红线：人脸属敏感个人信息，处理前必须同意当前版本协议
-        $pv = trim((string)input('post.privacy_version', ''));
-        if ($pv === '' || $pv !== (string)$set['privacy_version']) {
-            return $this->json(['status' => 0, 'msg' => '请先阅读并同意最新版隐私协议']);
-        }
-        $md = intval(input('post.md', 0));
-        $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
-        if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+        // 先确认临时照片归属；后续任何返回/异常都由 finally 物理删除（敏感信息不留存红线）
         $p = trim((string)input('post.path', ''));
         if (strpos($p, 'upload/ot_private/' . intval($this->mid) . '/selfie_tmp/') !== 0 || strpos($p, '..') !== false) {
             return $this->json(['status' => 0, 'msg' => '照片无效，请重新拍摄']);
         }
         $file = ROOT_PATH . ltrim($p, '/');
-        $bin = is_file($file) ? file_get_contents($file) : false;
-        if ($bin === false || strlen($bin) < 256) {
+        try {
+            $set = FaceClient::getConfig($this->aid);
+            if (!$set) return $this->json(['status' => 0, 'msg' => '自拍功能未配置']);
+            // 合规红线：人脸属敏感个人信息，处理前必须同意当前版本协议
+            $pv = trim((string)input('post.privacy_version', ''));
+            if ($pv === '' || $pv !== (string)$set['privacy_version']) {
+                return $this->json(['status' => 0, 'msg' => '请先阅读并同意最新版隐私协议']);
+            }
+            $md = intval(input('post.md', 0));
+            $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
+            if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+            $bin = is_file($file) ? file_get_contents($file) : false;
+            if ($bin === false || strlen($bin) < 256) {
+                return $this->json(['status' => 0, 'msg' => '照片读取失败，请重新拍摄']);
+            }
+            $ers = FaceClient::embed($this->aid, base64_encode($bin));
+            if (!$ers['ok']) {
+                if (!empty($ers['no_face'])) return $this->json(['status' => 0, 'msg' => '未检测到人脸，请正对镜头自拍']);
+                return $this->json(['status' => 0, 'msg' => '人脸检索服务暂不可用，请稍后再试']);
+            }
+            // 候选：门店近 24h 有效人脸索引（窗口=现场当日语义，防跨天误命中）
+            $cands = Db::name('selfie_face')->where('aid', $this->aid)->where('md', $md)->where('isdel', 0)
+                ->where('createtime', '>', time() - 86400)->field('id,capture_id,emb')->order('id desc')->limit(500)->select()->toArray();
+            if (!count($cands)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '现场还没有您的照片，请让店员为您抓拍']]);
+
+            $pack = [];
+            foreach ($cands as $c) {
+                $emb = FaceClient::unpackEmb($c['emb']);
+                if (count($emb) == 512) $pack[] = ['id' => intval($c['capture_id']), 'emb' => $emb];
+            }
+            if (!count($pack)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '现场还没有您的照片，请让店员为您抓拍']]);
+
+            $mrs = FaceClient::match($this->aid, $ers['embedding'], $pack);
+            if (!$mrs['ok']) return $this->json(['status' => 0, 'msg' => '人脸检索服务暂不可用，请稍后再试']);
+            $threshold = floatval($set['match_threshold']);
+            $hits = [];
+            $seen = [];
+            foreach ($mrs['hits'] as $h) {
+                if (floatval($h['score']) < $threshold) continue;
+                $cid = intval($h['id']);
+                if ($cid <= 0 || isset($seen[$cid])) continue; // 多索引同人去重（取最高分）
+                $seen[$cid] = 1;
+                $hits[] = ['capture_id' => $cid, 'score' => floatval($h['score'])];
+                if (count($hits) >= 30) break;
+            }
+            if (!count($hits)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '未找到匹配照片，请正对镜头再试或请店员为您抓拍']]);
+
+            $capIds = array_column($hits, 'capture_id');
+            $caps = Db::name('selfie_capture')->where('aid', $this->aid)->where('id', 'in', $capIds)->where('isdel', 0)
+                ->field('id,wm_path,gender,age_group,smile,createtime')->select()->toArray();
+            $capMap = [];
+            foreach ($caps as $c) $capMap[intval($c['id'])] = $c;
+            $list = [];
+            foreach ($hits as $h) {
+                if (!isset($capMap[$h['capture_id']])) continue;
+                $c = $capMap[$h['capture_id']];
+                $list[] = [
+                    'capture_id' => intval($c['id']),
+                    'wm_url'     => $c['wm_path'] ? PRE_URL . '/' . ltrim($c['wm_path'], '/') : '',
+                    'gender'     => (string)$c['gender'],
+                    'age_group'  => (string)$c['age_group'],
+                    'smile'      => floatval($c['smile']),
+                    'createtime' => intval($c['createtime']),
+                    'score'      => round($h['score'], 3),
+                ];
+            }
+            return $this->json(['status' => 1, 'data' => ['list' => $list]]);
+        } finally {
+            // 无论检索成功、无命中、参数拒绝还是异常，自拍照都不落盘留存
             $this->_purgeTmp($file);
-            return $this->json(['status' => 0, 'msg' => '照片读取失败，请重新拍摄']);
         }
-        // 自拍照即刻删除（先删后检索，最小化留存）
-        $this->_purgeTmp($file);
-
-        $ers = FaceClient::embed($this->aid, base64_encode($bin));
-        if (!$ers['ok']) {
-            if (!empty($ers['no_face'])) return $this->json(['status' => 0, 'msg' => '未检测到人脸，请正对镜头自拍']);
-            return $this->json(['status' => 0, 'msg' => '人脸检索服务暂不可用，请稍后再试']);
-        }
-        // 候选：门店近 24h 有效人脸索引（窗口=现场当日语义，防跨天误命中）
-        $cands = Db::name('selfie_face')->where('aid', $this->aid)->where('md', $md)->where('isdel', 0)
-            ->where('createtime', '>', time() - 86400)->field('id,capture_id,emb')->order('id desc')->limit(500)->select()->toArray();
-        if (!count($cands)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '现场还没有您的照片，请让店员为您抓拍']]);
-
-        $pack = [];
-        foreach ($cands as $c) {
-            $emb = FaceClient::unpackEmb($c['emb']);
-            if (count($emb) == 512) $pack[] = ['id' => intval($c['capture_id']), 'emb' => $emb];
-        }
-        if (!count($pack)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '现场还没有您的照片，请让店员为您抓拍']]);
-
-        $mrs = FaceClient::match($this->aid, $ers['embedding'], $pack);
-        if (!$mrs['ok']) return $this->json(['status' => 0, 'msg' => '人脸检索服务暂不可用，请稍后再试']);
-        $threshold = floatval($set['match_threshold']);
-        $hits = [];
-        $seen = [];
-        foreach ($mrs['hits'] as $h) {
-            if (floatval($h['score']) < $threshold) continue;
-            $cid = intval($h['id']);
-            if ($cid <= 0 || isset($seen[$cid])) continue; // 多索引同人去重（取最高分）
-            $seen[$cid] = 1;
-            $hits[] = ['capture_id' => $cid, 'score' => floatval($h['score'])];
-            if (count($hits) >= 30) break;
-        }
-        if (!count($hits)) return $this->json(['status' => 1, 'data' => ['list' => [], 'msg' => '未找到匹配照片，请正对镜头再试或请店员为您抓拍']]);
-
-        $capIds = array_column($hits, 'capture_id');
-        $caps = Db::name('selfie_capture')->where('aid', $this->aid)->where('id', 'in', $capIds)->where('isdel', 0)
-            ->field('id,wm_path,gender,age_group,smile,createtime')->select()->toArray();
-        $capMap = [];
-        foreach ($caps as $c) $capMap[intval($c['id'])] = $c;
-        $list = [];
-        foreach ($hits as $h) {
-            if (!isset($capMap[$h['capture_id']])) continue;
-            $c = $capMap[$h['capture_id']];
-            $list[] = [
-                'capture_id' => intval($c['id']),
-                'wm_url'     => $c['wm_path'] ? PRE_URL . '/' . ltrim($c['wm_path'], '/') : '',
-                'gender'     => (string)$c['gender'],
-                'age_group'  => (string)$c['age_group'],
-                'smile'      => floatval($c['smile']),
-                'createtime' => intval($c['createtime']),
-                'score'      => round($h['score'], 3),
-            ];
-        }
-        return $this->json(['status' => 1, 'data' => ['list' => $list]]);
     }
 
     /**
@@ -222,15 +229,6 @@ class ApiSelfie extends ApiCommon
         $pointPrice = intval(isset($tpl['point_price']) ? $tpl['point_price'] : 0);
         if ($chargeMode === 'point' && $pointPrice <= 0) return $this->json(['status' => 0, 'msg' => '该模板点数价格未配置']);
 
-        // 点数余额预检
-        if ($chargeMode === 'point') {
-            $balance = intval(Db::name('member')->where('aid', $this->aid)->where('id', $this->mid)->value('ai_tokens'));
-            if ($balance < $pointPrice) {
-                return $this->json(['status' => 0, 'need_recharge' => 1, 'msg' => 'Token余额不足',
-                    'data' => ['balance' => $balance, 'point_price' => $pointPrice]]);
-            }
-        }
-
         $ordernum = 'S' . date('ymdHis') . rand(10000, 99999);
         $order = [
             'aid'             => $this->aid,
@@ -258,18 +256,16 @@ class ApiSelfie extends ApiCommon
             'mode'     => $chargeMode === 'point' ? 'point' : (floatval($tpl['price']) <= 0 ? 'free' : 'money'),
         ];
 
-        // 点数单：预扣（task_id=ordernum 幂等）→ 直接触发；扣失败关单不触发
+        // 点数单（计费主体=商户）：扣商户 Token（bid 维度，事务+行锁+余额校验，不足不欠账）→ 直接触发；
+        // C 端用户不扣点不支付，对顾客等同免费单，直接进入生成
         if ($chargeMode === 'point') {
-            $rs = \app\common\Member::addAiToken($this->aid, $this->mid, -$pointPrice, 'consume', 'ot_selfie', $orderId, '自拍生成:' . $tpl['name'], $ordernum);
+            $rs = \app\controller\ApiSelfieWebhook::businessConsumeToken($this->aid, intval($cap['bid']), $pointPrice, $ordernum, '自拍生成:' . $tpl['name']);
             if (!is_array($rs) || $rs['status'] != 1) {
-                Db::name('selfie_order')->where('id', $orderId)->update(['status' => 4, 'error_msg' => '点数扣减失败', 'finish_time' => time()]);
-                return $this->json(['status' => 0, 'need_recharge' => 1, 'msg' => 'Token余额不足',
-                    'data' => ['balance' => intval(Db::name('member')->where('id', $this->mid)->value('ai_tokens')), 'point_price' => $pointPrice]]);
+                Db::name('selfie_order')->where('id', $orderId)->update(['status' => 4, 'error_msg' => '商家Token扣减失败', 'finish_time' => time()]);
+                return $this->json(['status' => 0, 'msg' => (is_array($rs) && !empty($rs['msg'])) ? $rs['msg'] : '商家Token余额不足，暂无法生成，请稍后再试']);
             }
             self::markPaidAndTrigger($orderId);
-            $data['point'] = 1;
-            $data['point_cost'] = $pointPrice;
-            $data['balance'] = intval($rs['after']);
+            $data['mode'] = 'free'; // C 端视角免费（生成成本由商户承担）
             return $this->json(['status' => 1, 'msg' => '提交成功', 'data' => $data]);
         }
         // 免费单：直接进入待生成并触发
@@ -387,7 +383,8 @@ class ApiSelfie extends ApiCommon
         foreach ($list as &$v) {
             $v['price'] = floatval($v['price']);
             $v['status_text'] = isset($statusMap[$v['status']]) ? $statusMap[$v['status']] : '未知';
-            $v['pay_text'] = $v['point_cost'] > 0 ? $v['point_cost'] . '点' : ($v['price'] > 0 ? '¥' . $v['price'] : '免费');
+            // 计费主体=商户：point_cost 为商户 Token 消耗，对 C 端顾客不展示不收费，视为免费
+            $v['pay_text'] = $v['price'] > 0 ? '¥' . $v['price'] : '免费';
             $v['output_url'] = $this->_signedUrl($v);
             unset($v['output_path']);
         }
@@ -419,6 +416,258 @@ class ApiSelfie extends ApiCommon
         return $this->json(['status' => 1, 'msg' => '删除成功']);
     }
 
+    // ================== 门店选片相册（先生成后付款，扫人像码选片） ==================
+
+    /**
+     * 门店选片相册数据（免登录；相册页数据源）
+     * POST md
+     * 返回：相册配置（样式/每组切换秒数/人像识别播放开关）+ 最近 30 组人像
+     *       （每组=一张抓拍水印图 + 其全部待付款成片水印预览 + 选片页 token）
+     * 只展示 status=1（待付款可选）成片；已售/失败不进轮播
+     */
+    public function albumInfo()
+    {
+        $md = intval(input('post.md', 0));
+        $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
+        if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+        $set = FaceClient::getConfig($this->aid);
+        if (!$set) return $this->json(['status' => 0, 'msg' => '自拍功能未配置']);
+        if (intval(isset($set['album_on']) ? $set['album_on'] : 0) != 1) return $this->json(['status' => 0, 'msg' => '门店选片相册未开启']);
+        return $this->json(['status' => 1, 'data' => [
+            'store' => ['id' => intval($store['id']), 'name' => (string)$store['name']],
+            'album' => [
+                'style'         => (string)(isset($set['album_style']) && $set['album_style'] !== '' ? $set['album_style'] : 'cube'),
+                'group_seconds' => max(3, intval(isset($set['album_group_seconds']) ? $set['album_group_seconds'] : 8)),
+                'face_play'     => intval(isset($set['album_face_play']) ? $set['album_face_play'] : 0),
+            ],
+            'groups' => $this->_albumGroups($md),
+        ]]);
+    }
+
+    /**
+     * 人像识别播放（登录；拍自拍照找回自己的照片并跳组）
+     * POST md, path（upload 返回）, privacy_version（合规红线：必须等于当前版本）
+     * 与 search() 同 fail-closed 口径：协议强校验 + 临时照即刻物理删除
+     */
+    public function albumFaceMatch()
+    {
+        $this->requireLogin();
+        // 先确认临时照片归属；后续任何返回/异常都由 finally 物理删除（敏感信息不留存红线）
+        $p = trim((string)input('post.path', ''));
+        if (strpos($p, 'upload/ot_private/' . intval($this->mid) . '/selfie_tmp/') !== 0 || strpos($p, '..') !== false) {
+            return $this->json(['status' => 0, 'msg' => '照片无效，请重新拍摄']);
+        }
+        $file = ROOT_PATH . ltrim($p, '/');
+        try {
+            $set = FaceClient::getConfig($this->aid);
+            if (!$set) return $this->json(['status' => 0, 'msg' => '自拍功能未配置']);
+            if (intval(isset($set['album_on']) ? $set['album_on'] : 0) != 1 || intval(isset($set['album_face_play']) ? $set['album_face_play'] : 0) != 1) {
+                return $this->json(['status' => 0, 'msg' => '人像识别播放未开启']);
+            }
+            // 合规红线：人脸属敏感个人信息，处理前必须同意当前版本协议
+            $pv = trim((string)input('post.privacy_version', ''));
+            if ($pv === '' || $pv !== (string)$set['privacy_version']) {
+                return $this->json(['status' => 0, 'msg' => '请先阅读并同意最新版隐私协议']);
+            }
+            $md = intval(input('post.md', 0));
+            $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
+            if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+            $bin = is_file($file) ? file_get_contents($file) : false;
+            if ($bin === false || strlen($bin) < 256) {
+                return $this->json(['status' => 0, 'msg' => '照片读取失败，请重新拍摄']);
+            }
+            $ers = FaceClient::embed($this->aid, base64_encode($bin));
+            if (!$ers['ok']) {
+                if (!empty($ers['no_face'])) return $this->json(['status' => 0, 'msg' => '未检测到人脸，请正对镜头拍摄']);
+                return $this->json(['status' => 0, 'msg' => '人像识别服务暂不可用，请稍后再试']);
+            }
+            // 候选：门店近 24h 有效人脸索引（与 search 同窗口口径）
+            $cands = Db::name('selfie_face')->where('aid', $this->aid)->where('md', $md)->where('isdel', 0)
+                ->where('createtime', '>', time() - 86400)->field('id,capture_id,emb')->order('id desc')->limit(500)->select()->toArray();
+            if (!count($cands)) return $this->json(['status' => 1, 'data' => ['match' => null, 'msg' => '现场还没有您的照片']]);
+            $pack = [];
+            foreach ($cands as $c) {
+                $emb = FaceClient::unpackEmb($c['emb']);
+                if (count($emb) == 512) $pack[] = ['id' => intval($c['capture_id']), 'emb' => $emb];
+            }
+            if (!count($pack)) return $this->json(['status' => 1, 'data' => ['match' => null, 'msg' => '现场还没有您的照片']]);
+            $mrs = FaceClient::match($this->aid, $ers['embedding'], $pack);
+            if (!$mrs['ok']) return $this->json(['status' => 0, 'msg' => '人像识别服务暂不可用，请稍后再试']);
+            $threshold = floatval($set['match_threshold']);
+            $best = 0; $bestScore = 0;
+            foreach ($mrs['hits'] as $h) {
+                if (floatval($h['score']) < $threshold) continue;
+                if (floatval($h['score']) > $bestScore) { $bestScore = floatval($h['score']); $best = intval($h['id']); }
+            }
+            if ($best <= 0) return $this->json(['status' => 1, 'data' => ['match' => null, 'msg' => '未找到匹配照片，请正对镜头再试']]);
+            // 命中组：须有待付款成片（已售组不再跳转）
+            $groups = $this->_albumGroups($md, $best);
+            if (!count($groups)) return $this->json(['status' => 1, 'data' => ['match' => null, 'msg' => '您的照片已选片完成或尚未生成成片']]);
+            return $this->json(['status' => 1, 'data' => ['match' => ['capture_id' => $best, 'group' => $groups[0]]]]);
+        } finally {
+            // 无论检索成功、无命中、参数拒绝还是异常，自拍照都不落盘留存
+            $this->_purgeTmp($file);
+        }
+    }
+
+    /**
+     * 选片列表（免登录；人像二维码跳转页数据源，capture_id+token 双参防枚举）
+     * POST md, capture_id, token
+     */
+    public function pickList()
+    {
+        $md = intval(input('post.md', 0));
+        $captureId = $this->_pickTokenVerify($md, intval(input('post.capture_id', 0)), trim((string)input('post.token', '')));
+        if ($captureId <= 0) return $this->json(['status' => 0, 'msg' => '选片链接无效，请重新扫码']);
+        $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
+        if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+        $cap = Db::name('selfie_capture')->where('aid', $this->aid)->where('id', $captureId)->where('md', $md)->where('isdel', 0)->find();
+        if (!$cap) return $this->json(['status' => 0, 'msg' => '照片不存在或已删除']);
+        $picks = Db::name('selfie_pick')->where('aid', $this->aid)->where('capture_id', $captureId)
+            ->where('status', 1)->where('isdel', 0)
+            ->field('id,template_name,price,wm_path')->order('id asc')->select()->toArray();
+        $list = [];
+        foreach ($picks as $pk) {
+            $list[] = [
+                'id'            => intval($pk['id']),
+                'template_name' => (string)$pk['template_name'],
+                'price'         => floatval($pk['price']),
+                'wm_url'        => $pk['wm_path'] ? PRE_URL . '/' . ltrim($pk['wm_path'], '/') : '',
+            ];
+        }
+        return $this->json(['status' => 1, 'data' => [
+            'capture' => [
+                'capture_id' => intval($cap['id']),
+                'wm_url'     => $cap['wm_path'] ? PRE_URL . '/' . ltrim($cap['wm_path'], '/') : '',
+                'createtime' => intval($cap['createtime']),
+            ],
+            'picks' => $list,
+        ]]);
+    }
+
+    /**
+     * 选片下单（登录）：多选成片 → 建支付批次 → 唤起支付
+     * POST md, capture_id, token, ids（逗号分隔成片ID）
+     * 支付全额归门店所属商户（payorder bid=抓拍商户），平台不抽成；
+     * 支付成功后成片自动关联顾客账户（markPickPaidAndDeliver）
+     */
+    public function pickPay()
+    {
+        $this->requireLogin();
+        $md = intval(input('post.md', 0));
+        $captureId = $this->_pickTokenVerify($md, intval(input('post.capture_id', 0)), trim((string)input('post.token', '')));
+        if ($captureId <= 0) return $this->json(['status' => 0, 'msg' => '选片链接无效，请重新扫码']);
+        $store = Db::name('mendian')->where('aid', $this->aid)->where('id', $md)->where('status', 1)->find();
+        if (!$store) return $this->json(['status' => 0, 'msg' => '门店不存在或已停用']);
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', trim((string)input('post.ids', '')))))));
+        if (!count($ids)) return $this->json(['status' => 0, 'msg' => '请先选择要购买的成片']);
+        if (count($ids) > 30) return $this->json(['status' => 0, 'msg' => '单次最多选择30张成片']);
+        // 校验成片归属（同抓拍+门店+待付款可选状态，已售/失败自动拦截）
+        $picks = Db::name('selfie_pick')->where('aid', $this->aid)->where('id', 'in', $ids)
+            ->where('capture_id', $captureId)->where('status', 1)->where('isdel', 0)->select()->toArray();
+        if (count($picks) != count($ids)) return $this->json(['status' => 0, 'msg' => '部分成片已售出或不可用，请刷新后重选']);
+        $cap = Db::name('selfie_capture')->where('aid', $this->aid)->where('id', $captureId)->where('md', $md)->where('isdel', 0)->find();
+        if (!$cap) return $this->json(['status' => 0, 'msg' => '照片不存在或已删除']);
+        $total = 0;
+        foreach ($picks as $pk) $total += floatval($pk['price']);
+        $total = round($total, 2);
+        if ($total <= 0) return $this->json(['status' => 0, 'msg' => '所选成片价格异常']);
+        $batchNum = 'PB' . date('ymdHis') . rand(10000, 99999);
+        $batchId = Db::name('selfie_pick_batch')->insertGetId([
+            'aid' => $this->aid, 'bid' => intval($cap['bid']), 'md' => $md, 'mid' => $this->mid,
+            'picknum' => $batchNum, 'item_ids' => implode(',', $ids),
+            'total_money' => $total, 'status' => 0, 'createtime' => time(),
+        ]);
+        // 金额单：创建支付单（type=selfie_pick，bid=抓拍所属商户=收款方，平台不抽成）
+        $payorderid = \app\model\Payorder::createorder(
+            $this->aid, intval($cap['bid']), $this->mid, 'selfie_pick',
+            $batchId, $batchNum, '门店自拍选片x' . count($ids), $total
+        );
+        Db::name('selfie_pick_batch')->where('id', $batchId)->update(['payorderid' => $payorderid]);
+        return $this->json(['status' => 1, 'msg' => '提交成功', 'data' => [
+            'batchid' => $batchId, 'picknum' => $batchNum,
+            'total' => $total, 'payorderid' => $payorderid,
+        ]]);
+    }
+
+    /**
+     * 选片批次状态（登录；支付页回跳轮询）
+     * POST batchid
+     */
+    public function pickStatus()
+    {
+        $this->requireLogin();
+        $batchId = intval(input('post.batchid', 0));
+        $batch = Db::name('selfie_pick_batch')->where('aid', $this->aid)->where('mid', $this->mid)->where('id', $batchId)->find();
+        if (!$batch) return $this->json(['status' => 0, 'msg' => '批次不存在']);
+        return $this->json(['status' => 1, 'data' => [
+            'batch_status' => intval($batch['status']),
+            'total'        => floatval($batch['total_money']),
+            'payorderid'   => intval($batch['payorderid']),
+            'mine_url'     => PRE_URL . '/h5/selfie/index.html?md=' . intval($batch['md']) . '&tab=mine',
+        ]]);
+    }
+
+    /**
+     * 选片批次结算（Payorder 回调；幂等：仅 status=0 推进）
+     * 批次 0待支付 → 1已支付；成片 1待付款 → 2已售（回填顾客 mid/payorderid/batch_id）；
+     * 并为每张成片创建 selfie_order 行（status=3 完成、无水印成片继承），
+     * 顾客即可在「我的作品」通过既有签名 URL 免费下载。
+     */
+    public static function markPickPaidAndDeliver($batchId)
+    {
+        $batchId = intval($batchId);
+        $batch = Db::name('selfie_pick_batch')->where('id', $batchId)->find();
+        if (!$batch) return false;
+        if (intval($batch['status']) == 1) return true; // 已结算（回调重复/并发幂等）
+        $updated = Db::name('selfie_pick_batch')->where('id', $batchId)->where('status', 0)->update([
+            'status' => 1, 'paidtime' => time(),
+        ]);
+        if (!$updated) return true; // 并发已被其他请求推进
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)$batch['item_ids'])))));
+        if (!count($ids)) return true;
+        $aid = intval($batch['aid']);
+        $mid = intval($batch['mid']);
+        $privacyVersion = (string)Db::name('selfie_set')->where('aid', $aid)->value('privacy_version');
+        foreach ($ids as $pickId) {
+            // 乐观锁成片售出：仅 1待付款 可成交（并发重复购买/已售防护）
+            $ok = Db::name('selfie_pick')->where('aid', $aid)->where('id', $pickId)
+                ->where('status', 1)->update([
+                    'status' => 2, 'mid' => $mid, 'batch_id' => $batchId, 'payorderid' => intval($batch['payorderid']),
+                ]);
+            if (!$ok) continue;
+            $pick = Db::name('selfie_pick')->where('id', $pickId)->find();
+            if (!$pick || empty($pick['output_path'])) continue;
+            // 关联顾客账户：selfie_order 行（状态机口径 status=3 完成），复用现有签名 URL 下载
+            $orderNum = 'S' . (string)$pick['picknum']; // 选片编号全局唯一，映射订单号保唯一
+            Db::name('selfie_order')->insert([
+                'aid'             => $aid,
+                'bid'             => intval($batch['bid']),
+                'md'              => intval($batch['md']),
+                'mid'             => $mid,
+                'capture_id'      => intval($pick['capture_id']),
+                'template_id'     => intval($pick['template_id']),
+                'template_name'   => (string)$pick['template_name'],
+                'workflow_id'     => (string)$pick['workflow_id'],
+                'params'          => (string)$pick['params'],
+                'ordernum'        => $orderNum,
+                'payorderid'      => intval($batch['payorderid']),
+                'price'           => 0, // 款项已在批次支付，行不再计价
+                'point_cost'      => 0,
+                'status'          => 3,
+                'output_path'     => (string)$pick['output_path'],
+                'output_meta'     => (string)$pick['output_meta'],
+                'trigger_time'    => time(),
+                'finish_time'     => time(),
+                'privacy_version' => $privacyVersion,
+                'consent_time'    => time(),
+                'createtime'      => time(),
+            ]);
+        }
+        writeLog('selfie pick batch delivered batch=' . $batchId . ' mid=' . $mid, 'selfie');
+        return true;
+    }
+
     // ================== 内部方法 ==================
 
     /**
@@ -428,9 +677,11 @@ class ApiSelfie extends ApiCommon
     {
         $order = Db::name('selfie_order')->where('id', $orderId)->find();
         if (!$order || $order['status'] != 0) return false;
-        Db::name('selfie_order')->where('id', $orderId)->update([
+        // 乐观锁：支付回调与前端 paynotify 并发时只允许一个请求推进并触发生成
+        $updated = Db::name('selfie_order')->where('id', $orderId)->where('status', 0)->update([
             'status' => 1, 'trigger_time' => time(),
         ]);
+        if (!$updated) return false;
         self::_asyncTrigger($order['aid'], $orderId);
         return true;
     }
@@ -519,12 +770,19 @@ class ApiSelfie extends ApiCommon
             if ($img) {
                 $p = $this->_savePrivateImage($img['data'], $img['mime']);
                 if ($p !== false) {
-                    Db::name('selfie_order')->where('id', $orderId)->update([
+                    $updated = Db::name('selfie_order')->where('id', $orderId)->where('status', 2)->update([
                         'status' => 3, 'output_path' => $p, 'job_id' => $job['id'],
+                        'output_meta' => json_encode([
+                            'mime' => $img['mime'], 'width' => $img['width'], 'height' => $img['height'],
+                        ], JSON_UNESCAPED_UNICODE),
                         'finish_time' => time(), 'error_msg' => '',
                     ]);
-                    writeLog('selfie order recovered id=' . $orderId . ' job=' . $job['id'], 'selfie');
-                    return;
+                    if ($updated) {
+                        writeLog('selfie order recovered id=' . $orderId . ' job=' . $job['id'], 'selfie');
+                        return;
+                    }
+                    // 并发恢复/人工退款已改变状态，不覆盖且不留孤立成品
+                    @unlink(ROOT_PATH . $p);
                 }
             }
             $this->_failRefund($order, '引擎已完成但产物提取失败');
@@ -544,21 +802,14 @@ class ApiSelfie extends ApiCommon
     private function _failRefund($order, $msg)
     {
         $orderId = intval($order['id']);
-        Db::name('selfie_order')->where('id', $orderId)->update([
+        // 仅生成中可失败收尾；并发恢复/人工退款已推进状态时不再覆盖
+        $updated = Db::name('selfie_order')->where('id', $orderId)->where('status', 2)->update([
             'status' => 4, 'error_msg' => mb_substr($msg, 0, 480), 'finish_time' => time(),
         ]);
-        $pointCost = intval(isset($order['point_cost']) ? $order['point_cost'] : 0);
-        if ($pointCost > 0 && intval($order['refund_status']) == 0) {
-            $rs = \app\common\Member::addAiToken($this->aid, intval($order['mid']), $pointCost, 'refund', 'ot_selfie', $orderId, '自拍生成失败退点', (string)$order['ordernum']);
-            if (is_array($rs) && $rs['status'] == 1) {
-                Db::name('selfie_order')->where('id', $orderId)->update(['refund_status' => 1, 'refund_time' => time(), 'status' => 5]);
-            } else {
-                Db::name('selfie_order')->where('id', $orderId)->update(['refund_status' => 2]);
-            }
-        } elseif (intval($order['refund_status']) == 0 && floatval($order['price']) <= 0) {
-            Db::name('selfie_order')->where('id', $orderId)->update(['refund_status' => 1, 'refund_time' => time(), 'status' => 5]);
-        }
+        if (!$updated) return;
         writeLog('selfie order fail-refund id=' . $orderId . ' msg=' . $msg, 'selfie');
+        // 与 webhook 共用退款实现，保证金额单补偿路径也能原路退款
+        \app\controller\ApiSelfieWebhook::autoRefund($order);
     }
 
     /** 成品落私有目录（与 ApiSelfieWebhook::_savePrivateImage 同源，魔数校验） */
@@ -608,6 +859,63 @@ class ApiSelfie extends ApiCommon
         }
         unset($t);
         return $tpls;
+    }
+
+    /**
+     * 相册组列表：最近 30 张抓拍及其待付款成片（无待付款成片的组不展示，已售组自动退场）
+     * @param int $md 门店
+     * @param int $onlyCaptureId 仅取该抓拍（人像识别播放命中场景）
+     */
+    private function _albumGroups($md, $onlyCaptureId = 0)
+    {
+        $secret = (string)Db::name('selfie_set')->where('aid', $this->aid)->value('webhook_secret');
+        $q = Db::name('selfie_capture')->where('aid', $this->aid)->where('md', $md)->where('isdel', 0);
+        if ($onlyCaptureId > 0) $q->where('id', $onlyCaptureId);
+        $caps = $q->order('id desc')->limit(30)->select()->toArray();
+        if (!count($caps)) return [];
+        $capIds = array_column($caps, 'id');
+        $picks = Db::name('selfie_pick')->where('aid', $this->aid)->where('capture_id', 'in', $capIds)
+            ->where('status', 1)->where('isdel', 0)
+            ->field('id,capture_id,template_name,price,wm_path')->order('id asc')->select()->toArray();
+        $pickMap = [];
+        foreach ($picks as $pk) {
+            $pickMap[intval($pk['capture_id'])][] = [
+                'id'            => intval($pk['id']),
+                'template_name' => (string)$pk['template_name'],
+                'price'         => floatval($pk['price']),
+                'wm_url'        => $pk['wm_path'] ? PRE_URL . '/' . ltrim($pk['wm_path'], '/') : '',
+            ];
+        }
+        $groups = [];
+        foreach ($caps as $c) {
+            $cid = intval($c['id']);
+            if (empty($pickMap[$cid])) continue; // 无待付款成片不进轮播
+            $groups[] = [
+                'capture_id' => $cid,
+                'wm_url'     => $c['wm_path'] ? PRE_URL . '/' . ltrim($c['wm_path'], '/') : '',
+                'createtime' => intval($c['createtime']),
+                'token'      => $this->_pickToken($md, $cid, $secret),
+                'picks'      => $pickMap[$cid],
+            ];
+        }
+        return $groups;
+    }
+
+    /** 选片页 token（防枚举）：substr(md5(secret|aid|md|capture_id),0,12) */
+    private function _pickToken($md, $captureId, $secret)
+    {
+        return substr(md5($secret . '|' . intval($this->aid) . '|' . intval($md) . '|' . intval($captureId)), 0, 12);
+    }
+
+    /** 选片 token 校验（hash_equals 防时序）：合法返回 capture_id，非法返回 0 */
+    private function _pickTokenVerify($md, $captureId, $token)
+    {
+        $captureId = intval($captureId);
+        if ($captureId <= 0 || strlen((string)$token) !== 12) return 0;
+        $secret = (string)Db::name('selfie_set')->where('aid', $this->aid)->value('webhook_secret');
+        if ($secret === '') return 0;
+        $expect = substr(md5($secret . '|' . intval($this->aid) . '|' . intval($md) . '|' . $captureId), 0, 12);
+        return hash_equals($expect, (string)$token) ? $captureId : 0;
     }
 
     /** 取当前会员自己的订单（aid+mid 隔离红线） */

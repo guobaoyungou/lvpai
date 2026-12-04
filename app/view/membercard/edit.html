@@ -70,7 +70,7 @@
 								<div style="width:100%;height:580px;background:#fff;overflow-y:scroll;" class="hyk-silider">
 									<div class="hyk-top">
 										<div class="hyk-box" bind-data="bg_type" style="background:{if $info['bg_type']==0}{$info.color}{else}url({$info.background_pic_url}){/if}">
-											<img src="{if $info['logo_url']}{$info['logo_url']}{else}__STATIC__/images/logo.png{/if}" class="hyk-logo" bind-data="logo_url"/>
+											<img src="{if $info['logo_url']}{$info['logo_url']}{else}{:brandLogo()}{/if}" class="hyk-logo" bind-data="logo_url"/>
 											<span class="hyk-sp1" bind-data="brand_name">{$info.brand_name}</span>
 											<span class="hyk-sp2" bind-data='title'>{$info.title}</span>
 											<span class="hyk-sp3">1234 5678 9000</span>

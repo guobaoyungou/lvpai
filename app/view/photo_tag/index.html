@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>适合标签</title>
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  {include file="public/css"/}
+</head>
+<body>
+  <div class="layui-fluid">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-card">
+				<div class="layui-card-header">
+					<span class="breadcrumb_item">创作</span>
+					<span class="margin-5">/</span>
+					<span class="breadcrumb_item2">适合标签</span>
+				</div>
+				<div class="layui-card-body">
+					<div class="flex-between layui-option-but align-center">
+						<div class="layui-col-md8">
+							<button class="layui-btn layui-btn-sm layui-btn-primary" id="btn-tag-refresh">刷新</button>
+						</div>
+						<a class="layui-btn" href="javascript:void(0)" onclick="openmax('{:url('edit')}')">添加标签</a>
+					</div>
+					<div class="layui-col-md12">
+						<table id="tag-table" lay-filter="tag-table"></table>
+					</div>
+				</div>
+			</div>
+    </div>
+  </div>
+	{include file="public/js"/}
+	<script>
+	var renderTagTable = '';
+	layui.use(['layer', 'table'], function () {
+		var layer = layui.layer;
+		var table = layui.table;
+		//标签列表（数据源 PhotoTag/index AJAX）
+		renderTagTable = function () {
+			table.reload('tag-table', { url: "{$Request.url}" });
+		};
+		table.render({
+			elem: '#tag-table',
+			id: 'tag-table',
+			url: "{$Request.url}",
+			page: false,
+			cols: [[
+				{ type: "checkbox" },
+				{ field: 'id', title: 'ID', width: 70 },
+				{ field: 'name', title: '标签名称', minWidth: 200 },
+				{ field: 'theme_count', title: '被主题引用', width: 110, templet: function (d) {
+					return d.theme_count > 0 ? '<span style="color:#10b981;font-weight:600">'+d.theme_count+'</span>' : '0';
+				}},
+				{ field: 'sort', title: '序号', width: 70, sort: true },
+				{ field: 'status', title: '状态', width: 80, templet: function (d) {
+					return d.status == 1 ? '<span class="status-btn status-green">启用</span>' : '<span class="status-btn status-red">停用</span>';
+				}},
+				{ field: 'operation', title: '操作', templet: function (d) {
+					var html = '';
+					html += '<button class="table-btn" onclick="openmax(\'{:url(\'edit\')}/id/' + d.id + '\')">编辑</button>';
+					html += '<button class="table-btn" onclick="tagDel(' + d.id + ')">删除</button>';
+					html += '<button class="table-btn" onclick="tagSetst(' + d.id + ',' + d.status + ')">' + (d.status == 1 ? '停用' : '启用') + '</button>';
+					return html;
+				}, width: 220 }
+			]],
+			done: function () { }
+		});
+		$('#btn-tag-refresh').click(function () { renderTagTable(); });
+	})
+
+	//标签删除（服务端校验主题引用）
+	function tagDel(id) {
+		var ids = [];
+		if (id == 0) {
+			var checkData = layui.table.checkStatus('tag-table').data;
+			if (checkData.length === 0) return layer.msg('请选择数据');
+			for (var i = 0; i < checkData.length; i++) ids.push(checkData[i]['id']);
+		} else { ids.push(id); }
+		layer.confirm('确定要删除所选标签吗？删除后无法恢复！', { icon: 7, title: '操作确认' }, function (index) {
+			layer.close(index);
+			var load = layer.load();
+			$.post("{:url('del')}", { ids: ids }, function (data) {
+				layer.close(load);
+				dialog(data.msg, data.status);
+				if (data.status == 1) renderTagTable();
+			});
+		});
+	}
+	//标签启停
+	function tagSetst(id, st) {
+		var to = st == 1 ? 0 : 1;
+		$.post("{:url('setst')}", { id: id, st: to }, function (data) {
+			dialog(data.msg, data.status);
+			if (data.status == 1) renderTagTable();
+		});
+	}
+	</script>
+	{include file="public/copyright"/}
+</body>
+</html>

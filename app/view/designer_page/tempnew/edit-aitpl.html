@@ -16,22 +16,83 @@
 		</div>
 		<span class="layui-form-mid layui-word-aux" style="float: left;">横排滑动：一屏约两个卡片，左右滑动查看更多；瀑布流：双列交错展示</span>
 	</div>
+	<div class="layui-title">内容类型</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">内容类型</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_aitpltype" value="template" ng-model="Edit.params.aitpltype" ng-change="getaitpl(Edit.id)" title="普通模板"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_aitpltype" value="theme" ng-model="Edit.params.aitpltype" ng-change="getaitpl(Edit.id)" title="主题模板"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">普通模板点击进入单个模板详情；主题模板点击进入主题详情，可多选模板后统一下单</span>
+	</div>
 	<div class="layui-title">模板设置</div>
 	<div class="layui-form-item">
 		<div class="layui-form-label">模板来源</div>
 		<div class="layui-input-inline">
 			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="0" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" title="手动选择"/>
-			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="1" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" title="全部上架模板"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="1" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" ng-show="Edit.params.aitpltype != 'theme'" title="自动跟随"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_aitplfrom" value="1" ng-model="Edit.params.aitplfrom" ng-change="getaitpl(Edit.id)" ng-show="Edit.params.aitpltype == 'theme'" title="自动跟随"/>
 		</div>
-		<span class="layui-form-mid layui-word-aux" style="float: left;">手动选择：从已上架的AI照片模板中挑选；全部上架模板：自动展示，新增模板自动出现</span>
+		<span class="layui-form-mid layui-word-aux" ng-show="Edit.params.aitpltype != 'theme'" style="float: left;">手动选择：从已上架的AI照片模板中挑选；自动跟随：按下方条件自动展示，新增符合条件的模板自动出现</span>
+		<span class="layui-form-mid layui-word-aux" ng-show="Edit.params.aitpltype == 'theme'" style="float: left;">手动选择：从已上架的主题模板中挑选；自动跟随：按下方条件自动展示，新增符合条件的主题自动出现</span>
 	</div>
 	<div ng-show="Edit.params.aitplfrom == '1'">
+		{if $bid==0}
+		<div class="layui-form-item">
+			<div class="layui-form-label">所属商家</div>
+			<div class="layui-input-inline">
+				<select class="layui-input" style="width:200px;-webkit-appearance:menulist" lay-ignore ng-model="Edit.params.bid" ng-change="getaitpl(Edit.id)">
+					<option value="">全部商家</option>
+					<option value="0">自营</option>
+					{if !$type}
+					{foreach $aitplbnlist as $bv}
+						<option value="{$bv['id']}">{$bv['name']}</option>
+					{/foreach}
+					{/if}
+				</select>
+			</div>
+		</div>
+		{/if}
+		<div class="layui-form-item">
+			<div class="layui-form-label">模板分类</div>
+			<div class="layui-input-inline">
+				<select class="layui-input" style="width:200px;-webkit-appearance:menulist" lay-ignore ng-model="Edit.params.category" ng-change="getaitpl(Edit.id)">
+					<option value="">全部分类</option>
+					{if !$type}
+					{foreach $aitplcatelist as $cv}
+						<option value="{$cv['id']}">{$cv['name']}</option>
+						{foreach $cv['child'] as $v}
+						<option value="{$v['id']}">&nbsp;&nbsp;&nbsp;{$v['name']}</option>
+						{foreach $v['child'] as $v2}
+						<option value="{$v2['id']}"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{$v2['name']}</option>
+						{/foreach}
+						{/foreach}
+					{/foreach}
+					{/if}
+				</select>
+			</div>
+			<span class="layui-form-mid layui-word-aux" style="float: left;">选择一级分类将自动包含其启用子分类</span>
+		</div>
+		<div class="layui-form-item" ng-show="Edit.params.aitpltype == 'theme'">
+			<div class="layui-form-label">模板分组</div>
+			<div class="layui-input-inline" style="border-radius: 0;">
+				<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.group['all']" ng-change="getaitpl(Edit.id)" title="所有分组">
+				<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.group[0]" ng-change="getaitpl(Edit.id)" title="无分组">
+				{if !$type}
+				{foreach $aitplglist as $g}
+				<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.group[{$g['id']}]" ng-change="getaitpl(Edit.id)" title="{$g['name']}">
+				{/foreach}
+				{/if}
+			</div>
+			<span class="layui-form-mid layui-word-aux" style="float: left;">分组取自主题模板编辑页的「商品分组」，仅主题模板支持</span>
+		</div>
 		<div class="layui-form-item">
 			<div class="layui-form-label">排序方式</div>
 			<div class="layui-input-inline">
 				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="sort" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="默认"/>
 				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="createtimedesc" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="创建时间↓"/>
 				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="createtime" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="创建时间↑"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="sales" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" ng-show="Edit.params.aitpltype == 'theme'" title="销量"/>
 				<input class="radio" type="radio" name="{{Edit.id}}_sortby" value="rand" ng-model="Edit.params.sortby" ng-change="getaitpl(Edit.id)" title="随机"/>
 			</div>
 		</div>
@@ -40,14 +101,30 @@
 			<div class="layui-input-inline">
 				<input class="layui-input" ng-model="Edit.params.proshownum" ng-blur="getaitpl(Edit.id)"/>
 			</div>
+			<span class="layui-form-mid layui-word-aux" style="float: left;">自动跟随模式下最多展示的模板数量</span>
+		</div>
+		<div class="layui-form-item">
+			<div class="layui-form-label">分页加载</div>
+			<div class="layui-input-inline">
+				<input class="radio" type="radio" name="{{Edit.id}}_pagination" value="1" ng-model="Edit.params.pagination" title="开启" ng-change="getaitpl(Edit.id)"/>
+				<input class="radio" type="radio" name="{{Edit.id}}_pagination" value="0" ng-model="Edit.params.pagination" title="关闭" ng-change="getaitpl(Edit.id)"/>
+			</div>
+			<div class="layui-form-mid layui-word-aux" style="float: left;">开启后，模板将按照每页20个进行分页加载。页面到达底部时上拉加载触发分页；同一个页面仅支持一个组件分页加载。注：选项卡不支持分页加载；下方不能有其它组件，否则无法触发分页加载</div>
 		</div>
 	</div>
 	<div ng-show="Edit.params.aitplfrom == '0'">
 		<div class="layui-form-item">
 			<div class="layui-form-label" style="width:100%">选择模板（再次点击取消选择，选择后列表实时更新）</div>
 			<div class="layui-input-inline" style="border-radius: 0;padding: 2px;width:100%">
-				<div ng-repeat="tpl in tpllist" style="float:left;width:33.3%;">
-					<input class="checkbox" type="checkbox" lay-skin="primary" value="{{tpl.id}}" title="{{tpl.name}}" ng-model="Edit.params.aitplsel[tpl.id]" ng-change="getaitpl(Edit.id)"/>
+				<div ng-show="Edit.params.aitpltype != 'theme'">
+					<div ng-repeat="tpl in tpllist" style="float:left;width:33.3%;">
+						<input class="checkbox" type="checkbox" lay-skin="primary" value="{{tpl.id}}" title="{{tpl.name}}" ng-model="Edit.params.aitplsel[tpl.id]" ng-change="getaitpl(Edit.id)"/>
+					</div>
+				</div>
+				<div ng-show="Edit.params.aitpltype == 'theme'">
+					<div ng-repeat="tpl in themelist" style="float:left;width:33.3%;">
+						<input class="checkbox" type="checkbox" lay-skin="primary" value="{{tpl.id}}" title="{{tpl.name}}" ng-model="Edit.params.aitplthemesel[tpl.id]" ng-change="getaitpl(Edit.id)"/>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -58,17 +135,47 @@
 				</div>
 				<div class="dsn-panel-editor-line-right">
 					<div class="layui-form-item manual-selection-item">
-						<div class="layui-form-label">模板名称</div>
+						<div class="layui-form-label">{{Edit.params.aitpltype == 'theme' ? '主题名称' : '模板名称'}}</div>
 						<div class="layui-form-mid layui-input-inline">{{good.name}}</div>
 					</div>
 					<div class="layui-form-item manual-selection-item">
-						<div class="layui-form-label">模板价格</div>
+						<div class="layui-form-label">{{Edit.params.aitpltype == 'theme' ? '主题基础价' : '模板价格'}}</div>
 						<div class="layui-form-mid layui-input-inline">{{good.pricetxt}}</div>
 					</div>
 				</div>
 			</div>
 		</div>
-		<div style="line-height: 30px; text-align: center; color: #999; font-size: 12px" ng-show="!Edit.data || Edit.data.length == 0">尚未选择AI模板</div>
+		<div style="line-height: 30px; text-align: center; color: #999; font-size: 12px" ng-show="!Edit.data || Edit.data.length == 0">{{Edit.params.aitpltype == 'theme' ? '尚未选择主题模板' : '尚未选择AI模板'}}</div>
+	</div>
+	<div class="layui-form-item" ng-show="Edit.params.aitpltype == 'theme'">
+		<div class="layui-form-label">筛选功能</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_filteron" value="1" ng-model="Edit.params.filteron" title="开启"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_filteron" value="0" ng-model="Edit.params.filteron" title="关闭"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">开启后卡片列表上方显示筛选条，用户可按条件快速筛选主题模板；数据较多时建议同时开启分页加载，筛选时按条件从服务端重新加载</span>
+	</div>
+	<div class="layui-form-item" ng-show="Edit.params.aitpltype == 'theme' && Edit.params.filteron == '1'">
+		<div class="layui-form-label">筛选条件</div>
+		<div class="layui-input-inline" style="border-radius: 0;">
+			<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.filtercate" ng-true-value="'1'" ng-false-value="'0'" title="按分类筛选"/>
+			<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.filtergroup" ng-true-value="'1'" ng-false-value="'0'" title="按分组筛选"/>
+			<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.filtertag" ng-true-value="'1'" ng-false-value="'0'" title="按适合标签筛选"/>
+			<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.filterlocation" ng-true-value="'1'" ng-false-value="'0'" title="按模板地点筛选"/>
+			<input class="checkbox" type="checkbox" lay-skin="primary" ng-model="Edit.params.filtermedia" ng-true-value="'1'" ng-false-value="'0'" title="按媒体类型筛选"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">可多选；筛选项自动取当前组件范围内主题实际数据。注：仅主题模板支持；分组取自主题编辑页的「商品分组」，适合标签取自后台「AI照相馆-适合标签」管理，地点取自主题编辑页「模板地点」的城市，媒体类型取主题的 photo/video/music</span>
+	</div>
+	<div class="layui-form-item" ng-show="Edit.params.aitpltype == 'theme' && Edit.params.filteron == '1'">
+		<div class="layui-form-label">维度顺序与名称</div>
+		<div class="layui-input-inline" style="width:560px;border-radius:0;">
+			<div ng-repeat="dim in ['cate','group','tag','location','media'] track by dim" style="display:flex;align-items:center;margin-bottom:6px;">
+				<span style="flex:0 0 70px;font-size:12px;color:#666;">{{({cate:'分类',group:'分组',tag:'适合标签',location:'地点',media:'媒体类型'})[dim]}}</span>
+				<input type="text" class="layui-input" style="flex:1;height:30px;line-height:30px;" ng-model="Edit.params.filterlabels[dim]" placeholder="{{({cate:'分类',group:'分组',tag:'适合',location:'地点',media:'媒体'})[dim]}}（默认）"/>
+				<input type="number" class="layui-input" style="flex:0 0 80px;width:80px;height:30px;line-height:30px;margin-left:6px;" ng-model="Edit.params.filterweights[dim]" ng-change="sortFilterDims(Edit)" placeholder="序号" title="显示顺序：序号越大越靠前"/>
+			</div>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">右侧序号为显示顺序：序号越大越排在 C 端筛选条前面，同序号按默认顺序；名称留空用默认名。仅上方已勾选的维度会呈现给 C 端用户</span>
 	</div>
 	<div class="layui-form-item">
 		<div class="layui-form-label">模板名称</div>
@@ -83,6 +190,14 @@
 			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="1" ng-model="Edit.params.showprice" title="显示"/>
 			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="0" ng-model="Edit.params.showprice" title="不显示"/>
 		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">视频角标</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showvideo" value="1" ng-model="Edit.params.showvideo" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showvideo" value="0" ng-model="Edit.params.showvideo" title="不显示"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">视频类型模板封面右上角的「视频」角标</span>
 	</div>
 	<div class="layui-form-item">
 		<div class="flex">

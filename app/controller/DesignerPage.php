@@ -119,8 +119,12 @@ class DesignerPage extends Common
             $id = input('post.id/d');
             $content = input('post.content');
             $pageinfo = input('post.pageinfo');
+            $expectedUpdatetime = input('post.updatetime/d', 0);
             if($id){
                 $designerpage = Db::name('designerpage')->where('aid',aid)->where('bid',bid)->where('id',$id)->find();
+                if($designerpage && $expectedUpdatetime > 0 && intval($designerpage['updatetime']) !== $expectedUpdatetime){
+                    return json(['status' => 0, 'msg' => '页面已被其他管理员更新，请刷新后重新编辑']);
+                }
                 }
             $info = array();
             try {
@@ -141,7 +145,14 @@ class DesignerPage extends Common
             $info['updatetime'] = time();
 
             if($designerpage){
-                Db::name('designerpage')->where('aid',aid)->where('bid',bid)->where('id',$designerpage['id'])->update($info);
+                $query = Db::name('designerpage')->where('aid',aid)->where('bid',bid)->where('id',$designerpage['id']);
+                if($expectedUpdatetime > 0) $query->where('updatetime', $expectedUpdatetime);
+                $updated = $query->update($info);
+                if(!$updated){
+                    $current = Db::name('designerpage')->where('aid',aid)->where('bid',bid)->where('id',$designerpage['id'])->find();
+                    $sameContent = $current && $current['content'] === $info['content'] && $current['pageinfo'] === $info['pageinfo'];
+                    if(!$sameContent) return json(['status' => 0, 'msg' => '页面已被其他管理员更新，请刷新后重新编辑']);
+                }
                 $pageid = $designerpage['id'];
                 \app\common\System::plog('编辑自定义页面'.$pageid);
             }else{
@@ -200,8 +211,86 @@ class DesignerPage extends Common
             if($tv['cover']) $tpllist[$tk]['cover'] = PRE_URL.'/'.ltrim($tv['cover'],'/');
         }
         View::assign('tpllist',$tpllist);
+        //AI主题模板列表（页面设计-AI组件-主题模板手动选择用）
+        $themelist = Db::name('photo_theme')->Field('id,name,description,cover,base_price,included_count,extra_price,status')->where('aid',aid)->where('bid',bid)->where('status',1)->order('sort desc,id asc')->select()->toArray();
+        $themelist = $this->fillThemeCovers($themelist);
+        foreach($themelist as $tk=>$tv){
+            $themelist[$tk]['base_price'] = floatval($tv['base_price']);
+            $themelist[$tk]['extra_price'] = floatval($tv['extra_price']);
+            $themelist[$tk]['included_count'] = intval($tv['included_count']);
+            $themelist[$tk]['price'] = $themelist[$tk]['base_price'];
+            $themelist[$tk]['pricetxt'] = '基础价 ¥'.number_format($themelist[$tk]['base_price'],2).' 含'.$themelist[$tk]['included_count'].'个';
+            $themelist[$tk]['media_type'] = 'photo';
+            $themelist[$tk]['category'] = 'theme';
+            if($tv['cover']) $themelist[$tk]['cover'] = PRE_URL.'/'.ltrim($tv['cover'],'/');
+        }
+        View::assign('themelist',$themelist);
+        $this->assignAitplPanelData();
         return View::fetch();
     }
+    /** AI模板组件自动跟随面板数据：照片模板分类树/商家/模板分组（editnew 与 designer_tab 两套编辑器共用）。 */
+    private function assignAitplPanelData()
+    {
+        //照片模板分类（启用状态，最多三级，结构与商城商品分类面板一致）
+        $aitplcatelist = Db::name('photo_category')->Field('id,name')->where('aid',aid)->where('status',1)->where('pid',0)->order('sort desc,id')->select()->toArray();
+        foreach($aitplcatelist as $k=>$v){
+            $child = Db::name('photo_category')->Field('id,name')->where('aid',aid)->where('status',1)->where('pid',$v['id'])->order('sort desc,id')->select()->toArray();
+            foreach($child as $k2=>$v2){
+                $child2 = Db::name('photo_category')->Field('id,name')->where('aid',aid)->where('status',1)->where('pid',$v2['id'])->order('sort desc,id')->select()->toArray();
+                $child[$k2]['child'] = $child2;
+            }
+            $aitplcatelist[$k]['child'] = $child;
+        }
+        View::assign('aitplcatelist',$aitplcatelist);
+        //商家列表（所属商家筛选用，面板仅平台管理员显示）
+        $aitplbnlist = Db::name('business')->Field('id,name')->where('aid',aid)->where('status',1)->order('sort desc,id desc')->select()->toArray();
+        View::assign('aitplbnlist',$aitplbnlist);
+        //模板分组（取自主题模板编辑页的商品分组）
+        $aitplglist = Db::name('shop_group')->Field('id,name')->where('aid',aid)->order('sort desc,id')->select()->toArray();
+        View::assign('aitplglist',$aitplglist);
+    }
+    /** AI模板组件：取分类及其全部启用子分类ID（photo_category 栈式展开，与前台渲染器同口径）。 */
+    private function getAitplCateIds($cateId)
+    {
+        $cateId = intval($cateId);
+        $ids = [];
+        if($cateId > 0){
+            $ids[] = $cateId;
+            $pidMap = Db::name('photo_category')->where('aid',aid)->where('status',1)->column('pid','id');
+            $stack = [$cateId];
+            while($stack){
+                $pid = array_pop($stack);
+                foreach($pidMap as $cid=>$cpid){
+                    if($cpid == $pid && !in_array($cid,$ids)){
+                        $ids[] = $cid;
+                        $stack[] = $cid;
+                    }
+                }
+            }
+        }
+        return $ids;
+    }
+    /** 装修编辑器的主题预览同样使用当前可选模板的第一张封面。 */
+    private function fillThemeCovers($themes)
+    {
+        $ids = array_map('intval', array_column($themes, 'id'));
+        $covers = [];
+        if ($ids) {
+            $rows = Db::name('photo_template')->alias('t')
+                ->join('photo_theme_template rel', 'rel.template_id=t.id')
+                ->join('photo_theme th', 'th.id=rel.theme_id')
+                ->where('rel.aid', aid)->where('rel.theme_id', 'in', $ids)
+                ->where('th.aid', aid)->where('t.aid', aid)->whereRaw('t.bid=th.bid')
+                ->where('t.status', 1)->where('t.media_type', 'photo')->where('t.photo_count', 1)
+                ->where('t.cover', '<>', '')->field('rel.theme_id,t.cover')
+                ->order('t.sort desc,t.id asc')->select()->toArray();
+            foreach ($rows as $row) if (!isset($covers[$row['theme_id']])) $covers[$row['theme_id']] = $row['cover'];
+        }
+        foreach ($themes as &$theme) $theme['cover'] = isset($covers[$theme['id']]) ? $covers[$theme['id']] : '';
+        unset($theme);
+        return $themes;
+    }
+
     private function prepareSplashAd(&$pageInfo)
     {
         $pageInfo = json_decode($pageInfo, true);
@@ -315,6 +404,21 @@ class DesignerPage extends Common
 		    if($tv['cover']) $tpllist[$tk]['cover'] = PRE_URL.'/'.ltrim($tv['cover'],'/');
 		}
 		View::assign('tpllist',$tpllist);
+		//AI主题模板列表（选项卡编辑器-AI组件-主题模板手动选择用）
+		$themelist = Db::name('photo_theme')->Field('id,name,description,cover,base_price,included_count,extra_price,status')->where('aid',aid)->where('bid',bid)->where('status',1)->order('sort desc,id asc')->select()->toArray();
+		$themelist = $this->fillThemeCovers($themelist);
+		foreach($themelist as $tk=>$tv){
+		    $themelist[$tk]['base_price'] = floatval($tv['base_price']);
+		    $themelist[$tk]['extra_price'] = floatval($tv['extra_price']);
+		    $themelist[$tk]['included_count'] = intval($tv['included_count']);
+		    $themelist[$tk]['price'] = $themelist[$tk]['base_price'];
+		    $themelist[$tk]['pricetxt'] = '基础价 ¥'.number_format($themelist[$tk]['base_price'],2).' 含'.$themelist[$tk]['included_count'].'个';
+		    $themelist[$tk]['media_type'] = 'photo';
+		    $themelist[$tk]['category'] = 'theme';
+		    if($tv['cover']) $themelist[$tk]['cover'] = PRE_URL.'/'.ltrim($tv['cover'],'/');
+		}
+		View::assign('themelist',$themelist);
+		$this->assignAitplPanelData();
 		
 		return View::fetch();
 	}
@@ -580,6 +684,15 @@ class DesignerPage extends Common
           $kclist[$k]['child'] = $child;
         }
         View::assign('kclist',$kclist);
+		//AI创作分组-AI工作台链接（NodeTool 聊天工作台直达 /chat?bare=1：bare 模式隐藏顶栏/侧栏外壳，仅显示「你想创建什么?」聊天界面）
+		$workbenchUrl = \photo\NodeToolClient::chatUrl(aid);
+		View::assign('nodetool_studio_url', $workbenchUrl ? $workbenchUrl . '?bare=1' : '');
+		//应用列表（启用中的创作应用，用于选择链接弹窗「应用」分组）
+		$applist = [];
+		if(getcustom('photo_module')){
+			$applist = Db::name('photo_app')->where('aid',aid)->where('status',1)->where('isdel',0)->order('sort desc,id asc')->field('id,code,name')->select()->toArray();
+		}
+		View::assign('applist',$applist);
 		if(bid != 0){
 			$bset = getBusinessSysset(aid);
             View::assign('bset',$bset);
@@ -636,6 +749,15 @@ class DesignerPage extends Common
 		View::assign('clist',$clist);
 		View::assign('glist',$glist);
 		View::assign('aclist',$aclist);
+		//AI创作分组-AI工作台链接（NodeTool 聊天工作台直达 /chat?bare=1：bare 模式隐藏顶栏/侧栏外壳，仅显示「你想创建什么?」聊天界面）
+		$workbenchUrl = \photo\NodeToolClient::chatUrl(aid);
+		View::assign('nodetool_studio_url', $workbenchUrl ? $workbenchUrl . '?bare=1' : '');
+		//应用列表
+		$applist = [];
+		if(getcustom('photo_module')){
+			$applist = Db::name('photo_app')->where('aid',aid)->where('status',1)->where('isdel',0)->order('sort desc,id asc')->field('id,code,name')->select()->toArray();
+		}
+		View::assign('applist',$applist);
 		return View::fetch();
 	}
 
@@ -859,47 +981,119 @@ class DesignerPage extends Common
             unset($dk);unset($dv);
 			return $result;
 		}
-        if(input('param.op') == 'selectaitpl'){//查询AI照片模板
+        if(input('param.op') == 'selectaitpl'){//查询AI照片模板或主题模板
             $where = [];
             $where[] = ['aid','=',aid];
             $where[] = ['status','=',1];
+            $type = input('post.type','template') === 'theme' ? 'theme' : 'template';
             $ids = input('post.ids');
+            //自动跟随筛选条件：所属商家/模板分类/模板分组（仅自动模式传入生效，手动选择不受影响）
+            $bidParam = input('post.bid','');
+            $cateParam = intval(input('post.category',0));
+            $groupParam = input('post.group/a',[]);
             $result = [];
             if($ids){
-                //手动选择：按模板ID保持所选顺序返回
                 $ids = json_decode($ids,true);
                 if(!is_array($ids)) $ids = [];
-                $ids = array_map('intval',$ids);
+                $ids = array_values(array_unique(array_filter(array_map('intval',$ids))));
             }
-            if($ids){
-                $list = Db::name('photo_template')->field('id,name,category,media_type,price,point_price,charge_mode,cover')->where($where)->where('id','in',$ids)->select()->toArray();
-                $tplmap = [];
-                foreach($list as $v){ $tplmap[$v['id']] = $v; }
-                foreach($ids as $tid){ if(isset($tplmap[$tid])) $result[] = $tplmap[$tid]; }
-            }else{
-                $sortby = input('post.sortby','sort');
-                $order = 'sort desc,id asc';
-                if($sortby=='createtimedesc') $order = 'id desc';
-                if($sortby=='createtime') $order = 'id asc';
-                if($sortby=='rand') $order = Db::raw('rand()');
-                $proshownum = intval(input('post.proshownum',6));
-                if($proshownum <= 0) $proshownum = 6;
-                $result = Db::name('photo_template')->field('id,name,category,media_type,price,point_price,charge_mode,cover')->where($where)->order($order)->limit($proshownum)->select()->toArray();
-            }
-            foreach($result as &$v){
-                $v['pic'] = $v['cover'] ? PRE_URL.'/'.ltrim($v['cover'],'/') : '';
-                $v['price'] = floatval($v['price']);
-                $v['point_price'] = intval($v['point_price']);
-                if($v['charge_mode']=='point'){
-                    $v['pricetxt'] = $v['point_price'].'积分';
-                }elseif($v['price']==0){
-                    $v['pricetxt'] = '免费';
+            if($type === 'theme'){
+                $field = 'id,name,description,cover,base_price,included_count,extra_price';
+                $query = Db::name('photo_theme')->field($field)->where($where)->where('bid',bid);
+                if($ids){
+                    $query->where('id','in',$ids);
                 }else{
-                    $v['pricetxt'] = '¥'.$v['price'];
+                    //自动跟随：所属商家/模板分类/模板分组筛选
+                    if($bidParam !== '' && $bidParam !== null) $query->where('bid',intval($bidParam));
+                    if($cateParam){
+                        $themeIds = Db::name('photo_theme_category')->where('aid',aid)->where('category_id','in',$this->getAitplCateIds($cateParam))->column('theme_id');
+                        $query->where('id','in',$themeIds ? $themeIds : [0]);
+                    }
+                    $gstr = [];
+                    if($groupParam && is_array($groupParam)){
+                        foreach($groupParam as $gid=>$istrue){
+                            if($istrue !== true && $istrue != 'true') continue;
+                            if($gid === 'all'){
+                                $gstr[] = "1=1";
+                            }elseif(intval($gid) == 0){
+                                $gstr[] = "(gid is null or gid='')";
+                            }else{
+                                $gstr[] = "find_in_set(".intval($gid).",gid)";
+                            }
+                        }
+                    }
+                    if($gstr) $query->whereRaw('('.implode(' or ',$gstr).')');
+                    $sortby = input('post.sortby','sort');
+                    $order = 'sort desc,id asc';
+                    if($sortby=='createtimedesc') $order = 'id desc';
+                    if($sortby=='createtime') $order = 'id asc';
+                    if($sortby=='sales') $order = 'sales desc,sort desc';
+                    if($sortby=='rand') $order = Db::raw('rand()');
+                    $proshownum = intval(input('post.proshownum',6));
+                    if($proshownum <= 0) $proshownum = 6;
+                    $query->order($order)->limit($proshownum);
                 }
+                $rows = $query->select()->toArray();
+                //主题封面不再单独存储，回填为关联单图模板的第一张封面（与 editnew 的 themelist 同口径）
+                $rows = $this->fillThemeCovers($rows);
+                $themeIds = array_column($rows,'id');
+                $counts = $themeIds ? Db::name('photo_theme_template')->where('aid',aid)->where('theme_id','in',$themeIds)->group('theme_id')->column('COUNT(*)','theme_id') : [];
+                $map = [];
+                foreach($rows as $row){
+                    $row['base_price'] = floatval($row['base_price']);
+                    $row['extra_price'] = floatval($row['extra_price']);
+                    $row['included_count'] = intval($row['included_count']);
+                    $row['template_count'] = isset($counts[$row['id']]) ? intval($counts[$row['id']]) : 0;
+                    $row['price'] = $row['base_price'];
+                    $row['pic'] = $row['cover'] ? PRE_URL.'/'.ltrim($row['cover'],'/') : '';
+                    $row['pricetxt'] = '基础价 ¥'.number_format($row['base_price'],2).' 含'.$row['included_count'].'个';
+                    $row['media_type'] = 'photo';
+                    $row['category'] = 'theme';
+                    $map[$row['id']] = $row;
+                }
+                if($ids){ foreach($ids as $tid){ if(isset($map[$tid])) $result[] = $map[$tid]; } }
+                else $result = array_values($map);
+            }else{
+                $field = 'id,name,category,media_type,price,point_price,charge_mode,cover';
+                $query = Db::name('photo_template')->field($field)->where($where);
+                if($ids){
+                    $query->where('id','in',$ids);
+                }else{
+                    //自动跟随：所属商家/模板分类筛选（photo_template 无分组与销量字段，相关条件仅主题模板支持）
+                    if($bidParam !== '' && $bidParam !== null) $query->where('bid',intval($bidParam));
+                    if($cateParam){
+                        $query->where('cate_id','in',$this->getAitplCateIds($cateParam));
+                    }
+                    $sortby = input('post.sortby','sort');
+                    $order = 'sort desc,id asc';
+                    if($sortby=='createtimedesc') $order = 'id desc';
+                    if($sortby=='createtime') $order = 'id asc';
+                    if($sortby=='rand') $order = Db::raw('rand()');
+                    $proshownum = intval(input('post.proshownum',6));
+                    if($proshownum <= 0) $proshownum = 6;
+                    $query->order($order)->limit($proshownum);
+                }
+                $rows = $query->select()->toArray();
+                $map = [];
+                foreach($rows as $row){
+                    $row['pic'] = $row['cover'] ? PRE_URL.'/'.ltrim($row['cover'],'/') : '';
+                    $row['price'] = floatval($row['price']);
+                    $row['point_price'] = intval($row['point_price']);
+                    if($row['charge_mode']=='point') $row['pricetxt'] = $row['point_price'].'积分';
+                    elseif($row['price']==0) $row['pricetxt'] = '免费';
+                    else $row['pricetxt'] = '¥'.$row['price'];
+                    $map[$row['id']] = $row;
+                }
+                if($ids){ foreach($ids as $tid){ if(isset($map[$tid])) $result[] = $map[$tid]; } }
+                else $result = array_values($map);
             }
-            unset($v);
             return $result;
+        }
+        if(input('param.op') == 'selectairecommend'){//AI推荐组件：画布预览取数（无用户上下文，通用热门排序）
+            $shownum = intval(input('post.shownum',6));
+            if($shownum <= 0) $shownum = 6;
+            $mediatype = input('post.mediatype','all');
+            return \app\common\render\AirecommendComponent::recommendRows(aid, $shownum, in_array($mediatype,['photo','video'],true)?$mediatype:'all', 0);
         }
         if(input('param.op') == 'selectRestaurantproduct'){//查询菜品
             $where = [];

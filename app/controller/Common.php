@@ -56,9 +56,14 @@ class Common extends Base
                 echojson(['status'=>-5,'msg'=>'请重新登录','url' => $url]);die();
             }
         }else{
-            if(!in_array($controller,array('login')) && !session("?ADMIN_LOGIN")){
+            if(!in_array(strtolower($controller),array('login')) && !session("?ADMIN_LOGIN")){
 				$logincodeurl = '';
-				header('Location:'.(string)url('login/index'.$logincodeurl));die;
+				$loginurl = (string)url('login/index'.$logincodeurl);
+				//未登录回跳：GET 页面请求附带来源地址，登录成功后回到原页面（保留门店参数等）
+				if($request->isGet() && !$request->isAjax()){
+					$loginurl .= '&fromurl='.rawurlencode($request->url(true));
+				}
+				header('Location:'.$loginurl);die;
             }
         }
 		$this->aid = session('ADMIN_AID');

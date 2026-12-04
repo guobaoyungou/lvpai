@@ -1562,7 +1562,7 @@ class ApiAuto extends BaseController
         //快递鸟订单接单超时处理
         $this->kdniaoExpressOrder();
 
-        //艺为AI照相馆：生成订单巡检（补偿触发+超时判失败+失败自动退款）
+        //AI照相馆：生成订单巡检（补偿触发+超时判失败+失败自动退款）
         if(getcustom('photo_module')){
             $this->photoOrderAutoCheck();
         }
@@ -1570,7 +1570,7 @@ class ApiAuto extends BaseController
 	}
 
     /**
-     * 艺为AI照相馆订单巡检（每分钟）：
+     * AI照相馆订单巡检（每分钟）：
      * 1) 待支付(status=0)已支付未确认（前端回跳丢失）→ 推进并触发
      * 2) 已支付待生成(status=1)超时未派发 → 补偿触发（限 retry_count<3）
      * 3) 生成中(status=2)超过 600s → 判定失败（execute 长超时/进程崩溃兜底）
@@ -1606,7 +1606,9 @@ class ApiAuto extends BaseController
             if($order['refund_status'] == 0){
                 $price = floatval($order['price']);
                 if($price <= 0){
-                    Db::name('photo_order')->where('id',$order['id'])->update(['refund_status'=>1,'refund_time'=>$time,'status'=>5]);
+                    if(!\app\controller\ApiPhoto::completePhotoRefund($order['id'])){
+                        Db::name('photo_order')->where('id',$order['id'])->update(['refund_status'=>2]);
+                    }
                     continue;
                 }
                 if($order['payorderid'] > 0){
@@ -1614,7 +1616,9 @@ class ApiAuto extends BaseController
                     if($payorder && $payorder['status'] == 1){
                         $rs = \app\common\Wxpay::refund($order['aid'],$payorder['platform'],$payorder['ordernum'],$payorder['money'],$order['price'],'AI照片生成超时自动退款',$order['bid'],$payorder);
                         if(is_array($rs) && $rs['status'] == 1){
-                            Db::name('photo_order')->where('id',$order['id'])->update(['refund_status'=>1,'refund_time'=>$time,'status'=>5]);
+                            if(!\app\controller\ApiPhoto::completePhotoRefund($order['id'])){
+                                Db::name('photo_order')->where('id',$order['id'])->update(['refund_status'=>2]);
+                            }
                         }else{
                             Db::name('photo_order')->where('id',$order['id'])->update(['refund_status'=>2,'error_msg'=>'退款失败:'.mb_substr(is_array($rs)?(string)$rs['msg']:'unknown',0,300)]);
                             \think\facade\Log::write('[photo] 超时退款失败 id='.$order['id'].' rs='.json_encode($rs,JSON_UNESCAPED_UNICODE),'photo');

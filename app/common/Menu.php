@@ -110,11 +110,21 @@ class Menu
 		//创作（AI 生成类业务：AI照相馆等）
 		$creation_child = [];
 		$creation_child[] = ['name'=>'AI照相馆模板','path'=>'PhotoTemplate/index','authdata'=>'PhotoTemplate/*'];
+		$creation_child[] = ['name'=>'主题模板','path'=>'PhotoTheme/index','authdata'=>'PhotoTheme/*'];
+		//批量生成：主题模板批量生产任务（模特池/配额/启停/断点续跑，执行器 photo:batchrun）
+		$creation_child[] = ['name'=>'批量生成','path'=>'PhotoBatch/index','authdata'=>'PhotoBatch/*'];
 		$creation_child[] = ['name'=>'AI照相馆订单','path'=>'PhotoOrder/index','authdata'=>'PhotoOrder/*'];
 		//工作流管理：新建/编辑在新标签页打开 NodeTool 画布（/editor/{id}）
 		$creation_child[] = ['name'=>'工作流','path'=>'PhotoWorkflow/index','authdata'=>'PhotoWorkflow/*'];
 		//创作分类：分类树（从 NodeTool 同步）+ 省市县景点地域标签
 		$creation_child[] = ['name'=>'创作分类','path'=>'PhotoCategory/index','authdata'=>'PhotoCategory/*'];
+		//适合标签：主题模板单选的人群标签（PhotoTheme.tag_id）
+		$creation_child[] = ['name'=>'适合标签','path'=>'PhotoTag/index','authdata'=>'PhotoTag/*'];
+		//应用：独立于主题模板体系的创作应用（复用 photo_order 生成/支付链路）
+		$app_child = [];
+		$app_child[] = ['name'=>'形象分析改造','path'=>'PhotoApp/settings','authdata'=>'PhotoApp/*'];
+		$app_child[] = ['name'=>'分析记录','path'=>'PhotoApp/analysisList','authdata'=>'PhotoApp/*'];
+		$creation_child[] = ['name'=>'应用','child'=>$app_child];
 		//自拍功能：门店抓拍→颖客扫码H5检索→生成交付（子模块灰度开关）
 		if(getcustom('selfie_module',$aid)){
 			$creation_child[] = ['name'=>'自拍设置','path'=>'SelfieSet/index','authdata'=>'SelfieSet/*'];

@@ -1,0 +1,153 @@
+<div class="dsn-panel-editor-title">AI推荐设置</div>
+<div class="dsn-panel-editor-content">
+	<div class="layui-form-item" style="margin-top: 15px;">
+		<div class="layui-form-label">与上方距离</div>
+		<div class="slider" min="-20" max="20" ng-model="Edit.params.margin_y"></div>
+		<span class="slider-span"><input ng-model="Edit.params.margin_y"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示数量</div>
+		<div class="layui-input-inline">
+			<input class="layui-input" ng-model="Edit.params.shownum" ng-blur="getairecommend(Edit.id)"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">最多展示的推荐模板数量</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">内容类型</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_mediatype" value="all" ng-model="Edit.params.mediatype" ng-change="getairecommend(Edit.id)" title="全部"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_mediatype" value="photo" ng-model="Edit.params.mediatype" ng-change="getairecommend(Edit.id)" title="图片模板"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_mediatype" value="video" ng-model="Edit.params.mediatype" ng-change="getairecommend(Edit.id)" title="视频模板"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">推荐内容区分图片模板与视频模板展示</span>
+	</div>
+	<div class="layui-title">推荐说明</div>
+	<div class="layui-form-mid layui-word-aux" style="float: left;padding: 0 0 10px 10px;line-height: 20px;">系统根据每位用户的兴趣偏好（历史创作模板分类）与模板热度自动排序推荐，每位用户看到的推荐内容不同；无浏览与创作记录的新用户按模板热度与默认排序推荐。画布中展示的是通用推荐结果。</div>
+	<div class="layui-title">显示设置</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">模板名称</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showname" value="1" ng-model="Edit.params.showname" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showname" value="0" ng-model="Edit.params.showname" title="不显示"/>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">模板价格</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="1" ng-model="Edit.params.showprice" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showprice" value="0" ng-model="Edit.params.showprice" title="不显示"/>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">热度文案</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showhot" value="1" ng-model="Edit.params.showhot" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showhot" value="0" ng-model="Edit.params.showhot" title="不显示"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">卡片上显示「N人制作过」真实完成量文案</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">视频角标</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showvideo" value="1" ng-model="Edit.params.showvideo" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showvideo" value="0" ng-model="Edit.params.showvideo" title="不显示"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">视频类型模板封面右上角的「视频」角标</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示互动栏</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showbar" value="1" ng-model="Edit.params.showbar" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showbar" value="0" ng-model="Edit.params.showbar" title="不显示"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">卡片右侧抖音式互动操作栏（头像/关注/点赞/评论/收藏/分享/音乐，点赞收藏带选中态）</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">视频自动播放</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_autoplay" value="1" ng-model="Edit.params.autoplay" title="开启"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_autoplay" value="0" ng-model="Edit.params.autoplay" title="关闭"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">开启后，模板配置了示例视频的视频模板卡片将在手机端静音循环自动播放（仿推荐流沉浸式体验）；未配置示例视频时自动降级为封面加角标展示</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">跳转按钮</div>
+		<div class="layui-input-inline">
+			<input class="radio" type="radio" name="{{Edit.id}}_showbtn" value="1" ng-model="Edit.params.showbtn" title="显示"/>
+			<input class="radio" type="radio" name="{{Edit.id}}_showbtn" value="0" ng-model="Edit.params.showbtn" title="不显示"/>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">卡片底部跳转模板详情页的按钮</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">按钮文案</div>
+		<div class="layui-input-inline">
+			<input class="layui-input" ng-model="Edit.params.btntxt"/>
+		</div>
+	</div>
+	<div class="layui-form-item">
+		<div class="flex">
+			<div class="layui-form-label">模板块圆角</div>
+			<div class="slider" min="0" max="50" ng-model="Edit.params.probgradius"></div>
+			<span class="slider-span"><input ng-model="Edit.params.probgradius"/> px</span>
+		</div>
+		<span class="layui-form-mid layui-word-aux" style="float: left;">提示：每个推荐卡片的圆角，0表示不圆角</span>
+	</div>
+	<div class="layui-title">组件样式</div>
+	{include file="designer_page/common/edit-background"}
+	<div class="layui-form-item">
+		<div class="layui-form-label">圆角度数</div>
+		<div class="slider" min="0" max="50" ng-model="Edit.params.bgradius"></div>
+		<span class="slider-span"><input ng-model="Edit.params.bgradius"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">左右边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.margin_x"></div>
+		<span class="slider-span"><input ng-model="Edit.params.margin_x"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">左右内边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.padding_x"></div>
+		<span class="slider-span"><input ng-model="Edit.params.padding_x"/> px</span>
+	</div>
+	<div class="layui-form-item">
+		<div class="layui-form-label">上下内边距</div>
+		<div class="slider" min="0" max="40" ng-model="Edit.params.padding_y"></div>
+		<span class="slider-span"><input ng-model="Edit.params.padding_y"/> px</span>
+	</div>
+	{if !$type}
+	{if !$noshow_modules || !in_array('ModulePlatform',$noshow_modules)}
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示平台</div>
+		<div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="所有平台" name="{{Edit.id}}_platform['all']" ng-model="Edit.params.platform['all']"/>
+			{foreach $platform as $pl}
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="{:getplatformname($pl)}" name="{{Edit.id}}_platform['{$pl}']" ng-model="Edit.params.platform['{$pl}']"/>
+			{/foreach}
+		</div>
+	</div>
+	{/if}
+	{if !$noshow_modules || !in_array('ModuleQuanxian',$noshow_modules)}
+	<div class="layui-form-item">
+		<div class="layui-form-label">显示范围</div>
+		<div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="所有人" name="{{Edit.id}}_quanxian['all']" ng-model="Edit.params.quanxian['all']"/>
+			{foreach $memberlevelList as $lv}
+			<input class="checkbox" type="checkbox" lay-skin="primary" title="{$lv.name}" name="{{Edit.id}}_quanxian[{$lv.id}]" ng-model="Edit.params.quanxian[{$lv.id}]"/>
+			{/foreach}
+		</div>
+	</div>
+	{/if}
+	{include file="designer_page/tempnew/edit-plugin-mendian" /}
+	<div class="layui-form-item" ng-show="!Edit.params.quanxian['all']">
+    <div class="layui-form-label">显示用户</div>
+    <div class="layui-input-inline" style="border-radius: 0;padding: 2px;">
+			<input class="layui-input" ng-model="Edit.params.showmids"/>
+    </div>
+		<div class="layui-form-mid layui-word-aux" style="float: left;">填写用户ID，多个用英文标点逗号(,)分割
+	</div>
+	{else}
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有平台" name="{{Edit.id}}_platform['all']" ng-model="Edit.params.platform['all']"/>
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有人" name="{{Edit.id}}_quanxian['all']" ng-model="Edit.params.quanxian['all']"/>
+		<input class="checkbox" type="hidden" checked='true' lay-skin="primary" title="所有门店" name="{{Edit.id}}_mendian['all']" ng-model="Edit.params.mendian['all']"/>
+	{/if}
+</div>

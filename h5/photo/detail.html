@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-<title>生成详情 · 猫头音AI照相馆</title>
+<title>生成详情</title>
 <!-- ============================================================
-  猫头音AI照相馆 · H5 详情页（P1 MVP）
+  H5 详情页（P1 MVP）
+  品牌名称由 app.js 从 ApiBrand 运行时注入，页面只写中性兜底文案
   状态机：0待支付→1排队中→2生成中→3完成/4失败→5已退款
   轮询 ApiPhoto/status（服务端带补偿触发）；完成后取成品并展示 AI 标识
   ============================================================ -->
@@ -72,7 +73,7 @@
   本服务生成内容由人工智能（AI）产生 · <a class="lnk" href="privacy.html">隐私协议</a>
 </div>
 
-<script src="app.js?v=20261112.2"></script>
+<script src="app.js?v=20261204.1"></script>
 <script>
 (function () {
   var P = window.PHOTO;
@@ -94,7 +95,7 @@
     if (!saveUrl) return;
     var a = document.createElement('a');
     a.href = saveUrl;
-    a.download = '猫头音AI照相馆_' + orderId + (isVideoOrder ? '.mp4' : '.jpg');
+    a.download = P.brandName('成片') + '_' + orderId + (isVideoOrder ? '.mp4' : '.jpg');
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -148,7 +149,7 @@
       var payid = parseInt(d.payorderid || 0);
       if (payid) payorderid = payid;
       if (d.media_type === 'video') isVideoOrder = true;
-      document.title = d.status_text + ' · 猫头音AI照相馆';
+      P.setTitle(d.status_text);
       if (st == 0) {
         show('st-pay');
         // 支付确认（幂等旁路）：回跳/轮询期间支付已完成的当场补触发

@@ -29,7 +29,9 @@ class PhotoOrder extends Common
 			$where[] = ['bid','=',bid];
 			if(input('param.status') !== '' && input('?param.status')) $where[] = ['status','=',input('param.status/d')];
 			if(input('param.refund_status') !== '' && input('?param.refund_status')) $where[] = ['refund_status','=',input('param.refund_status/d')];
-			if(input('param.keyword')) $where[] = ['ordernum|template_name','like','%'.input('param.keyword').'%'];
+			if(input('param.keyword')) $where[] = ['ordernum|template_name|theme_name','like','%'.input('param.keyword').'%'];
+			if(input('param.theme_batch_id')) $where[] = ['theme_batch_id','=',trim(input('param.theme_batch_id'))];
+			if(input('param.theme_name')) $where[] = ['theme_name','like','%'.trim(input('param.theme_name')).'%'];
 			$count = Db::name('photo_order')->where($where)->count();
 			$datalist = Db::name('photo_order')->where($where)
 				->order('id desc')

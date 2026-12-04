@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-<title>猫头音AI自拍瞬间</title>
+<title>自拍瞬间</title>
 <!-- ============================================================
-  猫头音AI自拍瞬间 · H5 门店页（扫码 ?md=门店id 进入）
+  H5 门店页（扫码 ?md=门店id 进入）
+  品牌名称由 app.js 从 ApiBrand 运行时注入，页面只写中性兜底文案
   流程：storeInfo(门店+隐私版本+模板墙,免登录) → 人脸专版隐私弹窗(版本强校验)
        → 自拍上传 → 人脸检索(命中水印墙,自拍照服务端即刻删) → 单选照片+单选模板
        → 下单 → 跳支付/详情轮询
@@ -22,7 +23,7 @@
 
 <!-- 顶部头图（门店名动态渲染） -->
 <div class="ph-hero">
-  <div class="t1" id="hero-store">猫头音AI自拍瞬间</div>
+  <div class="t1" id="hero-store"><span data-brand>自拍瞬间</span></div>
   <div class="t2">拍一张自拍 · 找回现场好照片 · AI 一键成大片</div>
 </div>
 
@@ -90,14 +91,14 @@
   <div class="ph-dialog">
     <div class="dt">人脸信息处理告知</div>
     <div class="dc">
-      在使用「猫头音AI自拍瞬间」前，请仔细阅读并理解以下内容：<br><br>
+      在使用「<span data-brand>自拍瞬间</span>」前，请仔细阅读并理解以下内容：<br><br>
       <b>1. 人脸信息属于敏感个人信息。</b>本服务将在门店现场抓拍照片、提取人脸特征（不可还原为照片的数学向量），用于：<br>
       · 你自拍后，将你与现场抓拍照进行比对，帮你找回自己的照片；<br>
       · 你选定的现场照片将发送至 AI 生成引擎完成模板生成。<br><br>
       <b>2. 最小化留存：</b>你的检索自拍照在检索完成后<b>即刻删除</b>；现场抓拍照片与人脸特征默认留存 30 天，到期自动物理删除。<br><br>
       <b>3. 我们不会</b>将你的人脸信息用于模型训练或提供给无关第三方，识别在本平台服务器内完成。<br><br>
       <b>4. 你有权拒绝：</b>不同意本告知将无法使用本服务，但不影响你使用平台其他功能；你可当场要求店员删除抓拍记录。<br><br>
-      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《猫头音AI自拍瞬间隐私协议》</a>（当前版本：<span id="pv-ver">-</span>）。
+      完整条款见 <a href="privacy.html" style="color:#8b7bc7">《<span data-brand>自拍瞬间</span>隐私协议》</a>（当前版本：<span id="pv-ver">-</span>）。
     </div>
     <label class="agree"><input type="checkbox" id="privacy-check"> 我已阅读并同意上述人脸信息处理告知</label>
     <div class="btns">
@@ -118,7 +119,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261127.1"></script>
+<script src="app.js?v=20261204.1"></script>
 <script>
 (function () {
   var P = window.SELFIE;
@@ -147,8 +148,8 @@
     }
     var d = res.data || {};
     state.pv = d.privacy_version || '';
-    document.title = (d.store && d.store.name ? d.store.name + ' · ' : '') + '猫头音AI自拍瞬间';
-    P.$('#hero-store').textContent = (d.store && d.store.name) ? d.store.name : '猫头音AI自拍瞬间';
+    P.setTitle((d.store && d.store.name) ? d.store.name : '自拍瞬间');
+    P.$('#hero-store').textContent = (d.store && d.store.name) ? d.store.name : P.brandName('自拍瞬间');
     P.$('#pv-ver').textContent = state.pv || '-';
     state.tplList = d.templates || [];
     renderTpls();

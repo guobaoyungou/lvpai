@@ -1,0 +1,125 @@
+/* 主题模板页 · 与 photo/home 品牌一致的零构建静态样式 */
+/* 顶部沉浸：iOS Safari 状态栏区域由根元素背景填充，取 hero 遮罩同源深紫，与封面衔接；Android 走 theme-color 染色 */
+html{background:#251938}
+.th-page{max-width:760px;margin:0 auto;padding:0 14px 120px;background:#faf8fd;min-height:100vh;box-sizing:border-box}
+.th-hero{position:relative;margin:0 -14px 0;min-height:280px;background:linear-gradient(135deg,#ddd4f2,#f7dce5);overflow:hidden}
+/* 高度自适应封面：由当前显示图片撑开容器，完整展示不裁切；aspect-ratio 在图片加载前按 3:4 预占位防跳动 */
+.th-cover-slides{position:relative;line-height:0}
+.th-cover-slides img{width:100%;height:auto;aspect-ratio:3/4;display:block}
+/* 指示点隐藏：C 端左右滑动切换幻灯（手势已有）；JS 渲染逻辑保留，恢复显示改回 display:flex 即可 */
+.th-cover-dots{position:absolute;right:18px;bottom:170px;z-index:3;display:none;gap:6px}
+.th-cover-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);transition:.2s}
+.th-cover-dots i.on{width:17px;border-radius:3px;background:#fff}
+.th-hero:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(37,25,58,.78))}
+/* 顶部轻遮罩：状态栏/刘海区域压深，保证系统图标与返回键可读 */
+.th-hero:before{content:"";position:absolute;left:0;right:0;top:0;height:88px;background:linear-gradient(rgba(37,25,58,.52),transparent);z-index:1;pointer-events:none}
+.th-back{position:absolute;left:16px;top:calc(14px + constant(safe-area-inset-top));top:calc(14px + env(safe-area-inset-top));z-index:2;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.32);color:#fff;font-size:30px;line-height:32px;text-align:center;cursor:pointer}
+.th-hero-cap{position:absolute;left:20px;right:20px;bottom:74px;color:#fff;z-index:2}
+.th-hero-cap h1{font-size:25px;margin:0 0 7px;line-height:1.3}
+.th-hero-cap p{font-size:13px;margin:0;opacity:.9}
+.th-card{background:#fff;border-radius:14px;padding:17px;margin-bottom:14px;box-shadow:0 3px 16px rgba(93,69,135,.06)}
+.th-card h2{font-size:17px;margin:0 0 13px;color:#372b49}
+.th-desc{font-size:14px;line-height:1.8;color:#665e71;margin:0;white-space:pre-line}
+.th-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.th-rule{background:#f7f3fd;border-radius:10px;padding:12px 5px;text-align:center}
+.th-rule b{display:block;color:#7c67b4;font-size:17px;margin-bottom:4px}
+.th-rule span{font-size:11px;color:#8b8296}
+.th-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.th-toolbar .count{font-size:13px;color:#8b7bc7}
+.th-link{border:0;background:none;color:#8b7bc7;font-size:13px;padding:5px;cursor:pointer}
+.th-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.th-tpl{position:relative;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f5f2f8;cursor:pointer;transition:border-color .15s}
+.th-tpl.on{border-color:#8b7bc7}
+.th-tpl img{width:100%;height:150px;object-fit:cover;display:block}
+.th-tpl .nm{font-size:12px;line-height:1.45;padding:7px;color:#51475f;height:42px;box-sizing:border-box;overflow:hidden}
+.th-tpl .ck{display:none;position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;background:#8b7bc7;color:#fff;text-align:center;line-height:22px;font-size:13px}
+.th-tpl.on .ck{display:block}
+/* 证件照类型快速筛选：场景/底色/尺寸胶囊行，横向滑动不折行，仅单选模式渲染 */
+.th-filter{padding:0 0 10px}
+.th-filter .fhead{display:flex;align-items:center;gap:10px;font-size:12px;color:#8b7bc7;padding:0 2px 8px}
+.th-filter .freset{border:0;background:none;color:#8b7bc7;font-size:12px;padding:0;cursor:pointer;text-decoration:underline}
+.th-filter .row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.th-filter .lb{flex:none;font-size:12px;color:#9a90b5;width:34px}
+.th-filter .opts{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+.th-filter .opts::-webkit-scrollbar{display:none}
+.th-filter .chip{flex-shrink:0;padding:6px 14px;border-radius:16px;font-size:12.5px;color:#6b7280;background:#f1f2f6;border:0;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.th-filter .chip.on{background:#8b7bc7;color:#fff;font-weight:500}
+.th-filter .fnote{font-size:11.5px;line-height:1.6;background:#fff7e9;color:#9d7b43;border-radius:8px;padding:7px 10px;margin-top:2px}
+/* 上传卡：磨砂玻璃质感，居中叠压 hero 底部承接幻灯与内容区过渡；未传态图标+文案，已传态本地缩略图 */
+.th-up-card{position:relative;z-index:5;margin:-44px auto 14px;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.55);border-radius:14px;padding:16px 20px;text-align:center;cursor:pointer;box-shadow:0 6px 24px rgba(60,40,95,.18)}
+/* 不支持 backdrop-filter 的老 WebView 降级：提高白底不透明度保证可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){.th-up-card{background:rgba(255,255,255,.92)}}
+.th-up-card .ico{width:46px;height:46px;border-radius:50%;background:rgba(139,123,199,.16);color:#7c67b4;font-size:24px;line-height:46px;margin:0 auto 8px}
+.th-up-card b{display:block;font-size:15px;color:#372b49}
+.th-up-card span{display:block;font-size:11px;color:#9b91a8;margin-top:4px}
+.th-up-card img.ava{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;border:2px solid #e7defc;box-sizing:border-box;margin:0 auto 8px}
+.th-up-card:active{transform:scale(.98)}
+.th-price-line{display:flex;justify-content:space-between;font-size:13px;color:#776d82;margin:9px 0}
+.th-price-line.total{border-top:1px solid #f0ebf5;padding-top:12px;margin-top:12px;color:#372b49;font-weight:600}
+.th-price-line.total b{color:#8b7bc7;font-size:22px}
+.th-score-option{display:flex;align-items:center;gap:7px;background:#f7f3fd;border-radius:9px;padding:10px;margin:10px 0;font-size:13px;color:#665e71}
+.th-score-option input{accent-color:#8b7bc7}
+.th-score-option em{font-style:normal;color:#9a90a6;font-size:12px}
+.th-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.97);border-top:1px solid #eee7f5;padding:11px 16px calc(11px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;box-sizing:border-box}
+.th-bar .info{flex:1;min-width:0;font-size:12px;color:#8b8296;line-height:1.5}
+.th-bar .info b{display:block;color:#7c67b4;font-size:20px}
+.th-btn{border:0;border-radius:24px;background:#8b7bc7;color:#fff;padding:13px 25px;font-size:15px;white-space:nowrap;cursor:pointer}
+.th-btn.disabled{background:#d9d3e3}
+.th-ai{text-align:center;font-size:11px;color:#aaa1b4;padding:8px 0 18px}
+.th-empty{text-align:center;padding:60px 20px;color:#8b8296;font-size:14px;line-height:2}
+/* 微信内顶部标题栏/状态栏为微信原生 UI，网页无法透明或穿透；仅在微信环境提示用户到系统浏览器获得全屏沉浸 */
+.th-wxtip{position:fixed;left:12px;right:12px;top:calc(56px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:12px;background:rgba(37,25,58,.92);color:#fff;border-radius:12px;padding:11px 14px;font-size:12px;line-height:1.6;box-shadow:0 6px 20px rgba(37,25,58,.28)}
+.th-wxtip span{flex:1;min-width:0}
+.th-wxtip i{flex:none;font-style:normal;font-size:20px;line-height:1;opacity:.85;padding:2px 4px;cursor:pointer}
+.th-summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.th-summary h1{font-size:21px;margin:0 0 7px;color:#372b49;word-break:break-all}
+.th-summary p{margin:0;color:#8b7bc7;font-size:14px}
+.th-summary .refresh{border:1px solid #d9cfee;border-radius:18px;background:#fff;color:#8b7bc7;padding:8px 13px;white-space:nowrap}
+.th-progress{height:7px;background:#eee8f6;border-radius:6px;overflow:hidden;margin-top:16px}
+.th-progress i{display:block;height:100%;background:linear-gradient(90deg,#8b7bc7,#f4a9c4);border-radius:6px;transition:width .3s}
+.th-meta{display:flex;justify-content:space-between;color:#9a90a6;font-size:12px;margin-top:8px}
+.th-order{display:flex;gap:13px;padding:14px 0;border-bottom:1px solid #f2edf7}
+.th-order:last-child{border-bottom:0;padding-bottom:0}
+.th-order .cover{width:82px;height:102px;flex:none;border-radius:9px;background:#f3eef8;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#a99db8;font-size:11px;text-align:center}
+.th-order .cover img{width:100%;height:100%;object-fit:cover;display:block}
+.th-order .body{flex:1;min-width:0}
+.th-order .nm{font-size:14px;font-weight:600;color:#493e56;line-height:1.5}
+.th-order .st{font-size:12px;color:#8b7bc7;margin:6px 0}
+.th-order .st.fail{color:#d36b83}
+.th-order .err{font-size:11px;color:#a196aa;line-height:1.5;word-break:break-all}
+.th-order .acts{margin-top:7px}
+.th-order .acts button{border:0;background:#f2edfa;color:#8b7bc7;border-radius:14px;font-size:12px;padding:5px 11px;margin-right:7px}
+.th-tip{background:#fff7e9;color:#9d7b43;padding:11px 13px;border-radius:10px;font-size:12px;line-height:1.7;margin-bottom:14px}
+@media(min-width:600px){.th-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.th-tpl img{height:180px}}
+/* 桌面端全宽 3:4 过高：限高 contain 居中，渐变背景填充留白 */
+@media(min-width:600px){.th-hero{height:560px}.th-cover-slides{position:absolute;inset:0}.th-cover-slides img{height:100%;aspect-ratio:auto;object-fit:contain}}
+@media(max-width:360px){.th-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.th-bar{padding-left:10px;padding-right:10px}.th-btn{padding:12px 18px}}
+
+/* 双人上传卡（结婚登记等 photo_count=2 模板）：左右两槽位，未传虚线框/已传实线缩略图 */
+.th-up-card.duo{display:flex;gap:12px;padding:14px}
+.th-up-slot{flex:1;text-align:center;cursor:pointer;padding:10px 6px;border-radius:12px;background:rgba(139,123,199,.08);border:1px dashed rgba(139,123,199,.45);box-sizing:border-box}
+.th-up-slot.has{border-style:solid;background:rgba(139,123,199,.14)}
+.th-up-slot .ico{width:42px;height:42px;border-radius:50%;background:rgba(139,123,199,.16);color:#7c67b4;font-size:22px;line-height:42px;margin:0 auto 6px}
+.th-up-slot img.ava{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;border:2px solid #e7defc;box-sizing:border-box;margin:0 auto 6px}
+.th-up-slot b{display:block;font-size:13px;color:#372b49}
+.th-up-slot span{display:block;font-size:11px;color:#9b91a8;margin-top:3px}
+.th-up-slot:active{transform:scale(.97)}
+/* 上传引导弹窗（选中模板未传人像时弹出）：已选模板封面 + 复用上传卡片；卡片去叠压/磨砂变体，避免继承页面卡的负 margin */
+.th-dlg-tpl{text-align:center;margin-top:10px;min-width:0}
+.th-dlg-tpl img{display:block;max-width:46%;max-height:min(34vh,200px);width:auto;height:auto;margin:0 auto;border-radius:12px;object-fit:cover;background:#f3f0fa;box-shadow:0 4px 16px rgba(60,40,95,.14)}
+.th-dlg-tpl b{display:block;font-size:13px;color:#5b4b8a;margin-top:8px}
+.th-up-card.dlg{position:static;margin:12px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none;background:#faf8fe;border:1px solid #e7defc;box-shadow:none}
+
+/* 回执单选择区（身份证照带回执单模板专属）：需要回执/收件方式单选 + 邮箱/邮寄地址输入 */
+#receipt-card h2{margin-bottom:10px}
+.th-rc-opts{display:flex;flex-wrap:wrap;gap:8px 18px}
+.th-rc-opt{display:flex;align-items:center;gap:6px;font-size:14px;color:#4a3d6e;padding:4px 0;cursor:pointer}
+.th-rc-opt input{width:16px;height:16px;accent-color:#8b7bc7;flex:none}
+.th-rc-opt em{font-style:normal;color:#c2554f}
+.th-rc-opt.dis{color:#b3aac9;cursor:not-allowed}
+.th-rc-opt.dis input{cursor:not-allowed;accent-color:#c9c2da}
+.th-rc-sub{font-size:13px;color:#5b4b8a;margin:10px 0 2px}
+#rc-delivery{margin-top:6px}
+.th-rc-input{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:8px 10px;border:1px solid #ddd2f2;border-radius:8px;font-size:13px;color:#4a3d6e;background:#faf8fe;font-family:inherit}
+.th-rc-input:focus{outline:none;border-color:#8b7bc7}
+.th-rc-note{font-size:12px;color:#8b7bc7;margin:2px 0 0}

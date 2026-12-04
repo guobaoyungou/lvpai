@@ -3,6 +3,7 @@
  * 页面设计：AI照相馆首页装修重建（designerpage#136）
  * 全部使用平台原装组件（banner/menu/text/pictures），数据来自 ddwx_photo_template 实时生成，
  * 链接为平台 H5 外链格式 url::https://...（App.vue goto 原生支持：H5 直跳/小程序 webView）
+ * 标题文案取自「后台 - 系统 - 系统设置 - 商家名称」，未在源码里写死品牌；未配置时回落中性文案
  * 用法：php dp_rebuild.php build   # 备份原 content 并写入新装修
  *       php dp_rebuild.php restore # 恢复最近一次备份
  */
@@ -12,6 +13,11 @@ $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $action = $argv[1] ?? 'build';
 $PAGE = 136;
 $HOST = 'https://ai.eivie.cn';
+
+/* 品牌名：后台 - 系统 - 系统设置 - 商家名称（本脚本直连 PDO，未引导框架，故按同名同口径取值） */
+$pageTitle = 'AI照相馆';
+$brandRow = $pdo->query('SELECT name FROM ddwx_admin_set WHERE aid=1 LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+if ($brandRow && trim((string)$brandRow['name']) !== '') $pageTitle = trim($brandRow['name']).'照相馆';
 
 if ($action === 'restore') {
     $bk = glob(__DIR__.'/dp136_backup_*.json');
@@ -41,10 +47,10 @@ $blocks = [];
 
 /* 1. 欢迎标题 */
 $blocks[] = ['id' => $bid(1), 'temp' => 'text', 'params' => $base + [
-    'content' => '猫头音AI照相馆', 'bgcolor' => '#FFFFFF', 'fontsize' => 24, 'lineheight' => 20,
+    'content' => $pageTitle, 'bgcolor' => '#FFFFFF', 'fontsize' => 24, 'lineheight' => 20,
     'letter_spacing' => 1, 'bgpic' => '', 'align' => 'center', 'color' => '#333333',
     'margin_x' => 0, 'margin_y' => 14, 'padding_x' => 5, 'padding_y' => 5,
-    'hrefurl' => '', 'fontbold' => true, 'showcontent' => '猫头音AI照相馆',
+    'hrefurl' => '', 'fontbold' => true, 'showcontent' => $pageTitle,
     'background' => '#FFFFFF', 'bgmode' => 2,
 ], 'other' => '', 'content' => ''];
 
@@ -115,7 +121,7 @@ $blocks[] = ['id' => $bid(6), 'temp' => 'text', 'params' => $base + [
 
 $content = json_encode($blocks, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 $pageinfo = json_encode([[ 'id' => 'M0000000000000', 'temp' => 'topbar', 'params' => [
-    'title' => '猫头音AI照相馆', 'bgcolor' => 'rgba(255, 255, 255, 1)', 'quanxian' => ['all' => true],
+    'title' => $pageTitle, 'bgcolor' => 'rgba(255, 255, 255, 1)', 'quanxian' => ['all' => true],
     'fufei' => '0', 'showgg' => '0', 'guanggao' => '', 'hrefurl' => '/pages/index/index',
     'ggrenqun' => ['0' => true], 'cishu' => '0', 'NavColorType' => '0', 'NavFontColor' => '0', 'bgmode' => '0',
 ]]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -127,5 +133,5 @@ $bkFile = __DIR__.'/dp136_backup_'.date('Ymd_His').'.json';
 file_put_contents($bkFile, json_encode(['content' => $row['content'], 'pageinfo' => $row['pageinfo'], 'name' => $row['name']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
 $st = $pdo->prepare('UPDATE ddwx_designerpage SET content=?, pageinfo=?, name=?, updatetime=? WHERE id=?');
-$st->execute([$content, $pageinfo, '猫头音AI照相馆', time(), $PAGE]);
+$st->execute([$content, $pageinfo, $pageTitle, time(), $PAGE]);
 echo "OK 备份=".basename($bkFile)." blocks=".count($blocks)." 橱窗=".count($picData)." 轮播=".count($bannerData)."\n";

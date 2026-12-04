@@ -429,6 +429,7 @@ $nav_fontcolor = getAdminSet(aid, 'nav_fontcolor');
 	<script type="text/ng-template" id="edit-blank.html">{include file="designer_page/tempnew/edit-blank"}</script>
 	<script type="text/ng-template" id="edit-product.html">{include file="designer_page/tempnew/edit-product"}</script>
 	<script type="text/ng-template" id="edit-aitpl.html">{include file="designer_page/tempnew/edit-aitpl"}</script>
+	<script type="text/ng-template" id="edit-airecommend.html">{include file="designer_page/tempnew/edit-airecommend"}</script>
 	<script type="text/ng-template" id="edit-cycle.html">{include file="designer_page/tempnew/edit-cycle"}</script>
 	<script type="text/ng-template" id="edit-collage.html">{include file="designer_page/tempnew/edit-collage"}</script>
 	<script type="text/ng-template" id="edit-kanjia.html">{include file="designer_page/tempnew/edit-kanjia"}</script>
@@ -488,6 +489,7 @@ $nav_fontcolor = getAdminSet(aid, 'nav_fontcolor');
 	<script type="text/ng-template" id="show-blank.html">{include file="designer_page/temp/show-blank"}</script>
 	<script type="text/ng-template" id="show-product.html">{include file="designer_page/temp/show-product"}</script>
 	<script type="text/ng-template" id="show-aitpl.html">{include file="designer_page/temp/show-aitpl"}</script>
+	<script type="text/ng-template" id="show-airecommend.html">{include file="designer_page/temp/show-airecommend"}</script>
 	<script type="text/ng-template" id="show-cycle.html">{include file="designer_page/temp/show-cycle"}</script>
 	<script type="text/ng-template" id="show-collage.html">{include file="designer_page/temp/show-collage"}</script>
 	<script type="text/ng-template" id="show-kanjia.html">{include file="designer_page/temp/show-kanjia"}</script>
@@ -891,7 +893,8 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 			{/if}
 		]},
 		{subletName:'AI组件',children:[
-			{id:'aitpl',name:'AI模板',params:{style:'2',bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',showname:'1',showprice:'1',probgradius:12,aitplfrom:'1',sortby:'sort',proshownum:6,margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort',picbgradius:12},data:[],logo_icon:'{$Think.const.PRE_URL}/static/admin/img/pictures.png'},
+			{id:'aitpl',name:'AI模板',params:{style:'2',bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',showname:'1',showprice:'1',showvideo:'1',probgradius:12,aitpltype:'template',aitplsel:{},aitplthemesel:{},aitplfrom:'1',bid:'',category:'',group:{'all':true},filteron:'0',filtercate:'0',filtergroup:'0',filtertag:'0',filterlocation:'0',filtermedia:'0',filterorder:['cate','group','tag','location','media'],filterlabels:{},filterweights:{cate:0,group:0,tag:0,location:0,media:0},pagination:'0',sortby:'sort',proshownum:6,margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort',picbgradius:12},data:[],logo_icon:'{$Think.const.PRE_URL}/static/admin/img/pictures.png'},
+			{id:'airecommend',name:'AI推荐',params:{shownum:6,mediatype:'all',showname:'1',showprice:'1',showhot:'1',showvideo:'1',showbar:'1',showbtn:'1',btntxt:'制作同款',autoplay:'1',probgradius:12,bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort'},data:[],logo_icon:'{$Think.const.PRE_URL}/static/admin/img/pictures.png'},
 		]},
 		{subletName:'其他组件',children:[
 		{if getcustom('extend_chongzhi')}
@@ -918,9 +921,10 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 			{if !$noshow_modules || !in_array('ModuleUserinfo',$noshow_modules)}
 			{id:'userinfo',name:'{:t('会员')}信息',
 				params:{moneyshow:'1',scoreshow:'1',couponshow:'1',seticonshow:'1',cardshow:'0',membercodeshow:'0',realnameVerifyShow:'0',levelshow:'1',openSelfSet:'0',levelclick:'1'
-					,ordershow:'1',commissionshow:'1',freezecreditshow:'0',scoreshowrefund:'1',midshow:'0',tagshow:'0',bgimg:'{$Think.const.PRE_URL}/static/imgsrc/userinfobg.png',style:'2',margin_x:'0',margin_y:'0',padding_x:'10'
+					,ordershow:'1',commissionshow:'1',tokenshow:'1',freezecreditshow:'0',scoreshowrefund:'1',midshow:'0',tagshow:'0',bgimg:'{$Think.const.PRE_URL}/static/imgsrc/userinfobg.png',style:'2',margin_x:'0',margin_y:'0',padding_x:'10'
 					,padding_y:'10',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort','seticonsize':'17',showtype:'0',ordertitle:'我的订单',
 					orderData:[
+						{text:'我的作品',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/wozuopin.png',show:'1',id:'F0000000000000',type:'myworks'},
 						{text:'待付款',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fukuan.png',show:'1',id:'F0000000000001',type:'daifukuan'},
 						{text:'待发货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fahuo.png',show:'1',id:'F0000000000002',type:'daifahuo'},
 						{text:'待收货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/shouhuo.png',show:'1',id:'F0000000000003',type:'daishouhuo'},
@@ -1105,7 +1109,8 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 			{if !$noshow_modules || !in_array('ModuleProduct',$noshow_modules)}
 			{if $auth_data=='all' || in_array('ShopProduct/*',$auth_data)}
 			{id:'product',name:'商城商品',params:{pagination:0,showbdistance:0,style:'2',bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',showname:'1',showcart:'1',cartimg:'{$Think.const.PRE_URL}/static/imgsrc/cart.svg',showprice:'1',showsales:'1',saleimg:'',showstock:'0',showbname:'0',showcoupon:'0',showcommission:0,icback:'0',productfrom:'1',bid:'{$bid}',sortby:'sort',proshownum:6,margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',group:{'all':true},quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort',showgivescore:'0',title:'商城商品',titlesize:'14',titlecolor:'#000000',title2:'查看更多',titlesize2:'12',titlecolor2:'#999999',arrowshow:'1',hrefurl:'',tpadding_x:'8',tpadding_y:'8',protitle_color:'#000',protitle_bold:'0',pricetype:'0',pricecolor:'#E54032',pricebold:'0',salescolor:'#999999',salesbold:'0',proradius:0,bgradius:0,profontsize:16,probgradius:5,picpadding_y:0,picpadding_x:0,isshowtitle:1,bgimg:'',pictype:1},data:[]},
-						{id:'aitpl',name:'AI模板',params:{style:'2',bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',showname:'1',showprice:'1',probgradius:12,aitplfrom:'1',sortby:'sort',proshownum:6,margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort',picbgradius:12},data:[]},
+						{id:'aitpl',name:'AI模板',params:{style:'2',bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',showname:'1',showprice:'1',showvideo:'1',probgradius:12,aitpltype:'template',aitplsel:{},aitplthemesel:{},aitplfrom:'1',bid:'',category:'',group:{'all':true},filteron:'0',filtercate:'0',filtergroup:'0',filtertag:'0',filterlocation:'0',filtermedia:'0',filterorder:['cate','group','tag','location','media'],filterlabels:{},filterweights:{cate:0,group:0,tag:0,location:0,media:0},pagination:'0',sortby:'sort',proshownum:6,margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort',picbgradius:12},data:[]},
+						{id:'airecommend',name:'AI推荐',params:{shownum:6,mediatype:'all',showname:'1',showprice:'1',showhot:'1',showvideo:'1',showbar:'1',showbtn:'1',btntxt:'制作同款',autoplay:'1',probgradius:12,bgmode:'2',bgcolor:'#FFFFFF',probgcolor:'#FFFFFF',margin_x:'0',margin_y:'0',padding_x:'8',padding_y:'8',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort'},data:[]},
 			{/if}
 			{/if}
 			{if $auth_data=='all' || in_array('CollageProduct/*',$auth_data)}
@@ -1185,9 +1190,10 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 			{if !$noshow_modules || !in_array('ModuleUserinfo',$noshow_modules)}
 			{id:'userinfo',name:'{:t('会员')}信息',
 				params:{moneyshow:'1',scoreshow:'1',couponshow:'1',seticonshow:'1',cardshow:'0',membercodeshow:'0',realnameVerifyShow:'0',levelshow:'1',openSelfSet:'0',levelclick:'1'
-				,ordershow:'1',commissionshow:'1',freezecreditshow:'0',scoreshowrefund:'1',midshow:'0',tagshow:'0',bgimg:'{$Think.const.PRE_URL}/static/imgsrc/userinfobg.png',style:'2',margin_x:'0',margin_y:'0',padding_x:'10'
+				,ordershow:'1',commissionshow:'1',tokenshow:'1',freezecreditshow:'0',scoreshowrefund:'1',midshow:'0',tagshow:'0',bgimg:'{$Think.const.PRE_URL}/static/imgsrc/userinfobg.png',style:'2',margin_x:'0',margin_y:'0',padding_x:'10'
 				,padding_y:'10',quanxian:{'all':true},'platform':{'all':true},'mendian':{'all':true},mendian_sort:'sort','seticonsize':'17',showtype:'0',ordertitle:'我的订单',
 				orderData:[
+					{text:'我的作品',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/wozuopin.png',show:'1',id:'F0000000000000',type:'myworks'},
 					{text:'待付款',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fukuan.png',show:'1',id:'F0000000000001',type:'daifukuan'},
 					{text:'待发货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fahuo.png',show:'1',id:'F0000000000002',type:'daifahuo'},
 					{text:'待收货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/shouhuo.png',show:'1',id:'F0000000000003',type:'daishouhuo'},
@@ -1260,6 +1266,55 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 	$scope.system = { name: "{$sysset['name']}",logo: "{$sysset['logo']}"};
 	$scope.Items = {$pagedata}; //初始数据
 	$scope.tpllist = {$tpllist|json_encode|raw}; //AI模板列表（AI模板组件手动选择用）
+	$scope.themelist = {$themelist|json_encode|raw}; //主题模板列表（AI模板组件手动选择用）
+	angular.forEach($scope.Items, function(item) {
+		if(item.temp == 'aitpl'){
+			if(!item.params.aitpltype) item.params.aitpltype = 'template';
+			if(!item.params.aitplsel) item.params.aitplsel = {};
+			if(!item.params.aitplthemesel) item.params.aitplthemesel = {};
+			if(!item.params.showvideo) item.params.showvideo = '1';
+			if(item.params.bid === undefined) item.params.bid = '';
+			if(item.params.category === undefined) item.params.category = '';
+			if(!item.params.group) item.params.group = {'all':true};
+			if(item.params.pagination === undefined) item.params.pagination = '0';
+			if(!item.params.filteron) item.params.filteron = '0';
+			if(!item.params.filtercate) item.params.filtercate = '0';
+			if(!item.params.filtergroup) item.params.filtergroup = '0';
+			if(!item.params.filtertag) item.params.filtertag = '0';
+			if(!item.params.filterlocation) item.params.filterlocation = '0';
+			if(!item.params.filtermedia) item.params.filtermedia = '0';
+			//维度顺序/名称：旧数据可能为CSV串或缺失，归一化为数组/对象供面板 ng-repeat 与画布示意使用
+			var fo = item.params.filterorder;
+			if(typeof fo == 'string' && fo !== '') fo = fo.split(',');
+			if(Object.prototype.toString.call(fo) !== '[object Array]') fo = [];
+			var defOrder = ['cate','group','tag','location','media'], normOrder = [], fi;
+			for(fi = 0; fi < fo.length; fi++){ if(defOrder.indexOf(fo[fi]) >= 0 && normOrder.indexOf(fo[fi]) < 0) normOrder.push(fo[fi]); }
+			for(fi = 0; fi < defOrder.length; fi++){ if(normOrder.indexOf(defOrder[fi]) < 0) normOrder.push(defOrder[fi]); }
+			item.params.filterorder = normOrder;
+			var fl = item.params.filterlabels;
+			if(typeof fl == 'string' && fl !== ''){ try{ fl = JSON.parse(fl); }catch(e){ fl = null; } }
+			item.params.filterlabels = (fl && typeof fl == 'object' && Object.prototype.toString.call(fl) !== '[object Array]') ? fl : {};
+			var fw = item.params.filterweights;
+			if(typeof fw == 'string' && fw !== ''){ try{ fw = JSON.parse(fw); }catch(e){ fw = null; } }
+			if(!fw || typeof fw != 'object' || Object.prototype.toString.call(fw) === '[object Array]') fw = {};
+			var wnorm = {};
+			for(fi = 0; fi < defOrder.length; fi++){ wnorm[defOrder[fi]] = parseFloat(fw[defOrder[fi]]) || 0; }
+			item.params.filterweights = wnorm;
+		}
+		if(item.temp == 'airecommend'){
+			if(!item.params.shownum) item.params.shownum = 6;
+			if(!item.params.mediatype) item.params.mediatype = 'all';
+			if(!item.params.showname) item.params.showname = '1';
+			if(!item.params.showprice) item.params.showprice = '1';
+			if(!item.params.showhot) item.params.showhot = '1';
+			if(!item.params.showvideo) item.params.showvideo = '1';
+			if(!item.params.showbar) item.params.showbar = '1';
+			if(!item.params.showbtn) item.params.showbtn = '1';
+			if(!item.params.btntxt) item.params.btntxt = '制作同款';
+			if(!item.params.autoplay) item.params.autoplay = '1';
+			if(item.params.probgradius === undefined) item.params.probgradius = 12;
+		}
+	});
 	console.log({$pagedata},'页面初始数据')
 	angular.forEach($scope.Items,function(item,index){
 		if(item.temp == 'video'){
@@ -1279,15 +1334,28 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 				$scope.Items[index].params.showtype = '0';
 				$scope.Items[index].params.ordertitle ='我的订单';
 				$scope.Items[index].params.orderData = [
+					{text:'我的作品',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/wozuopin.png',show:'1',id:'F0000000000000',type:'myworks'},
 					{text:'待付款',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fukuan.png',show:'1',id:'F0000000000001',type:'daifukuan'},
 					{text:'待发货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/fahuo.png',show:'1',id:'F0000000000002',type:'daifahuo'},
 					{text:'待收货',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/shouhuo.png',show:'1',id:'F0000000000003',type:'daishouhuo'},
 					{text:'已完成',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/wancheng.png',show:'1',id:'F0000000000004',type:'wancheng'},
 					{text:'退款/售后',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/tksh.png',show:'1',id:'F0000000000005',type:'tuikuan'}];
 					
+			}else{
+				// 旧数据升级：orderData 无「我的作品」项时插入到待付款前（自定义样式下管理员可在编辑面板关闭该项显示）
+				var haszuopin = false;
+				for(var zi=0;zi<item.params.orderData.length;zi++){
+					if(item.params.orderData[zi].type == 'myworks'){ haszuopin = true; break; }
+				}
+				if(!haszuopin){
+					$scope.Items[index].params.orderData.unshift({text:'我的作品',imgurl:'{$Think.const.PRE_URL}/static/imgsrc/wozuopin.png',show:'1',id:'F0000000000000',type:'myworks'});
+				}
 			}
             if(!item.params.memberbarcodeshow){
                 $scope.Items[index].params.memberbarcodeshow = '0';
+            }
+            if(!item.params.tokenshow){
+                $scope.Items[index].params.tokenshow = '1';
             }
 		}
 	})
@@ -1970,13 +2038,30 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 			}
 		});
 	}
+	//AI模板筛选维度顺序：按 filterweights 序号重排 filterorder（序号越大越靠前，同序号保持当前顺序），面板序号输入 ng-change 调用
+	$scope.sortFilterDims = function(Edit) {
+		var w = Edit.params.filterweights || {};
+		var def = ['cate','group','tag','location','media'];
+		var cur = Edit.params.filterorder;
+		if(Object.prototype.toString.call(cur) !== '[object Array]') cur = def;
+		var arr = def.slice();
+		arr.sort(function(a, b) {
+			var wa = parseFloat(w[a]) || 0, wb = parseFloat(w[b]) || 0;
+			if(wb !== wa) return wb - wa;
+			return cur.indexOf(a) - cur.indexOf(b);
+		});
+		Edit.params.filterorder = arr;
+	}
 	$scope.getaitpl = function(Mid) {
 		angular.forEach($scope.Items, function(m, index1) {
 			if (m.temp == 'aitpl' && m.id == Mid) {
 				var ids = [];
+				var isTheme = m.params.aitpltype == 'theme';
+				var sourceList = isTheme ? $scope.themelist : $scope.tpllist;
+				var selectKey = isTheme ? 'aitplthemesel' : 'aitplsel';
 				if (m.params.aitplfrom == '0') {
-					angular.forEach($scope.tpllist, function(t, ti) {
-						if (m.params.aitplsel && m.params.aitplsel[t.id]) ids.push(t.id);
+					angular.forEach(sourceList, function(t, ti) {
+						if (m.params[selectKey] && m.params[selectKey][t.id]) ids.push(t.id);
 					});
 				}
 				$.ajax({
@@ -1985,6 +2070,10 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 					url: "{:url('DesignerPage/api')}/op/selectaitpl",
 					data: {
 						ids: ids.length ? JSON.stringify(ids) : '',
+						type: isTheme ? 'theme' : 'template',
+						bid: m.params.bid !== undefined ? m.params.bid : '',
+						category: m.params.category !== undefined ? m.params.category : '',
+						group: m.params.group !== undefined ? m.params.group : {'all':true},
 						sortby: m.params.sortby,
 						proshownum: m.params.proshownum
 					},
@@ -1999,13 +2088,48 @@ myModel.controller('FoxController', ['$scope', '$timeout', function($scope, $tim
 								price: data[i].price,
 								pricetxt: data[i].pricetxt,
 								media_type: data[i].media_type,
-								category: data[i].category
+								category: data[i].category,
+								template_count: data[i].template_count || 0
 							});
 						});
 						$("div[mid=" + Mid + "]").mouseover();
 					},
 					error: function() {
 						layer.msg('查询AI模板信息失败！请刷新页面。');
+					}
+				});
+			}
+		});
+	}
+	$scope.getairecommend = function(Mid) {
+		angular.forEach($scope.Items, function(m, index1) {
+			if (m.temp == 'airecommend' && m.id == Mid) {
+				$.ajax({
+					type: 'post',
+					dataType: 'json',
+					url: "{:url('DesignerPage/api')}/op/selectairecommend",
+					data: {
+						shownum: m.params.shownum,
+						mediatype: m.params.mediatype
+					},
+					success: function(data) {
+						m.data = [];
+						angular.forEach(data, function(d, i) {
+							m.data.push({
+								id: 'G' + new Date().getTime() + parseInt(Math.random() * 1000000) + i,
+								proid: data[i].id,
+								pic: data[i].pic,
+								name: data[i].name,
+								pricetxt: data[i].pricetxt,
+								media_type: data[i].media_type,
+								use_count: data[i].use_count || 0,
+								hrefurl: data[i].hrefurl
+							});
+						});
+						$("div[mid=" + Mid + "]").mouseover();
+					},
+					error: function() {
+						layer.msg('查询AI推荐信息失败！请刷新页面。');
 					}
 				});
 			}
@@ -4046,6 +4170,9 @@ $scope.pushyuyue = function(prodata,args){
 				}
 				if(Nid == 'aitpl'){
 					$scope.getaitpl(newitem.id);
+				}
+				if(Nid == 'airecommend'){
+					$scope.getairecommend(newitem.id);
 				}
 				if(Nid == 'collage'){
 					$scope.getcollage(newitem.id);

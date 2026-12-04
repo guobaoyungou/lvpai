@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 艺为AI照相馆 — C 端接口（P1 中台 photo 模块）
+// | AI照相馆 — C 端接口（P1 中台 photo 模块）
 // +----------------------------------------------------------------------
 // | 状态机：0待支付 → 1已支付待生成 → 2生成中 → 3完成 / 4失败 → 5已退款
 // | 链路：上传(ApiImageupload) → createOrder → 支付(复用payorder) →
@@ -37,33 +37,72 @@ class ApiPhoto extends ApiCommon
 
     /**
      * 创作分类树 / 地域标签树（免登录；创作页分类 chips 与模板中心分类胶囊数据源）
-     * 只输出启用节点：一级平铺 + child_ids（含全部后代，前端按子树过滤模板 cate_id）
+     * 只输出启用节点：一级平铺 + child_ids + children（完整两级树），推荐分类优先归入推荐分组
      * 过滤引擎不可达影响：纯本站表查询，无引擎依赖
      */
     public function categories()
     {
         $cates = Db::name('photo_category')->where('aid', $this->aid)->where('status', 1)
-            ->field('id,pid,name')->order('sort desc,id asc')->select()->toArray();
+            ->field('id,pid,name,is_recommend')->order('sort desc,id asc')->select()->toArray();
         $locs = Db::name('photo_location')->where('aid', $this->aid)->where('status', 1)
             ->field('id,pid,name')->order('sort desc,id asc')->select()->toArray();
         return $this->json(['status' => 1, 'data' => [
-            'categories' => $this->buildCateTree($cates),
+            'categories' => $this->buildCateTree($cates, true),
             'locations'  => $this->buildCateTree($locs),
         ]]);
     }
 
-    /** 树行集合 → 一级平铺 + child_ids（后代 id 去重；子级未启用不入选） */
-    private function buildCateTree($rows)
+    /** 树行集合 → 一级节点 + child_ids + children；创作分类将推荐节点置顶 */
+    private function buildCateTree($rows, $withRecommend = false)
     {
         $childMap = [];
+        $rowMap = [];
+        foreach ($rows as $r) {
+            $id = intval($r['id']);
+            $rowMap[$id] = $r;
+            if (intval($r['pid']) > 0) $childMap[intval($r['pid'])][] = $id;
+        }
+        $recommended = [];
+        if ($withRecommend) {
+            foreach ($rows as $r) if (!empty($r['is_recommend'])) $recommended[intval($r['id'])] = true;
+        }
+        $isRecommendedRoot = function ($id) use ($recommended, $rowMap) {
+            if (!isset($recommended[$id])) return false;
+            $pid = intval($rowMap[$id]['pid']);
+            $seen = [];
+            while ($pid > 0 && !isset($seen[$pid])) {
+                if (isset($recommended[$pid])) return false;
+                $seen[$pid] = true;
+                $pid = isset($rowMap[$pid]) ? intval($rowMap[$pid]['pid']) : 0;
+            }
+            return true;
+        };
         $l1 = [];
         foreach ($rows as $r) {
-            $pid = intval($r['pid']);
-            if ($pid === 0) {
-                $l1[] = ['id' => intval($r['id']), 'name' => (string)$r['name'], 'child_ids' => []];
-            } else {
-                $childMap[$pid][] = intval($r['id']);
+            $id = intval($r['id']);
+            $isRoot = $isRecommendedRoot($id) || (!$withRecommend && intval($r['pid']) === 0);
+            if ($withRecommend && !$isRecommendedRoot($id) && intval($r['pid']) === 0 && empty($r['is_recommend'])) $isRoot = true;
+            if (!$isRoot) continue;
+            $children = [];
+            foreach (isset($childMap[$id]) ? $childMap[$id] : [] as $cid) {
+                // 已推荐节点独立成组，不在其他分组重复展示。
+                if ($isRecommendedRoot($cid)) continue;
+                $children[] = ['id' => $cid, 'name' => (string)$rowMap[$cid]['name']];
             }
+            $l1[] = [
+                'id' => $id,
+                'name' => (string)$r['name'],
+                'is_recommend' => $withRecommend ? (isset($recommended[$id]) ? 1 : 0) : 0,
+                'children' => $children,
+                'child_ids' => [],
+            ];
+        }
+        if ($withRecommend && $l1) {
+            $ordered = [];
+            foreach ([1, 0] as $flag) {
+                foreach ($l1 as $item) if (intval($item['is_recommend']) === $flag) $ordered[] = $item;
+            }
+            $l1 = $ordered;
         }
         foreach ($l1 as &$c) {
             $ids = [];
@@ -136,7 +175,7 @@ class ApiPhoto extends ApiCommon
             $v['charge_mode'] = $v['charge_mode'] === 'point' ? 'point' : 'money';
             $v['createtime'] = intval($v['createtime']);
             $v['use_count'] = isset($useCounts[$v['id']]) ? intval($useCounts[$v['id']]) : 0;
-            if ($v['cover']) $v['cover'] = PRE_URL . '/' . ltrim($v['cover'], '/');
+            if ($v['cover']) $v['cover'] = \app\common\PhotoThumb::url($v['cover']);// 列表封面用缩略图（移动端提速）
         }
         unset($v);
         // 未设封面的模板：用该模板最新已完成订单成品作封面（与模型封面回退同一规则）
@@ -155,7 +194,7 @@ class ApiPhoto extends ApiCommon
             }
             foreach ($list as &$v) {
                 if (empty($v['cover']) && isset($latest[intval($v['id'])])) {
-                    $v['cover'] = PRE_URL . '/' . ltrim($latest[intval($v['id'])], '/');
+                    $v['cover'] = \app\common\PhotoThumb::url($latest[intval($v['id'])]);
                 }
             }
             unset($v);
@@ -187,6 +226,695 @@ class ApiPhoto extends ApiCommon
             ];
         }
         return $this->json(['status' => 1, 'data' => ['list' => $list]]);
+    }
+
+    /**
+     * 上架主题列表（免登录）：只统计当前仍可选的照片模板数量。
+     */
+    public function themes()
+    {
+        $list = Db::name('photo_theme')->where('aid', $this->aid)->where('status', '>', 0)
+            ->field('id,name,description,cid,gid,fwid,cover,sharetitle,sharepic,sharedesc,base_price,included_count,extra_price,sales,sort,showtj,gettj,status,start_time,end_time,start_hours,end_hours,member_level_discount_status,scoredkmaxset,scoredkmaxval,media_type,select_mode')
+            ->order('sort desc,id asc')->select()->toArray();
+        $list = array_values(array_filter($list, function ($theme) { return $this->themeIsActive($theme) && $this->themeCanView($theme); }));
+        $this->fillThemeTemplateCounts($list);
+        $list = array_values(array_filter($list, function ($theme) {
+            return $theme['template_count'] > 0;
+        }));
+        return $this->json(['status' => 1, 'data' => ['list' => $list]]);
+    }
+
+    /** 主题详情（免登录）：模板下架或不再满足照片约束时自动过滤。 */
+    public function themeDetail()
+    {
+        $themeId = intval(input('post.id', input('param.id', 0)));
+        if ($themeId <= 0) return $this->json(['status' => 0, 'msg' => '参数错误']);
+        $theme = Db::name('photo_theme')->where('aid', $this->aid)->where('status', '>', 0)
+            ->where('id', $themeId)->find();
+        if (!$theme || !$this->themeIsActive($theme) || !$this->themeCanView($theme)) return $this->json(['status' => 0, 'msg' => '主题不存在或已下架']);
+        $templates = $this->getThemeTemplates($theme);
+        if (!$templates) return $this->json(['status' => 0, 'msg' => '主题暂无可选模板，请稍后再试']);
+        // 单选模式（select_mode=1）：按模板价计费，附整体价格区间供 C 端展示「¥x 起」。
+        if (intval(isset($theme['select_mode']) ? $theme['select_mode'] : 0) === 1) {
+            $min = null; $max = null;
+            foreach ($templates as $tpl) {
+                $cents = $tpl['charge_mode'] === 'point' ? 0 : intval(round(floatval($tpl['price']) * 100));
+                if ($min === null || $cents < $min) $min = $cents;
+                if ($max === null || $cents > $max) $max = $cents;
+            }
+            $theme['price_min'] = $min / 100;
+            $theme['price_max'] = $max / 100;
+        }
+        // 附加模板所属分类名（C 端单选模式分组标题与分类筛选直接使用；categories 树仅两级、不含二级分类）
+        $cateIds = array_values(array_unique(array_filter(array_map('intval', array_column($templates, 'cate_id')))));
+        $cateNameMap = $cateIds ? Db::name('photo_category')->where('aid', $this->aid)->where('id', 'in', $cateIds)->column('name', 'id') : [];
+        foreach ($templates as &$tpl) {
+            $tpl['id'] = intval($tpl['id']);
+            $tpl['cover'] = !empty($tpl['cover']) ? \app\common\PhotoThumb::url($tpl['cover']) : '';// 主题详情风格列表封面用缩略图
+            $tpl['cate_name'] = isset($cateNameMap[intval($tpl['cate_id'])]) ? $cateNameMap[intval($tpl['cate_id'])] : '';
+            // 公安回执接口未对接（灰度开关 photo_idcard_receipt 未开）：enabled 置 0 禁下单，
+            // available 置 0 供 C 端保留展示但置灰；数据层 params_map 不改动，对接后开关联调即恢复
+            if (isset($tpl['params_map']) && strpos((string)$tpl['params_map'], 'receipt') !== false) {
+                $pm = json_decode((string)$tpl['params_map'], true);
+                if (is_array($pm) && isset($pm['receipt']) && !getcustom('photo_idcard_receipt')) {
+                    $pm['receipt']['enabled'] = 0;
+                    $pm['receipt']['available'] = 0;
+                    $tpl['params_map'] = json_encode($pm, JSON_UNESCAPED_UNICODE);
+                }
+            }
+        }
+        unset($tpl);
+        $themeCovers = [];
+        foreach ($templates as $tpl) {
+            if ($tpl['cover'] !== '' && !in_array($tpl['cover'], $themeCovers, true)) $themeCovers[] = $tpl['cover'];
+        }
+        $theme = $this->formatTheme($theme, count($templates), $themeCovers);
+        $theme['templates'] = $templates;
+        return $this->json(['status' => 1, 'data' => $theme]);
+    }
+
+    /**
+     * 创作内容聚合搜索（免登录；后台「搜索框」组件勾选创作范围后的落地检索）
+     * POST keyword 必填（超 30 字截断）；scope 逗号串 theme,tpl,app,wf（缺省四类全查）
+     * 输出 data.sections 为有序分组（仅保留命中段），卡片统一字段 id/title/subtitle/cover/price/meta/link
+     * 数据边界：本站三类全部按 aid + 启用态过滤，主题复用列表页的生效/可见性/有模板三重规则；
+     *           工作流为引擎示例资产（与 workflows 同源），引擎不可达时该段返回空不影响其余结果
+     */
+    public function search()
+    {
+        $keyword = trim((string)input('post.keyword', input('param.keyword', '')));
+        if ($keyword === '') return $this->json(['status' => 0, 'msg' => '请输入搜索关键词']);
+        $keyword = mb_substr($keyword, 0, 30);
+        $scope = [];
+        foreach (explode(',', trim((string)input('post.scope', input('param.scope', '')))) as $s) {
+            $s = trim($s);
+            if (in_array($s, ['theme', 'tpl', 'app', 'wf'], true)) $scope[$s] = true;
+        }
+        if (!$scope) $scope = ['theme' => true, 'tpl' => true, 'app' => true, 'wf' => true];
+        // LIKE 通配符转义，避免关键词里的 % _ 变成全量匹配
+        $like = '%' . addcslashes($keyword, '%_\\') . '%';
+        $sections = [];
+        $map = [
+            'theme' => [$this->searchThemes($like), '主题模板'],
+            'tpl'   => [$this->searchTemplates($like), '照相馆模板'],
+            'app'   => [$this->searchApps($like), '应用'],
+            'wf'    => [$this->searchWorkflows($keyword), '工作流'],
+        ];
+        $total = 0;
+        foreach (['theme', 'tpl', 'app', 'wf'] as $key) {
+            if (!isset($scope[$key])) continue;
+            $sec = $map[$key][0];
+            $sec['name'] = $map[$key][1];
+            if (intval($sec['count']) > 0) { $sections[] = $sec; $total += intval($sec['count']); }
+        }
+        return $this->json(['status' => 1, 'data' => [
+            'keyword'  => $keyword,
+            'total'    => $total,
+            'sections' => array_values($sections),
+        ]]);
+    }
+
+    /** 搜索段·主题模板：命中名称/说明，仅保留生效可见且有可选模板的主题（封面取首个模板缩略图） */
+    private function searchThemes($like)
+    {
+        $rows = Db::name('photo_theme')->where('aid', $this->aid)->where('status', '>', 0)
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)->whereOr('description', 'like', $like);
+            })
+            ->field('id,name,description,base_price,sales,status,start_time,end_time,start_hours,end_hours,showtj,member_level_discount_status,scoredkmaxset,scoredkmaxval,included_count,extra_price,select_mode')
+            ->order('sort desc,id asc')->limit(40)->select()->toArray();
+        $rows = array_values(array_filter($rows, function ($t) {
+            return $this->themeIsActive($t) && $this->themeCanView($t);
+        }));
+        $this->fillThemeTemplateCounts($rows);
+        $list = [];
+        foreach ($rows as $t) {
+            if (intval($t['template_count']) <= 0) continue;
+            if (count($list) >= 20) break;
+            $covers = !empty($t['theme_covers']) ? $t['theme_covers'] : [];
+            $list[] = [
+                'id'       => intval($t['id']),
+                'title'    => (string)$t['name'],
+                'subtitle' => mb_substr((string)$t['description'], 0, 40),
+                'cover'    => $covers ? $covers[0] : '',
+                'price'    => round(floatval($t['base_price']), 2),
+                'meta'     => intval($t['template_count']) . ' 个风格',
+                'link'     => '/h5/photo/theme.html?id=' . intval($t['id']),
+            ];
+        }
+        return ['key' => 'theme', 'name' => '', 'count' => count($list), 'list' => $list];
+    }
+
+    /** 搜索段·照相馆模板：命中模板名，封面走缩略图（与 templates 接口同一移动端提速规则） */
+    private function searchTemplates($like)
+    {
+        $rows = Db::name('photo_template')->where('aid', $this->aid)->where('status', 1)
+            ->where('name', 'like', $like)
+            ->field('id,name,cover,price,media_type,charge_mode,point_price,photo_count')
+            ->order('sort desc,id asc')->limit(20)->select()->toArray();
+        $list = [];
+        foreach ($rows as $t) {
+            $list[] = [
+                'id'       => intval($t['id']),
+                'title'    => (string)$t['name'],
+                'subtitle' => $t['media_type'] === 'video' ? '视频模板' : '照片模板',
+                'cover'    => $t['cover'] ? \app\common\PhotoThumb::url($t['cover']) : '',
+                'price'    => $t['charge_mode'] === 'point' ? 0 : round(floatval($t['price']), 2),
+                'meta'     => $t['charge_mode'] === 'point' ? intval($t['point_price']) . ' 点' : '',
+                'link'     => '/h5/photo/template.html?id=' . intval($t['id']),
+            ];
+        }
+        return ['key' => 'tpl', 'name' => '', 'count' => count($list), 'list' => $list];
+    }
+
+    /** 搜索段·应用：命中名称/副标题/说明，落地到 uniapp 应用页（hash 路由，与「选择链接-应用」同口径） */
+    private function searchApps($like)
+    {
+        $rows = Db::name('photo_app')->where('aid', $this->aid)->where('status', 1)->where('isdel', 0)
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)->whereOr('subtitle', 'like', $like)->whereOr('description', 'like', $like);
+            })
+            ->field('id,name,code,subtitle,cover')->order('sort desc,id asc')->limit(10)->select()->toArray();
+        $list = [];
+        foreach ($rows as $a) {
+            $code = trim((string)$a['code']);
+            if (!preg_match('/^[A-Za-z0-9_-]{2,32}$/', $code)) continue; //脏 code 不生成路由
+            $list[] = [
+                'id'       => intval($a['id']),
+                'title'    => (string)$a['name'],
+                'subtitle' => mb_substr((string)$a['subtitle'], 0, 40),
+                'cover'    => $a['cover'] ? \app\common\PhotoThumb::url($a['cover']) : '',
+                'price'    => 0,
+                'meta'     => '应用',
+                'link'     => '/h5/index.html#/pagesM/photo/' . $code,
+            ];
+        }
+        return ['key' => 'app', 'name' => '', 'count' => count($list), 'list' => $list];
+    }
+
+    /** 搜索段·工作流：与官网 workflows 同源（引擎示例资产），命中名称/说明/标签
+     *  落地说明：示例工作流的 id 是包内文件名（如 "50 Ad Variants Overnight.json"），
+     *  不是画布 id，直接给 photo_auth/otCanvas 会被它的 32 位 hex 校验拦回首页；
+     *  因此与官网 index3 同处理：下发 is_example/package/file，由前端点击时走
+     *  ApiPhoto/importExample 克隆为「我的画布」后再跳 canvas_url；仅当 id 本身是合法
+     *  画布 id（用户自有工作流）时才给出直达 link。
+     */
+    private function searchWorkflows($keyword)
+    {
+        $r = NodeToolClient::listExamples($this->aid);
+        if (empty($r['status'])) return ['key' => 'wf', 'name' => '', 'count' => 0, 'list' => []];
+        $rows = isset($r['data']) && is_array($r['data']) ? $r['data'] : [];
+        $list = [];
+        foreach ($rows as $w) {
+            if (!is_array($w) || count($list) >= 10) continue;
+            $id = trim((string)($w['id'] ?? ''));
+            if ($id === '' || strlen($id) > 200) continue; //脏数据不给落地参数
+            $name = trim((string)($w['name'] ?? ''));
+            $desc = trim((string)($w['description'] ?? ''));
+            $tags = is_array($w['tags'] ?? null) ? implode(' ', array_map('strval', $w['tags'])) : '';
+            $haystack = $name . ' ' . $desc . ' ' . $tags;
+            if (mb_stripos($haystack, $keyword) === false
+                && stripos($id, $keyword) === false) continue;
+            $thumb = (string)($w['thumbnail_url'] ?? '');
+            $isExample = preg_match('/^[a-f0-9]{32}$/i', $id) ? 0 : 1;
+            $list[] = [
+                'id'        => $id,
+                'title'     => $name !== '' ? $name : '未命名工作流',
+                'subtitle'  => mb_substr($desc, 0, 40),
+                'cover'     => $thumb !== '' ? '/index.php?s=/ApiPhoto/wfThumb&aid=' . $this->aid . '&u=' . rawurlencode($thumb) : '',
+                'price'     => 0,
+                'meta'      => '工作流 · ' . (isset($w['graph']['nodes']) && is_array($w['graph']['nodes']) ? count($w['graph']['nodes']) : 0) . ' 节点',
+                'link'      => $isExample ? '' : '/index.php?s=/photo_auth/otCanvas&aid=' . $this->aid . '&id=' . rawurlencode($id),
+                'is_example' => $isExample,
+                'package'   => (string)($w['package_name'] ?? ''),
+                'file'      => $isExample ? $id : '',
+            ];
+        }
+        return ['key' => 'wf', 'name' => '', 'count' => count($list), 'list' => $list];
+    }
+
+    /**
+     * 创建主题订单：一张人像生成多个模板，共用主题批次与支付单。
+     * POST id,template_ids,photo,privacy_version
+     */
+    public function createThemeOrder()
+    {
+        $this->requireLogin();
+        $themeId = intval(input('post.id', 0));
+        $photo = trim((string)input('post.photo', ''));
+        $privacyVersion = trim((string)input('post.privacy_version', ''));
+        if ($themeId <= 0 || $photo === '') return $this->json(['status' => 0, 'msg' => '参数错误，请选择主题并上传照片']);
+        // 与现有下单一致：隐私版本非空必传；配置了版本时必须以最新版本为准。
+        $engine = NodeToolClient::getConfig($this->aid);
+        $currentPrivacy = is_array($engine) && !empty($engine['privacy_version']) ? (string)$engine['privacy_version'] : '';
+        if ($privacyVersion === '' || ($currentPrivacy !== '' && $privacyVersion !== $currentPrivacy)) {
+            return $this->json(['status' => 0, 'msg' => '请先阅读并同意最新版隐私协议']);
+        }
+        $theme = Db::name('photo_theme')->where('aid', $this->aid)->where('status', '>', 0)->where('id', $themeId)->find();
+        if (!$theme || !$this->themeIsActive($theme) || !$this->themeCanView($theme)) return $this->json(['status' => 0, 'msg' => '主题不存在或已下架']);
+        if (!$this->themeCanBuy($theme)) return $this->json(['status' => 0, 'msg' => '当前会员不满足该主题的购买条件']);
+
+        $templateIds = [];
+        $rawIds = input('post.template_ids/a', []);
+        if (!is_array($rawIds) && is_string($rawIds)) $rawIds = explode(',', $rawIds);
+        foreach ((is_array($rawIds) ? $rawIds : []) as $rawId) {
+            foreach (explode(',', (string)$rawId) as $tid) {
+                $tid = intval(trim($tid));
+                if ($tid > 0 && !in_array($tid, $templateIds, true)) $templateIds[] = $tid;
+            }
+        }
+        if (!$templateIds) return $this->json(['status' => 0, 'msg' => '请至少选择一个模板']);
+        if (count($templateIds) > 50) return $this->json(['status' => 0, 'msg' => '一个主题一次最多选择50个模板']);
+
+        // 所选模板必须全部属于当前租户/商户主题，且仍上架、为单照片照片模板。
+        $available = $this->getThemeTemplates($theme);
+        $tplMap = [];
+        foreach ($available as $tpl) $tplMap[intval($tpl['id'])] = $tpl;
+        $selected = [];
+        foreach ($templateIds as $tid) {
+            if (!isset($tplMap[$tid])) {
+                return $this->json(['status' => 0, 'msg' => '所选模板不属于该主题或已下架，请刷新后重选']);
+            }
+            $selected[] = $tplMap[$tid];
+        }
+        // 签名 URL 归一化为私有相对路径，避免签名过期影响生成与对账。
+        if (strpos($photo, '/index.php?s=/ApiPhotoWebhook/photoUrl') !== false) {
+            $query = [];
+            parse_str((string)parse_url(html_entity_decode($photo, ENT_QUOTES, 'UTF-8'), PHP_URL_QUERY), $query);
+            $photo = isset($query['p']) ? trim((string)$query['p']) : '';
+        }
+        $photo = preg_replace('#^https?://[^/]+/#i', '', $photo);
+        $photo = ltrim(rawurldecode($photo), '/');
+        if ($photo === '' || strpos($photo, '..') !== false) return $this->json(['status' => 0, 'msg' => '照片无效，请重新上传']);
+        if (strpos($photo, 'upload/ot_private/') === 0 && strpos($photo, 'upload/ot_private/' . intval($this->mid) . '/') !== 0) {
+            return $this->json(['status' => 0, 'msg' => '照片无效，请重新上传']);
+        }
+        if (!\app\common\Pic::tolocal($photo, $this->aid)) return $this->json(['status' => 0, 'msg' => '照片无效，请重新上传']);
+
+        $count = count($selected);
+        $baseCents = intval(round(floatval($theme['base_price']) * 100));
+        $extraCents = intval(round(floatval($theme['extra_price']) * 100));
+        $includedCount = max(0, intval($theme['included_count']));
+        $originalCents = $baseCents + max(0, $count - $includedCount) * $extraCents;
+        $pricing = $this->themePricing($theme, $originalCents, intval(input('post.usescore', 0)) === 1);
+        $totalCents = $pricing['pay_cents'];
+        $scoreCents = $pricing['score_cents'];
+        $discountCents = $pricing['discount_cents'];
+        if ($totalCents < 0 || $totalCents > 9999999999) return $this->json(['status' => 0, 'msg' => '主题价格配置异常，请联系客服']);
+        $commissionBasisCents = intval($this->sysset['fxjiesuantype'] == 1 ? round($totalCents) : $originalCents);
+        if (intval($this->sysset['fxjiesuantype']) == 2) $commissionBasisCents = $originalCents;
+        $commissionRows = $this->themeCommissionRows($theme, $this->member, $commissionBasisCents / 100, $count);
+        $commissionJson = json_encode($commissionRows);
+        $orderPrices = $this->allocateThemePrices($baseCents, $extraCents, $includedCount, $count, $discountCents, $scoreCents);
+        $batchId = 'T' . date('ymdHis') . bin2hex(random_bytes(9));
+        $now = time();
+        $orderIds = [];
+        $orders = [];
+        Db::startTrans();
+        try {
+            foreach ($selected as $i => $tpl) {
+                $priceCents = $orderPrices[$i]['price'];
+                $orderDiscount = $orderPrices[$i]['discount'];
+                $orderScore = $orderPrices[$i]['score'];
+                $orderScoreCost = $i === 0 ? $pricing['score_cost'] : 0;
+                $ordernum = 'P' . date('ymdHis') . rand(10000, 99999);
+                $orderId = Db::name('photo_order')->insertGetId([
+                    'aid' => $this->aid,
+                    'bid' => $tpl['bid'],
+                    'mid' => $this->mid,
+                    'ordernum' => $ordernum,
+                    'template_id' => $tpl['id'],
+                    'template_name' => $tpl['name'],
+                    'workflow_id' => $tpl['workflow_id'],
+                    'params' => (string)$tpl['params_map'],
+                    'source_image' => $photo,
+                    'price' => number_format($priceCents / 100, 2, '.', ''),
+                    'discount_money' => number_format($orderDiscount / 100, 2, '.', ''),
+                    'scoredk_money' => number_format($orderScore / 100, 2, '.', ''),
+                    'scoredkscore' => $orderScoreCost,
+                    'commission_data' => $commissionJson,
+                    'point_cost' => 0,
+                    'status' => 0,
+                    'media_type' => 'photo',
+                    'theme_id' => $theme['id'],
+                    'theme_name' => $theme['name'],
+                    'theme_batch_id' => $batchId,
+                    'privacy_version' => $privacyVersion,
+                    'consent_time' => $now,
+                    'createtime' => $now,
+                ]);
+                if (!$orderId) throw new \RuntimeException('create photo order failed');
+                $orderIds[] = $orderId;
+                $orders[] = ['orderid' => $orderId, 'ordernum' => $ordernum, 'template_id' => intval($tpl['id']), 'template_name' => $tpl['name']];
+                if ($commissionRows) {
+                    foreach ($commissionRows as $row) {
+                        Db::name('member_commission_record')->insert([
+                            'aid' => $this->aid, 'mid' => $row['mid'], 'frommid' => $this->mid,
+                            'orderid' => $orderId, 'ogid' => $orderId, 'proid' => $themeId,
+                            'type' => 'photo', 'level' => $row['level'], 'commission' => $row['commission'],
+                            'score' => $row['score'], 'remark' => '下级购买主题奖励', 'createtime' => $now,
+                        ]);
+                    }
+                }
+            }
+            $payorderid = 0;
+            if ($totalCents > 0) {
+                $payorderid = \app\model\Payorder::createorder(
+                    $this->aid, $theme['bid'], $this->mid, 'photo',
+                    $orderIds[0], $orders[0]['ordernum'], 'AI照相馆主题-' . $theme['name'], $totalCents / 100, $pricing['score_cost']
+                );
+                if ($payorderid <= 0) throw new \RuntimeException('create payorder failed');
+                Db::name('photo_order')->where('aid', $this->aid)->where('mid', $this->mid)
+                    ->where('theme_batch_id', $batchId)->update(['payorderid' => $payorderid]);
+            } elseif ($pricing['score_cost'] > 0) {
+                $rs = \app\common\Member::addscore($this->aid, $this->mid, -$pricing['score_cost'], '主题积分抵扣:' . $theme['name'], '', $theme['bid']);
+                if (!is_array($rs) || $rs['status'] != 1) throw new \RuntimeException('deduct score failed');
+            }
+            Db::commit();
+        } catch (\Throwable $e) {
+            Db::rollback();
+            writeLog('photo theme order failed err=' . $e->getMessage(), 'photo');
+            return $this->json(['status' => 0, 'msg' => '订单创建失败，请稍后重试']);
+        }
+        // 免费主题在事务提交后再触发生成，避免异步进程读到未提交订单。
+        if ($totalCents === 0) foreach ($orderIds as $orderId) self::markPaidAndTrigger($orderId);
+        return $this->json(['status' => 1, 'msg' => '提交成功', 'data' => [
+            'theme_batch_id' => $batchId,
+            'theme_id' => intval($theme['id']),
+            'theme_name' => $theme['name'],
+            'orders' => $orders,
+            'count' => $count,
+            'orderid' => $orderIds[0],
+            'money' => $totalCents / 100,
+            'original_money' => $originalCents / 100,
+            'discount_money' => $discountCents / 100,
+            'scoredk_money' => $scoreCents / 100,
+            'scoredkscore' => $pricing['score_cost'],
+            'can_use_score' => $pricing['can_use_score'],
+            'payorderid' => $payorderid,
+        ]]);
+    }
+
+    /** 主题批次订单聚合（登录会员本人）；POST theme_batch_id */
+    public function themeOrder()
+    {
+        $this->requireLogin();
+        $batchId = trim((string)input('post.theme_batch_id', ''));
+        if ($batchId === '' || !preg_match('/^T[0-9]{12}[a-f0-9]{18}$/', $batchId)) {
+            return $this->json(['status' => 0, 'msg' => '参数错误']);
+        }
+        $orders = Db::name('photo_order')->where('aid', $this->aid)->where('mid', $this->mid)
+            ->where('theme_batch_id', $batchId)->where('isdel', 0)->order('id asc')->select()->toArray();
+        if (!$orders) return $this->json(['status' => 0, 'msg' => '主题订单不存在']);
+        // 复用单订单状态查询的补偿逻辑，避免生成进程丢失后批次永久停在生成中。
+        foreach ($orders as $order) {
+            if ($order['status'] == 1 && $order['trigger_time'] > 0 && time() - $order['trigger_time'] > 60 && $order['retry_count'] < 2) {
+                NodeToolClient::asyncTrigger($this->aid, $order['id']);
+                Db::name('photo_order')->where('id', $order['id'])->inc('retry_count')->update();
+            }
+            if ($order['status'] == 2 && $order['trigger_time'] > 0 && time() - $order['trigger_time'] > 90) {
+                $this->_recoverFromEngine($order);
+            }
+        }
+        $orders = Db::name('photo_order')->where('aid', $this->aid)->where('mid', $this->mid)
+            ->where('theme_batch_id', $batchId)->where('isdel', 0)->order('id asc')->select()->toArray();
+        return $this->json(['status' => 1, 'data' => $this->formatThemeBatch($orders)]);
+    }
+
+    /** 主题下当前可选模板（服务端下单与详情共用的 fail-closed 校验）。
+     *  字段含 price/charge_mode/point_price/cate_id：单选按模板价模式与分类分组依赖。 */
+    private function getThemeTemplates($theme)
+    {
+        return Db::name('photo_template')->alias('t')
+            ->join('photo_theme_template rel', 'rel.template_id=t.id')
+            ->where('rel.aid', $this->aid)->where('rel.theme_id', $theme['id'])
+            ->where('t.aid', $this->aid)->where('t.bid', $theme['bid'])
+            ->where('t.status', 1)->where('t.media_type', 'photo')->where('t.photo_count', 'in', [1, 2])
+            ->field('t.id,t.name,t.cover,t.media_type,t.workflow_id,t.params_map,t.photo_count,t.bid,t.sort,t.price,t.charge_mode,t.point_price,t.cate_id')
+            ->order('t.sort desc,t.id asc')->select()->toArray();
+    }
+
+    /** 为主题列表补充可选模板数并格式化输出。 */
+    private function fillThemeTemplateCounts(&$list)
+    {
+        $themeIds = array_map('intval', array_column($list, 'id'));
+        $counts = [];
+        if ($themeIds) {
+            $rows = Db::name('photo_template')->alias('t')
+                ->join('photo_theme_template rel', 'rel.template_id=t.id')
+                ->join('photo_theme th', 'th.id=rel.theme_id')
+                ->where('rel.aid', $this->aid)->where('rel.theme_id', 'in', $themeIds)
+                ->where('th.aid', $this->aid)->where('t.aid', $this->aid)->whereRaw('t.bid=th.bid')->where('t.status', 1)
+                ->where('t.media_type', 'photo')->where('t.photo_count', 'in', [1, 2])
+                ->group('rel.theme_id')->column('COUNT(*)', 'rel.theme_id');
+            $counts = $rows;
+        }
+        $salesCounts = [];
+        if ($themeIds) {
+            $rows = Db::name('photo_order')->where('aid', $this->aid)->where('theme_id', 'in', $themeIds)
+                ->where('status', 'in', [1, 2, 3])->where('isdel', 0)
+                ->group('theme_id')->column('COUNT(*)', 'theme_id');
+            $salesCounts = $rows;
+        }
+        $coverMap = [];
+        if ($themeIds) {
+            $rows = Db::name('photo_template')->alias('t')
+                ->join('photo_theme_template rel', 'rel.template_id=t.id')
+                ->join('photo_theme th', 'th.id=rel.theme_id')
+                ->where('rel.aid', $this->aid)->where('rel.theme_id', 'in', $themeIds)
+                ->where('th.aid', $this->aid)->where('t.aid', $this->aid)->whereRaw('t.bid=th.bid')
+                ->where('t.status', 1)->where('t.media_type', 'photo')->where('t.photo_count', 'in', [1, 2])
+                ->where('t.cover', '<>', '')->field('rel.theme_id,t.cover')
+                ->order('t.sort desc,t.id asc')->select()->toArray();
+            foreach ($rows as $row) $coverMap[$row['theme_id']][] = $row['cover'];
+        }
+        foreach ($list as &$theme) {
+            $themeId = intval($theme['id']);
+            $covers = [];
+            foreach (isset($coverMap[$themeId]) ? $coverMap[$themeId] : [] as $cover) {
+                $url = \app\common\PhotoThumb::url($cover);// 主题列表轮播封面用缩略图
+                if (!in_array($url, $covers, true)) $covers[] = $url;
+            }
+            $theme = $this->formatTheme($theme, isset($counts[$themeId]) ? intval($counts[$themeId]) : 0, $covers);
+            $theme['sales'] = intval($theme['sales']) + intval(isset($salesCounts[$themeId]) ? $salesCounts[$themeId] : 0);
+        }
+        unset($theme);
+    }
+
+    /** 与商城一致：下架、定时、跨天周期上架统一在此判定 */
+    private function themeIsActive($theme)
+    {
+        $status = intval($theme['status']);
+        if ($status === 1) return true;
+        if ($status === 2) return !empty($theme['start_time']) && !empty($theme['end_time']) && strtotime($theme['start_time']) <= time() && strtotime($theme['end_time']) >= time();
+        if ($status === 3) {
+            $start = (string)$theme['start_hours'];
+            $end = (string)$theme['end_hours'];
+            if (!preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end)) return false;
+            $now = date('H:i');
+            return ($start < $end && $start <= $now && $now <= $end) || ($start >= $end && ($start <= $now || $now <= $end));
+        }
+        return false;
+    }
+
+    private function themeCanView($theme)
+    {
+        $ids = $this->themeConditionIds($theme, 'showtj');
+        if (in_array(-1, $ids, true)) return true;
+        if (empty($this->member)) return in_array(-2, $ids, true);
+        return (intval($this->member['subscribe']) === 1 && in_array(0, $ids, true))
+            || in_array(intval($this->member['levelid']), $ids, true);
+    }
+
+    private function themeCanBuy($theme)
+    {
+        $ids = $this->themeConditionIds($theme, 'gettj');
+        if (in_array(-1, $ids, true)) return true;
+        if (empty($this->member)) return false;
+        return (intval($this->member['subscribe']) === 1 && in_array(0, $ids, true))
+            || in_array(intval($this->member['levelid']), $ids, true);
+    }
+
+    private function themeConditionIds($theme, $field)
+    {
+        $value = isset($theme[$field]) && $theme[$field] !== '' ? (string)$theme[$field] : '-1';
+        return array_map('intval', array_filter(explode(',', $value), function ($id) { return $id !== ''; }));
+    }
+
+    /** 会员折扣作用于基础价及超额费；积分在会员折扣后计算 */
+    private function themePricing($theme, $originalCents, $useScore)
+    {
+        $discountCents = 0;
+        $discount = 0;
+        $allowDiscount = intval($theme['member_level_discount_status']) !== 0;
+        if ($allowDiscount && intval($theme['member_level_discount_status']) === -1 && intval(getShopSet($this->aid, 'discount')) === 0) $allowDiscount = false;
+        if ($allowDiscount && !empty($this->member)) {
+            $level = Db::name('member_level')->where('aid', $this->aid)->where('id', $this->member['levelid'])->find();
+            $discount = $level ? floatval($level['discount']) : 0;
+            if ($discount > 0 && $discount < 10) $discountCents = intval(round($originalCents * (1 - $discount * 0.1)));
+        }
+        $afterDiscount = max(0, $originalCents - $discountCents);
+        $scoreCents = 0;
+        $scoreCost = 0;
+        $canUseScore = false;
+        $mode = intval($theme['scoredkmaxset']);
+        $score2money = floatval($this->sysset['score2money']);
+        if ($useScore && $mode !== -1 && $score2money > 0 && !empty($this->member)) {
+            $limit = $afterDiscount;
+            if ($mode === 1) $limit = intval(round($afterDiscount * floatval($theme['scoredkmaxval']) / 100));
+            elseif ($mode === 2) $limit = intval(round(floatval($theme['scoredkmaxval']) * 100));
+            else {
+                $percent = floatval($this->sysset['scoredkmaxpercent']);
+                $limit = $percent > 0 && $percent <= 100 ? intval(round($afterDiscount * $percent / 100)) : 0;
+            }
+            $available = intval(round(floatval($this->member['score']) * $score2money * 100));
+            $limit = max(0, min($afterDiscount, $limit, $available));
+            $precision = pow(10, intval($this->score_weishu));
+            $balance = floor(floatval($this->member['score']) * $precision) / $precision;
+            // 积分按最小单位向下取整，不能超过抵扣上限或会员余额。
+            $costLimit = floor($limit / 100 / $score2money / $precision) * $precision;
+            $scoreCost = dd_score_format(min($costLimit, $balance), $this->score_weishu);
+            $scoreCents = intval(round($scoreCost * $score2money * 100));
+            $canUseScore = $scoreCost > 0;
+        }
+        return ['discount_cents' => $discountCents, 'score_cents' => $scoreCents, 'score_cost' => $scoreCost,
+            'pay_cents' => max(0, $afterDiscount - $scoreCents), 'can_use_score' => $canUseScore, 'discount' => $discount];
+    }
+
+    /** 原价按分拆分，优惠依次摊销，所有子订单实付之和严格等于支付单金额 */
+    private function allocateThemePrices($baseCents, $extraCents, $includedCount, $count, $discountCents, $scoreCents)
+    {
+        $baseShare = intdiv($baseCents, $count);
+        $baseRemainder = $baseCents % $count;
+        $discountLeft = $discountCents;
+        $scoreLeft = $scoreCents;
+        $rows = [];
+        for ($i = 0; $i < $count; $i++) {
+            $original = $baseShare + ($i === $count - 1 ? $baseRemainder : 0) + ($i >= $includedCount ? $extraCents : 0);
+            $discount = min($original, $discountLeft);
+            $discountLeft -= $discount;
+            $score = min($original - $discount, $scoreLeft);
+            $scoreLeft -= $score;
+            $rows[] = ['price' => $original - $discount - $score, 'discount' => $discount, 'score' => $score];
+        }
+        return $rows;
+    }
+
+    /** 复用商城分销引擎；固定金额/积分按子订单计算，比例按子订单计价基数计算 */
+    private function themeCommissionRows($theme, $member, $totalPrice, $count)
+    {
+        if (empty($member) || intval($theme['commissionset']) === -1) return [];
+        $data = \app\common\Fenxiao::fenxiao($this->sysset, $member, $theme, 1, $totalPrice / $count);
+        $rows = [];
+        foreach ([1, 2] as $level) {
+            $mid = intval(isset($data['parent' . $level]) ? $data['parent' . $level] : 0);
+            $commission = round(floatval(isset($data['parent' . $level . 'commission']) ? $data['parent' . $level . 'commission'] : 0), 2);
+            $score = intval(isset($data['parent' . $level . 'score']) ? $data['parent' . $level . 'score'] : 0);
+            if ($mid > 0 && ($commission > 0 || $score > 0)) $rows[] = ['mid' => $mid, 'level' => $level, 'commission' => $commission, 'score' => $score];
+        }
+        return $rows;
+    }
+
+    private function formatTheme($theme, $templateCount, $themeCovers = [])
+    {
+        $theme['id'] = intval($theme['id']);
+        $originalBase = floatval($theme['base_price']);
+        $originalExtra = floatval($theme['extra_price']);
+        $pricing = $this->themePricing($theme, intval(round($originalBase * 100)), false);
+        $theme['original_base_price'] = $originalBase;
+        $theme['original_extra_price'] = $originalExtra;
+        $theme['base_price'] = round($originalBase - $pricing['discount_cents'] / 100, 2);
+        $theme['extra_price'] = round($originalExtra * ($pricing['discount'] > 0 && $pricing['discount'] < 10 ? $pricing['discount'] / 10 : 1), 4);
+        $theme['member_discount'] = $pricing['discount'];
+        $theme['can_buy'] = $this->themeCanBuy($theme);
+        $theme['member_level_discount_status'] = intval($theme['member_level_discount_status']);
+        $theme['scoredkmaxset'] = intval($theme['scoredkmaxset']);
+        $theme['scoredkmaxval'] = floatval($theme['scoredkmaxval']);
+        $theme['score_balance'] = !empty($this->member) ? floatval($this->member['score']) : 0;
+        $theme['score2money'] = floatval($this->sysset['score2money']);
+        $theme['score_weishu'] = intval($this->score_weishu);
+        $theme['score_limit_percent'] = intval($theme['scoredkmaxset']) === 0 ? floatval($this->sysset['scoredkmaxpercent']) : 0;
+        $theme['included_count'] = intval($theme['included_count']);
+        // select_mode：0=多选批量(主题价) 1=单选(按所选模板 price/charge_mode 走 createOrder)
+        $theme['select_mode'] = intval(isset($theme['select_mode']) ? $theme['select_mode'] : 0);
+        $theme['template_count'] = $templateCount;
+        $theme['theme_covers'] = $themeCovers;
+        $theme['cover'] = $themeCovers ? $themeCovers[0] : '';
+        $theme['sharetitle'] = !empty($theme['sharetitle']) ? $theme['sharetitle'] : $theme['name'];
+        $theme['sharedesc'] = !empty($theme['sharedesc']) ? $theme['sharedesc'] : $theme['description'];
+        $theme['sharepic'] = !empty($theme['sharepic'])
+            ? (preg_match('#^https?://#i', $theme['sharepic']) ? $theme['sharepic'] : PRE_URL . '/' . ltrim($theme['sharepic'], '/'))
+            : $theme['cover'];
+        return $theme;
+    }
+
+    /** 批次聚合：保留每笔订单状态/退款状态/成品，供 H5 独立展示与重试查看。 */
+    private function formatThemeBatch($orders)
+    {
+        $statusMap = [0 => '待支付', 1 => '排队中', 2 => '生成中', 3 => '生成完成', 4 => '生成失败', 5 => '已退款'];
+        $total = 0;
+        $completed = 0;
+        $failed = 0;
+        $pending = 0;
+        $list = [];
+        foreach ($orders as $order) {
+            $status = intval($order['status']);
+            $total += intval(round(floatval($order['price']) * 100));
+            if ($status === 3) $completed++;
+            elseif (in_array($status, [4, 5], true)) $failed++;
+            else $pending++;
+            $output = $order['output_image'] ? PRE_URL . '/' . ltrim($order['output_image'], '/') : '';
+            $list[] = [
+                'id' => intval($order['id']),
+                'template_id' => intval($order['template_id']),
+                'template_name' => $order['template_name'],
+                'status' => $status,
+                'status_text' => isset($statusMap[$status]) ? $statusMap[$status] : '未知',
+                'price' => floatval($order['price']),
+                'error_msg' => (string)$order['error_msg'],
+                'refund_status' => intval($order['refund_status']),
+                'refund_text' => intval($order['refund_status']) === 1 ? '已退款' : (intval($order['refund_status']) === 2 ? '退款失败，请联系客服' : ''),
+                'output_url' => $output,
+                'detail_url' => 'detail.html?id=' . intval($order['id']),
+                'finish_time' => intval($order['finish_time']),
+            ];
+        }
+        $count = count($orders);
+        if ($pending === $count && $orders[0]['status'] == 0) {
+            $aggregateStatus = 'pending';
+            $aggregateText = '待支付';
+        } elseif ($completed === $count) {
+            $aggregateStatus = 'completed';
+            $aggregateText = '全部完成';
+        } elseif ($completed > 0 && $failed > 0) {
+            $aggregateStatus = 'partial_failed';
+            $aggregateText = '部分完成 · 部分失败';
+        } elseif ($completed > 0) {
+            $aggregateStatus = 'partial_completed';
+            $aggregateText = '部分完成';
+        } elseif ($failed === $count) {
+            $aggregateStatus = 'failed';
+            $aggregateText = '全部失败';
+        } else {
+            $aggregateStatus = 'processing';
+            $aggregateText = '生成中';
+        }
+        $first = $orders[0];
+        return [
+            'theme_batch_id' => $first['theme_batch_id'],
+            'theme_id' => intval($first['theme_id']),
+            'theme_name' => $first['theme_name'],
+            'payorderid' => intval($first['payorderid']),
+            'total_price' => $total / 100,
+            'count' => $count,
+            'completed_count' => $completed,
+            'failed_count' => $failed,
+            'pending_count' => $pending,
+            'aggregate_status' => $aggregateStatus,
+            'aggregate_text' => $aggregateText,
+            'createtime' => intval($first['createtime']),
+            'list' => $list,
+        ];
     }
 
     /**
@@ -928,6 +1656,22 @@ class ApiPhoto extends ApiCommon
         if ($privacyVersion === '') {
             return $this->json(['status' => 0, 'msg' => '请先阅读并同意隐私协议']);
         }
+        // 主题内单选下单（select_mode=1 主题走本链路）：theme_id 仅作归因，可选；
+        // 传入则校验主题有效且所选模板均属于该主题，订单落 theme_id/theme_name。
+        $themeId = intval(input('post.theme_id', 0));
+        $themeRow = null;
+        if ($themeId > 0) {
+            $themeRow = Db::name('photo_theme')->where('aid', $this->aid)->where('status', '>', 0)
+                ->where('id', $themeId)->find();
+            if (!$themeRow || !$this->themeIsActive($themeRow)) {
+                return $this->json(['status' => 0, 'msg' => '主题不存在或已下架']);
+            }
+            $relIds = Db::name('photo_theme_template')->where('aid', $this->aid)
+                ->where('theme_id', $themeId)->where('template_id', 'in', $templateIds)->column('template_id');
+            if (count(array_diff($templateIds, array_map('intval', $relIds))) > 0) {
+                return $this->json(['status' => 0, 'msg' => '所选模板不属于该主题或已下架，请刷新后重选']);
+            }
+        }
 
         // 拉取所选模板并整体预检（原子语义：任一失败整体拒绝，避免部分成功带来的支付/退款复杂态）
         $tpls = Db::name('photo_template')->where('aid', $this->aid)->where('status', 1)
@@ -952,6 +1696,43 @@ class ApiPhoto extends ApiCommon
                 }
                 $pointNeed += $pointPrice;
             }
+        }
+        // 回执单选择（带回执单模板如身份证照）：仅单模板金额付费单可选；服务端计价，不信任前端金额
+        $receiptFee = 0.0; $receiptMethod = ''; $receiptContact = '';
+        if (intval(input('post.receipt', 0)) === 1) {
+            if (!getcustom('photo_idcard_receipt')) {
+                return $this->json(['status' => 0, 'msg' => '回执单服务尚未开通（公安回执接口未对接）']);
+            }
+            if (count($templateIds) !== 1) {
+                return $this->json(['status' => 0, 'msg' => '回执单仅支持单模板下单，请单独提交']);
+            }
+            $rTpl = $tplMap[$templateIds[0]];
+            $rMap = json_decode((string)$rTpl['params_map'], true);
+            $rcpt = is_array($rMap) && isset($rMap['receipt']) ? (array)$rMap['receipt'] : [];
+            if (empty($rcpt['enabled'])) {
+                return $this->json(['status' => 0, 'msg' => '所选模板不支持回执单']);
+            }
+            if (isset($rTpl['charge_mode']) && $rTpl['charge_mode'] === 'point') {
+                return $this->json(['status' => 0, 'msg' => '点数订单暂不支持回执单']);
+            }
+            if (floatval($rTpl['price']) <= 0) {
+                return $this->json(['status' => 0, 'msg' => '免费模板不支持回执单']);
+            }
+            $receiptMethod = trim((string)input('post.receipt_method', ''));
+            $receiptContact = mb_substr(trim((string)input('post.receipt_contact', '')), 0, 250);
+            if ($receiptMethod === 'email') {
+                if (!filter_var($receiptContact, FILTER_VALIDATE_EMAIL)) {
+                    return $this->json(['status' => 0, 'msg' => '请填写正确的电子邮箱地址']);
+                }
+            } elseif ($receiptMethod === 'post') {
+                if (mb_strlen($receiptContact) < 5) {
+                    return $this->json(['status' => 0, 'msg' => '请填写完整的邮寄收件地址']);
+                }
+            } else {
+                return $this->json(['status' => 0, 'msg' => '请选择回执单收件方式']);
+            }
+            $receiptFee = floatval(isset($rcpt['receipt_price']) ? $rcpt['receipt_price'] : 15.00);
+            if ($receiptFee < 0) $receiptFee = 0.0;
         }
         // 归一化：签名URL→站内私有相对路径（避免签名30分钟过期影响重试/对账，且缩短存储）
         foreach ($photoList as &$p) {
@@ -1012,6 +1793,18 @@ class ApiPhoto extends ApiCommon
                 'consent_time'  => time(),
                 'createtime'    => time(),
             ];
+            if ($themeRow) {
+                $order['theme_id'] = intval($themeRow['id']);
+                $order['theme_name'] = $themeRow['name'];
+            }
+            // 回执单：费用并入本单 price（随模板一起支付），预置待提交状态与收件信息
+            if ($receiptFee > 0 && $chargeMode !== 'point' && floatval($tpl['price']) > 0) {
+                $order['price'] = floatval($order['price']) + $receiptFee;
+                $order['receipt_fee'] = $receiptFee;
+                $order['receipt_method'] = $receiptMethod;
+                $order['receipt_contact'] = $receiptContact;
+                $order['receipt_status'] = 1; // 待提交（回执申报队列）
+            }
             $orderId = Db::name('photo_order')->insertGetId($order);
             $row = [
                 'orderid'       => $orderId,
@@ -1044,10 +1837,11 @@ class ApiPhoto extends ApiCommon
                 continue;
             }
             // 付费模板：入列合并支付（Payorder 最后统一创建，多个 photo_order 共享同一 payorderid）
-            $row['price'] = floatval($tpl['price']);
+            $row['price'] = floatval($tpl['price']) + $receiptFee;
+            if ($receiptFee > 0) $row['receipt_fee'] = $receiptFee;
             $orders[] = $row;
             $moneyList[] = $row;
-            $moneyTotal += floatval($tpl['price']);
+            $moneyTotal += floatval($tpl['price']) + $receiptFee;
         }
 
         // 全部失败（点数并发扣减失败等极端场景）：整体报错
@@ -1200,13 +1994,18 @@ class ApiPhoto extends ApiCommon
     {
         $this->requireLogin();
         $page = max(1, intval(input('post.page', 1)));
+        $pageSize = 20;
+        $where = [
+            ['aid', '=', $this->aid],
+            ['mid', '=', $this->mid],
+            ['isdel', '=', 0],
+        ];
+        $total = Db::name('photo_order')->where($where)->count();
         $list = Db::name('photo_order')
-            ->where('aid', $this->aid)
-            ->where('mid', $this->mid)
-            ->where('isdel', 0)
-            ->field('id,ordernum,template_name,template_id,price,status,payorderid,output_image,output_video,media_type,error_msg,createtime,finish_time')
+            ->where($where)
+            ->field('id,ordernum,template_name,template_id,theme_id,theme_name,theme_batch_id,price,status,payorderid,output_image,output_video,media_type,error_msg,createtime,finish_time')
             ->order('id desc')
-            ->page($page, 20)
+            ->page($page, $pageSize)
             ->select()
             ->toArray();
         $statusMap = [0 => '待支付', 1 => '排队中', 2 => '生成中', 3 => '生成完成', 4 => '生成失败', 5 => '已退款'];
@@ -1221,7 +2020,13 @@ class ApiPhoto extends ApiCommon
             if ($isVideo) $v['poster_url'] = $v['output_image'] ? PRE_URL . '/' . ltrim($v['output_image'], '/') : '';
             unset($v['output_image'], $v['output_video']);
         }
-        return $this->json(['status' => 1, 'data' => ['list' => $list]]);
+        return $this->json(['status' => 1, 'data' => [
+            'list' => $list,
+            'total' => $total,
+            'page' => $page,
+            'page_size' => $pageSize,
+            'hasmore' => $page * $pageSize < $total,
+        ]]);
     }
 
     /**
@@ -1235,7 +2040,8 @@ class ApiPhoto extends ApiCommon
         $order = $this->_getMyOrder($orderId);
         if (!$order) return $this->json(['status' => 0, 'msg' => '订单不存在']);
         if (intval($order['isdel']) == 1) return $this->json(['status' => 1, 'msg' => '已删除']);
-        if ($order['status'] == 2) return $this->json(['status' => 0, 'msg' => '生成中订单请稍后再删除']);
+        //排队中(1)/生成中(2)均需保护：任务可能已被调度，删除会产生无人认领的生成任务与残留文件
+        if (in_array(intval($order['status']), [1, 2], true)) return $this->json(['status' => 0, 'msg' => '排队中或生成中的订单请稍后再删除']);
 
         // 物理删除本模块资产（源图+成品图+成品视频；上传目录属 photo 模块自有数据）
         // source_image 可能是多照片 JSON 数组
@@ -1466,7 +2272,26 @@ class ApiPhoto extends ApiCommon
                 Db::name('photo_order')->where('id', $orderId)->update(['refund_status' => 2]);
             }
         } elseif (intval($order['refund_status']) == 0 && floatval($order['price']) <= 0) {
-            Db::name('photo_order')->where('id', $orderId)->update(['refund_status' => 1, 'refund_time' => time(), 'status' => 5]);
+            self::completePhotoRefund($orderId);
+        } elseif (intval($order['refund_status']) == 0 && !empty($order['theme_id']) && floatval($order['price']) > 0 && intval($order['payorderid']) > 0) {
+            // 主题订单恢复失败同样按本单分摊金额退款，不能重复退整单金额。
+            $payorder = Db::name('payorder')->where('aid', $order['aid'])->where('id', $order['payorderid'])->find();
+            if ($payorder && $payorder['status'] == 1) {
+                $rs = \app\common\Wxpay::refund(
+                    $order['aid'], $payorder['platform'], $payorder['ordernum'],
+                    $payorder['money'], $order['price'], 'AI照片生成失败自动退款', $order['bid'], $payorder
+                );
+                if (is_array($rs) && $rs['status'] == 1) {
+                    if (!self::completePhotoRefund($orderId)) {
+                        Db::name('photo_order')->where('id', $orderId)->where('refund_status', 0)->update(['refund_status' => 2]);
+                    }
+                } else {
+                    Db::name('photo_order')->where('id', $orderId)->where('refund_status', 0)->update([
+                        'refund_status' => 2,
+                        'error_msg' => $msg . '；退款失败:' . mb_substr(is_array($rs) ? (string)$rs['msg'] : 'unknown', 0, 200),
+                    ]);
+                }
+            }
         }
         writeLog('photo order fail-refund id=' . $orderId . ' msg=' . $msg, 'photo');
     }
@@ -1478,13 +2303,73 @@ class ApiPhoto extends ApiCommon
      */
     public static function markPaidAndTrigger($orderId)
     {
-        $order = Db::name('photo_order')->where('id', $orderId)->find();
-        if (!$order || $order['status'] != 0) return false;
-        Db::name('photo_order')->where('id', $orderId)->update([
+        $order = Db::name('photo_order')->where('id', $orderId)->where('status', 0)->find();
+        if (!$order) return false;
+        $updated = Db::name('photo_order')->where('id', $orderId)->where('status', 0)->update([
             'status' => 1, 'trigger_time' => time(),
         ]);
+        if (!$updated) return false;
+        if (!empty($order['theme_id'])) {
+            $set = getAdminSet($order['aid']);
+            if (intval($set['fxjiesuantime']) === 1 && floatval($set['fxjiesuantime_delaydays']) <= 0) {
+                \app\common\Order::giveCommission($order, 'photo');
+            }
+        }
         NodeToolClient::asyncTrigger($order['aid'], $orderId);
         return true;
+    }
+
+    /** 退款成功后返还主题抵扣积分并关闭/追回分销记录；事务保证并发退款只处理一次 */
+    public static function completePhotoRefund($orderId)
+    {
+        Db::startTrans();
+        try {
+            $order = Db::name('photo_order')->where('id', intval($orderId))->lock(true)->find();
+            if (!$order || intval($order['refund_status']) !== 0) {
+                Db::commit();
+                return false;
+            }
+            if (intval($order['scoredkscore']) > 0) {
+                $rs = \app\common\Member::addscore($order['aid'], $order['mid'], intval($order['scoredkscore']), '主题订单退款返还积分', 'photo', $order['bid']);
+                if (!is_array($rs) || $rs['status'] != 1) throw new \RuntimeException('refund score failed');
+            }
+            $records = Db::name('member_commission_record')->where('aid', $order['aid'])
+                ->where('type', 'photo')->where('orderid', $order['id'])->where('status', 'in', [0, 1])->select()->toArray();
+            foreach ($records as $record) {
+                if (intval($record['status']) === 1) {
+                    $member = Db::name('member')->where('aid', $order['aid'])->where('id', $record['mid'])->find();
+                    $wallet = 0;
+                    $walletLevels = [];
+                    if (getcustom('commission_send_wallet', $order['aid'])) {
+                        $set = getAdminSet($order['aid'], 'commission_send_wallet,commission_send_wallet_levelids');
+                        $wallet = intval($set['commission_send_wallet']);
+                        $walletLevels = array_filter(explode(',', $set['commission_send_wallet_levelids']));
+                    }
+                    $toMoney = $wallet === 1 && $member && (empty($walletLevels) || in_array('-1', $walletLevels) || in_array($member['levelid'], $walletLevels));
+                    if (floatval($record['commission']) > 0) {
+                        if ($toMoney) {
+                            $rs = \app\common\Member::addmoney($order['aid'], $record['mid'], -floatval($record['commission']), '主题订单退款追回佣金', 0, '', 0, ['canminus' => true]);
+                        } else {
+                            $rs = \app\common\Member::addcommission($order['aid'], $record['mid'], $record['frommid'], -floatval($record['commission']), '主题订单退款追回佣金', 0, 'withdraw_back', 0, 0, $record['id']);
+                        }
+                        if (!is_array($rs) || $rs['status'] != 1) throw new \RuntimeException('clawback commission failed');
+                    }
+                    if (intval($record['score']) > 0) {
+                        $rs = \app\common\Member::addscore($order['aid'], $record['mid'], -intval($record['score']), '主题订单退款追回分销积分', 'photo', $order['bid'], 0, 1, ['canminus' => true]);
+                        if (!is_array($rs) || $rs['status'] != 1) throw new \RuntimeException('clawback score failed');
+                    }
+                }
+                Db::name('member_commission_record')->where('id', $record['id'])->update(['status' => 2, 'endtime' => time()]);
+            }
+            Db::name('photo_order')->where('id', $order['id'])->where('refund_status', 0)
+                ->update(['refund_status' => 1, 'refund_time' => time(), 'status' => 5]);
+            Db::commit();
+            return true;
+        } catch (\Throwable $e) {
+            Db::rollback();
+            writeLog('photo refund benefits failed id=' . $orderId . ' err=' . $e->getMessage(), 'photo');
+            return false;
+        }
     }
 
     /**

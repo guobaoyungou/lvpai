@@ -1,5 +1,5 @@
 -- =====================================================================
--- 艺为AI照相馆 · 创作分类 + 地域标签（创作中心「创作分类」菜单）
+-- AI照相馆 · 创作分类 + 地域标签（创作中心「创作分类」菜单）
 -- 依据《AI创作分类开发方案》：参照商城-商品分类（pid 树形）设计
 -- 红线：只新建表；既有表只做幂等加列（宪法第五条，范式沿 photo_upgrade_h5.sql）
 -- 目标库：eivie_cn（表前缀 ddwx_）
@@ -58,6 +58,12 @@ DELIMITER $$
 DROP PROCEDURE IF EXISTS `photo_upgrade_category`$$
 CREATE PROCEDURE `photo_upgrade_category`()
 BEGIN
+    -- is_recommend 推荐分类（移动端创作分类页推荐分组）
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ddwx_photo_category' AND COLUMN_NAME='is_recommend') THEN
+        ALTER TABLE `ddwx_photo_category`
+            ADD COLUMN `is_recommend` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1推荐分类 0普通分类' AFTER `status`;
+    END IF;
     -- cate_id 创作分类ID（原 category 字符串字段保留兼容，C 端老参数不受影响）
     IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ddwx_photo_template' AND COLUMN_NAME='cate_id') THEN

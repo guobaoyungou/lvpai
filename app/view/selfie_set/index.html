@@ -117,6 +117,51 @@
 						<div class="layui-form-mid layui-word-aux">最长32字，超出截断</div>
 					</div>
 
+					<div class="selfie-sec">门店选片相册</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">相册开关：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[album_on]" value="1" title="开启" {if $info['album_on']==1 || !$info['id']}checked{/if}>
+							<input type="radio" name="info[album_on]" value="0" title="关闭" {if $info['id'] && $info['album_on']==0}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux">开启后抓拍自动生成待售成片，工作台出现「门店自拍选片地址」二维码；成片售出后不再轮播并自动关联顾客账户</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">相册样式：</label>
+						<div class="layui-input-inline" style="width:260px;">
+							<select name="info[album_style]">
+								<option value="ball" {if $info['album_style']=='ball'}selected{/if}>3D 照片球相册</option>
+								<option value="flip" {if $info['album_style']=='flip'}selected{/if}>翻书写实电子相册</option>
+								<option value="gallery" {if $info['album_style']=='gallery'}selected{/if}>流光画廊｜瀑布流动态入场相册</option>
+								<option value="heart" {if $info['album_style']=='heart'}selected{/if}>爱心照片墙（情侣纪念相册）</option>
+								<option value="cube" {if $info['album_style']=='cube'}selected{/if}>Swiper 3D 立方体轮播相册</option>
+							</select>
+						</div>
+						<div class="layui-form-mid layui-word-aux">相册大屏播放样式，保存后相册页刷新生效</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">切换时间：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[album_group_seconds]" value="{$info.album_group_seconds}" autocomplete="off" class="layui-input" placeholder="8">
+						</div>
+						<div class="layui-form-mid layui-word-aux">秒，3-60；每组人像（抓拍人像及其成片组）的轮播切换时长</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">人像识别播放：</label>
+						<div class="layui-input-inline">
+							<input type="radio" name="info[album_face_play]" value="1" title="开启" {if $info['album_face_play']==1}checked{/if}>
+							<input type="radio" name="info[album_face_play]" value="0" title="关闭" {if $info['album_face_play']==0}checked{/if}>
+						</div>
+						<div class="layui-form-mid layui-word-aux">开启后相册页出现「找我的照片」，顾客拍自拍照即跳到自己的照片组（需登录并同意隐私协议）</div>
+					</div>
+					<div class="layui-form-item">
+						<label class="layui-form-label">成片生成数：</label>
+						<div class="layui-input-inline" style="width:120px;">
+							<input type="text" name="info[album_gen_count]" value="{$info.album_gen_count}" autocomplete="off" class="layui-input" placeholder="3">
+						</div>
+						<div class="layui-form-mid layui-word-aux">张，1-9；每次抓拍自动生成的成片数（取门店绑定/上架的金额模板，生成成本按模板点数由商户承担，C 端不扣点）</div>
+					</div>
+
 					<div class="layui-form-item">
 						<label class="layui-form-label"></label>
 						<div class="layui-input-block">

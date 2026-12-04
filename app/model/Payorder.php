@@ -388,6 +388,25 @@ class Payorder
                 }
                 //return ['status'=>1,'msg'=>'服务费支付成功'];
             }
+        }elseif($type=='photo'){
+            // 照片订单由 ApiPhoto 统一推进同一支付单下的全部模板订单；
+            // 支付回跳仅作旁路，服务端到账也要保证异步生成可靠触发。
+            $order = Db::name('photo_order')->where('aid',$payorder['aid'])->where('id',$payorder['orderid'])->find();
+            if($order){
+                $ids = Db::name('photo_order')->where('aid',$payorder['aid'])->where('mid',$payorder['mid'])
+                    ->where('payorderid',$payorder['id'])->where('status',0)->column('id');
+                foreach($ids as $id){
+                    \app\controller\ApiPhoto::markPaidAndTrigger($id);
+                }
+            }
+        }elseif($type=='selfie'){
+            // 自拍订单无 paytime/paytype 等通用支付字段，且支付到账必须由服务端触发生成；
+            // 前端 paynotify 仅作旁路，此处保证关闭支付页/回跳丢失时订单仍能推进。
+            \app\controller\ApiSelfie::markPaidAndTrigger($payorder['orderid']);
+        }elseif($type=='selfie_pick'){
+            // 门店选片批次支付成功：成片售出并关联顾客账户（无水印成品继承到 selfie_order，
+            // 顾客在「我的作品」经签名 URL 免费下载）；幂等，由批次 status=0 乐观锁保证。
+            \app\controller\ApiSelfie::markPickPaidAndDeliver($payorder['orderid']);
         }else{
 			Db::name($type.'_order')->where('id',$payorder['orderid'])->update(['status'=>1,'paytime'=>time(),'paytype'=>$paytype,'paytypeid'=>$paytypeid,'paynum'=>$paynum,'platform'=>$payorder['platform']]);
 		}
@@ -760,6 +779,10 @@ class Payorder
             }
         }
     }
+	//AI照相馆支付钩子：状态推进已在 payorder 的 photo 分支完成，避免通用字段写入。
+	public static function photo_pay($orderid,$ordernum=''){
+	    return true;
+	}
 	//商城订单合并支付
 	public static function shop_hb_pay($orderid,$ordernum){
 		$orderlist = Db::name('shop_order')->where('ordernum','like',$ordernum.'%')->select()->toArray();
@@ -7412,6 +7435,20 @@ class Payorder
         } else {
             \app\common\Business::addAiToken($order['aid'], $order['bid'], $order['tokens'], 'recharge', '','','购买Token套餐: ' . $order['package_name']);
         }
+        return true;
+    }
+
+    // 自拍订单支付完成：状态推进/异步触发已在 payorder() 的 selfie 分支完成，
+    // 此处满足平台 {type}_pay 分发契约，避免重复触发。
+    public static function selfie_pay($orderid, $ordernum = '')
+    {
+        return true;
+    }
+
+    // 门店选片批次支付完成：成片售出/关联账户已在 payorder() 的 selfie_pick 分支完成，
+    // 此处满足平台 {type}_pay 分发契约，避免重复结算。
+    public static function selfie_pick_pay($orderid, $ordernum = '')
+    {
         return true;
     }
 }

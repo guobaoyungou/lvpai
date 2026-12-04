@@ -5,7 +5,7 @@
  * 数据表：ddwx_selfie_order（状态机与 ddwx_photo_order 同构：
  *        0待支付/1已支付待生成/2生成中/3完成/4失败/5已退款）
  * 职责：订单透视（成品走 1800s 签名 URL 即时预览）+ 手动退款
- *       （渠道退款与 ApiPhotoWebhook::_autoRefund 同源；点数单失败
+ *       （渠道退款与 ApiSelfieWebhook::autoRefund 同源；点数单失败
  *        由生成端自动退点，此处与 PhotoOrder 同口径仅处理渠道单）
  * 菜单：app/common/Menu.php「创作」分组 →「自拍订单」
  * ============================================================
@@ -79,25 +79,14 @@ class SelfieOrder extends Common
 		$payorder = Db::name('payorder')->where('aid',$order['aid'])->where('id',$order['payorderid'])->find();
 		if(!$payorder || $payorder['status'] != 1) return json(['status'=>0,'msg'=>'支付流水不存在或未支付成功']);
 
-		$rs = \app\common\Wxpay::refund(
-			$order['aid'], $payorder['platform'], $payorder['ordernum'],
-			$payorder['money'], $order['price'],
-			'自拍生成'.$reason, $order['bid'], $payorder
-		);
+		// 与生成失败自动退款共用同一实现（原子认领，防并发重复退款）
+		$rs = \app\controller\ApiSelfieWebhook::autoRefund($order, '自拍生成'.$reason);
 		if(is_array($rs) && $rs['status'] == 1){
-			Db::name('selfie_order')->where('id',$order['id'])->update([
-				'refund_status' => 1, 'refund_time' => time(), 'status' => 5,
-			]);
 			\app\common\System::plog('自拍订单手动退款 id='.$order['id'].' 单号'.$order['ordernum'].' 金额'.$order['price']);
-			return json(['status'=>1,'msg'=>'退款成功，退款金额 ¥'.$order['price']]);
+		}else{
+			\app\common\System::plog('自拍订单手动退款未成功 id='.$order['id'].' '.$rs['msg']);
 		}
-		//退款失败：留痕不关账（与自动退款一致的人工处理路径）
-		Db::name('selfie_order')->where('id',$order['id'])->update([
-			'refund_status' => 2,
-			'error_msg'     => '手动退款失败:'.mb_substr(is_array($rs) ? (string)$rs['msg'] : 'unknown',0,300),
-		]);
-		\app\common\System::plog('自拍订单手动退款失败 id='.$order['id']);
-		return json(['status'=>0,'msg'=>'退款失败：'.(is_array($rs) ? $rs['msg'] : '渠道异常')]);
+		return json($rs);
 	}
 
 	/**

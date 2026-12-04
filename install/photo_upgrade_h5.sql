@@ -1,4 +1,4 @@
--- 艺为AI照相馆 H5 上线升级（P1 末段）
+-- AI照相馆 H5 上线升级（P1 末段）
 -- 用途：隐私同意留证 + 用户删除入口（合规三件套之留证/删除）
 -- 执行：mysql -u eivie_cn -p*** eivie_cn < photo_upgrade_h5.sql
 -- 幂等：ALTER 前先判断列存在（MySQL 5.7 无 IF NOT EXISTS，用存储过程兜底）

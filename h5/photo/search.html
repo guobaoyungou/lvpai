@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<title>搜索</title>
+<!-- ============================================================
+  创作搜索页（零构建静态页，与 index/theme/template 同套壳）
+  品牌名称由 app.js 从 ApiBrand 运行时注入，页面只写中性兜底文案
+  入口：后台「设计-页面设计」搜索框组件勾选创作范围后，由
+        app\common\render\SearchComponent 换算出的 hrefurl 带 scope/keyword 跳入本页
+  数据：创作四类走 ApiPhoto/search（主题模板/照相馆模板/应用/工作流）；
+        商品走平台既有 ApiShop/getprolist（不复制商城筛选规则，保持同口径）
+  落地：主题 → theme.html?id=，模板 → template.html?id=，
+        应用 → h5/index.html#/pagesM/photo/{code}，工作流 → 登录后 importExample 克隆并打开画布，
+        商品 → h5/index.html#/pagesM/shop/product?id=
+  复用：photo/app.js（P：API/金额/提示）、photo.css（卡片/网格/列表行/空态/页脚），
+        本页仅新增顶部搜索条 .ss-bar 一组样式
+  ============================================================ -->
+<link rel="stylesheet" href="photo.css?v=20261203.1">
+<style>
+/* ---------- 顶部搜索条（唯一新增样式，其余全部复用 photo.css） ---------- */
+.ss-bar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px;
+  background: #fff; padding: 10px 12px; border-bottom: 1px solid #eef0f4;
+}
+.ss-bar .back {
+  flex-shrink: 0; width: 24px; text-align: center; font-size: 24px; line-height: 1;
+  color: #6b7280; cursor: pointer;
+}
+.ss-bar .box {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px;
+  padding: 0 12px; background: #f4f5fa; border-radius: 18px;
+}
+.ss-bar .box svg { width: 15px; height: 15px; flex-shrink: 0; stroke: #9ca3af; fill: none; stroke-width: 2; }
+.ss-bar .box input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font-size: 14px; color: #1f2937;
+}
+.ss-bar .go { flex-shrink: 0; padding: 0 2px; font-size: 14px; font-weight: 600; color: #8b7bc7; cursor: pointer; }
+/* 范围胶囊行与搜索条同吸顶，避免长列表里横向滚动时错位 */
+#ss-chips { position: sticky; top: 57px; z-index: 19; border-bottom: 1px solid #eef0f4; background: #fff; }
+.ss-sum { padding: 12px 16px 0; font-size: 12px; color: #9ca3af; }
+.ss-sum b { color: #8b7bc7; font-weight: 600; }
+main { padding-bottom: 40px; }
+</style>
+</head>
+<body>
+
+<!-- 搜索条 -->
+<div class="ss-bar">
+  <div class="back" id="ss-back">‹</div>
+  <div class="box">
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="ss-input" type="search" placeholder="搜索主题、模板、应用…" autocomplete="off">
+  </div>
+  <div class="go" id="ss-go">搜索</div>
+</div>
+
+<!-- 范围胶囊（仅渲染本次搜索勾选到的范围，「全部」为默认） -->
+<div class="ph-cats" id="ss-chips"></div>
+
+<main id="ss-result"><div class="ph-empty">输入关键词开始搜索</div></main>
+
+<div class="ph-footer">本服务生成内容由人工智能（AI）产生 · <a class="lnk" href="privacy.html">隐私协议</a></div>
+
+<script src="app.js?v=20261204.1"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PHOTO;
+  var qs = new URLSearchParams(location.search);
+
+  /* 范围维度：key 与 ApiPhoto/search 的 scope、搜索框组件 params.scope 完全一致 */
+  var SCOPES = [
+    { key: 'theme', name: '主题模板' },
+    { key: 'tpl',   name: '照相馆模板' },
+    { key: 'app',   name: '应用' },
+    { key: 'wf',    name: '工作流' },
+    { key: 'pro',   name: '商品' }
+  ];
+  var CREATION = ['theme', 'tpl', 'app', 'wf'];
+
+  var state = {
+    keyword: (qs.get('keyword') || '').trim(),
+    scope: [],
+    bid: qs.get('bid') || '',
+    filter: 'all',      // 当前胶囊筛选：all 或单个 scope key
+    seq: 0,             // 请求序号，防止快速切换时旧响应覆盖新结果
+    data: {}            // { theme:[], tpl:[], app:[], wf:[], pro:[] }
+  };
+
+  (function initScope() {
+    var raw = (qs.get('scope') || '').split(',');
+    var valid = {};
+    SCOPES.forEach(function (s) { valid[s.key] = true; });
+    raw.forEach(function (k) {
+      k = trim(k);
+      if (valid[k] && state.scope.indexOf(k) === -1) state.scope.push(k);
+    });
+    // 无 scope 参数（直接访问本页）时默认全范围
+    if (!state.scope.length) SCOPES.forEach(function (s) { state.scope.push(s.key); });
+  })();
+
+  function trim(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function has(key) { return state.scope.indexOf(key) !== -1; }
+
+  /* ---------- 范围胶囊 ---------- */
+  function renderChips() {
+    var box = P.$('#ss-chips');
+    if (state.scope.length < 2) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    var html = '<div class="chip' + (state.filter === 'all' ? ' on' : '') + '" data-k="all">全部</div>';
+    SCOPES.forEach(function (s) {
+      if (!has(s.key)) return;
+      html += '<div class="chip' + (state.filter === s.key ? ' on' : '') + '" data-k="' + s.key + '">' + s.name + '</div>';
+    });
+    box.innerHTML = html;
+    box.style.display = '';
+    P.$all('#ss-chips .chip').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.filter = el.getAttribute('data-k');
+        renderChips();
+        renderResult();
+      });
+    });
+  }
+
+  /* ---------- 卡片网格（主题模板/照相馆模板/商品共用一套卡片） ---------- */
+  function gridHtml(list) {
+    var html = '<div class="ph-tpl-grid">';
+    list.forEach(function (it, i) {
+      html +=
+        '<div class="ph-tpl" data-i="' + i + '"><div class="inner">' +
+        '<div class="cover">' + (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + esc(it.title) + '" loading="lazy">' : '<span>' + esc(it.title) + '</span>') + '</div>' +
+        '<div class="nm">' + esc(it.title) + '</div>' +
+        '<div class="pr' + (parseFloat(it.price) > 0 ? '' : ' free') + '">' + (it.price > 0 ? P.money(it.price) : esc(it.meta || '免费')) + '</div>' +
+        '</div></div>';
+    });
+    return html + '</div>';
+  }
+
+  /* ---------- 列表行（应用/工作流：无竖版封面，走横向行卡） ---------- */
+  function rowsHtml(list, opText) {
+    var html = '';
+    list.forEach(function (it, i) {
+      html +=
+        '<div class="ph-ord" data-i="' + i + '">' +
+        '<div class="thumb">' + (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + esc(it.title) + '" loading="lazy">' : '<span>无图</span>') + '</div>' +
+        '<div class="main"><div class="nm">' + esc(it.title) + '</div>' +
+        '<div class="st">' + esc(it.subtitle || it.meta || '') + '</div></div>' +
+        '<div class="ops"><div class="op">' + esc(opText || '查看') + '</div></div>' +
+        '</div>';
+    });
+    return html;
+  }
+
+  function renderResult() {
+    var out = P.$('#ss-result');
+    var sections = [];
+    SCOPES.forEach(function (s) {
+      if (!has(s.key)) return;
+      if (state.filter !== 'all' && state.filter !== s.key) return;
+      var list = state.data[s.key] || [];
+      if (list.length) sections.push({ name: s.name, list: list, key: s.key });
+    });
+    if (!state.keyword) {
+      out.innerHTML = '<div class="ph-empty">输入关键词开始搜索</div>';
+      return;
+    }
+    if (!sections.length) {
+      out.innerHTML = '<div class="ph-empty">没有找到与「' + esc(state.keyword) + '」相关的内容<br>换个关键词，或试试其它范围</div>';
+      return;
+    }
+    var total = 0;
+    sections.forEach(function (sec) { total += sec.list.length; });
+    var html = '<div class="ss-sum">共 <b>' + total + '</b> 项结果 · 关键词「' + esc(state.keyword) + '」</div>';
+    sections.forEach(function (sec) {
+      var body = sec.key === 'app' ? rowsHtml(sec.list, '查看')
+        : (sec.key === 'wf' ? rowsHtml(sec.list, '打开') : gridHtml(sec.list));
+      html += '<div class="ph-card" data-key="' + sec.key + '"><div class="ct">' + sec.name +
+        '<span class="sub">' + sec.list.length + ' 项</span></div>' + body + '</div>';
+    });
+    out.innerHTML = html;
+    // 点击落地：按段取 data-key 命中自身列表
+    // 注：P.$all 只接受全局选择器，段内查找必须走 card.querySelectorAll
+    P.$all('#ss-result .ph-card').forEach(function (card) {
+      var key = card.getAttribute('data-key');
+      var list = state.data[key] || [];
+      Array.prototype.slice.call(card.querySelectorAll('.ph-tpl, .ph-ord')).forEach(function (el) {
+        var item = list[parseInt(el.getAttribute('data-i'), 10)];
+        if (!item) return;
+        el.addEventListener('click', function () { openItem(key, item); });
+      });
+    });
+    // 图片失效兼容：部分存量商品图指向已停用的域名，加载失败时退回文字占位
+    P.$all('#ss-result .cover img, #ss-result .thumb img').forEach(function (img) {
+      img.addEventListener('error', function () {
+        var isCover = !!img.parentNode.classList.contains('cover');
+        var txt = isCover ? (img.getAttribute('alt') || '无图') : '无图';
+        img.parentNode.innerHTML = '<span>' + esc(txt) + '</span>';
+      });
+    });
+  }
+
+  /**
+   * 卡片落地：有 link 直跳；工作流示例无 link（id 是包内文件名，不是画布 id），
+   * 与官网 AI 工作台同流程：先 importExample 克隆为「我的画布」再打开画布
+   */
+  function openItem(key, item) {
+    if (item.link) { location.href = item.link; return; }
+    if (key !== 'wf' || !item.file) { P.toast('该内容暂不可用'); return; }
+    P.loading(true, '导入中…');
+    P.api('ApiPhoto/importExample', { package: item.package, file: item.file, name: item.title }, function (res) {
+      P.loading(false);
+      if (res && res.status == 1 && res.data && res.data.canvas_url) { location.href = res.data.canvas_url; return; }
+      if (P.looksLikeNeedLogin(res) || (res && /登录/.test(res.msg || ''))) {
+        P.toast('登录后即可打开工作流');
+        setTimeout(function () { P.gotoLogin(location.href); }, 700);
+        return;
+      }
+      P.toast((res && res.msg) || '打开失败，请稍后重试');
+    });
+  }
+
+  /* ---------- 检索 ---------- */
+  function doSearch() {
+    var kw = trim(P.$('#ss-input').value);
+    if (kw === '') { P.toast('请输入搜索关键词'); return; }
+    state.keyword = kw;
+    state.filter = 'all';
+    state.data = {};
+    // 地址栏留痕，便于返回/分享后保持同一结果
+    try {
+      history.replaceState(null, '', location.pathname + '?keyword=' + encodeURIComponent(kw) +
+        '&scope=' + state.scope.join(',') + (state.bid ? '&bid=' + encodeURIComponent(state.bid) : ''));
+    } catch (e) { }
+    renderChips();
+    var seq = ++state.seq;
+    P.$('#ss-result').innerHTML = '<div class="ph-empty">搜索中…</div>';
+    P.loading(true, '搜索中…');
+
+    var pending = 0, done = 0;
+    function fin() {
+      done++;
+      if (done < pending || seq !== state.seq) return;
+      P.loading(false);
+      renderResult();
+    }
+    function merge(sections) {
+      sections.forEach(function (sec) { state.data[sec.key] = sec.list || []; });
+    }
+
+    // 创作四类：一次接口拿全（工作流段引擎不可达时服务端返回空段，不影响其它结果）
+    var cscope = state.scope.filter(function (k) { return CREATION.indexOf(k) !== -1; });
+    if (cscope.length) {
+      pending++;
+      P.api('ApiPhoto/search', { keyword: state.keyword, scope: cscope.join(',') }, function (res) {
+        if (res && res.status == 1 && res.data) merge(res.data.sections || []);
+        fin();
+      });
+    }
+    // 商品：沿用平台既有列表接口，避免在此复制商城的商家/门店/分级可见规则
+    if (has('pro')) {
+      pending++;
+      P.api('ApiShop/getprolist', {
+        pagenum: 1, keyword: state.keyword, field: 'sort', order: 'desc', bid: state.bid
+      }, function (res) {
+        var list = (res && res.data ? res.data : []).map(function (p) {
+          return {
+            id: p.id, title: p.name, cover: p.pic, price: parseFloat(p.sell_price) || 0,
+            meta: '', link: '/h5/index.html#/pagesM/shop/product?id=' + p.id
+          };
+        });
+        state.data.pro = list;
+        fin();
+      });
+    }
+    if (!pending) { P.loading(false); renderResult(); }
+  }
+
+  /* ---------- 事件 ---------- */
+  P.$('#ss-go').addEventListener('click', doSearch);
+  P.$('#ss-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) doSearch();
+  });
+  P.$('#ss-back').addEventListener('click', function () {
+    if (history.length > 1) history.back(); else location.href = '/h5/index.html#/';
+  });
+
+  P.$('#ss-input').value = state.keyword;
+  renderChips();
+  if (state.keyword) doSearch();
+})();
+</script>
+</body>
+</html>

@@ -12,6 +12,13 @@ node_modules/
 uniapp_build/dist/
 uniapp_build/package-lock.json
 
+# ===== Python 虚拟环境 / 模型权重 / 字节码（selfie_face_service 等）=====
+venv/
+__pycache__/
+*.pt
+*.pth
+*.onnx
+
 # ===== 备份 / 临时 / 副本 =====
 h5_backup_*/
 *.bak

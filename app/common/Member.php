@@ -854,6 +854,15 @@ class Member
      */
     public static function addAiToken($aid, $mid, $tokens, $type, $module = 'ot_workbench', $refId = 0, $remark = '', $taskId = '', $taskStatus = '', $taskResult = '', $aiLogId = 0)
     {
+        // photo 模块计费主体=商户桥（2026-12-02）：C端按次付费，生成成本由商户承担 ——
+        // ot_template 的消费/退点按 refId(photo_order.id) 解析 bid 走商户账本 PhotoBizToken；
+        // 平台自营(bid<=0/商户无行)0成本放行。待 ApiPhoto 直连 PhotoBizToken 后此桥可撤。
+        if ($module === 'ot_template' && ($type === 'consume' || $type === 'refund')) {
+            $bid = intval(Db::name('photo_order')->where('id', intval($refId))->value('bid'));
+            return $type === 'consume'
+                ? \app\common\PhotoBizToken::consume($aid, $bid, abs(intval($tokens)), (string)$taskId, $remark, intval($refId))
+                : \app\common\PhotoBizToken::refund($aid, $bid, abs(intval($tokens)), (string)$taskId, $remark, intval($refId));
+        }
         $tokens = intval($tokens);
         if ($tokens == 0) return ['status' => 0, 'msg' => 'Token数量无效'];
         $member = Db::name('member')->where('aid', $aid)->where('id', $mid)->lock(true)->find();
@@ -1403,6 +1412,7 @@ class Member
     public static function addcommission($aid,$mid,$frommid=0,$commission=0,$remark='',$addtotal=1,$fhtype='',$levelid=0,$ispj=0,$oldlogid=0,$params=[]){
         if($commission==0) return ;
         $real_commission = $commission;
+        $commission_service_fee = 0;
         $member = Db::name('member')->where('aid',$aid)->where('id',$mid)->lock(true)->find();
 
         if(!$member) return ['status'=>0,'msg'=>t('会员').'不存在'];
@@ -1413,7 +1423,7 @@ class Member
             $commission_weishu = $set['fenhong_money_weishu'];
         }
         if(getcustom('commission_service_fee',$aid)){
-            if($set['commission_service_fee'] > 0 && $commission > 0 && !in_array($fhtype, ['unfrozen','withdraw_back','admin'])){
+            if(!empty($set['commission_service_fee']) && $commission > 0 && !in_array($fhtype, ['unfrozen','withdraw_back','admin'])){
                 //平台服务费
                 $commission_service_fee = round($set['commission_service_fee'] * $commission / 100,2);
                 $commission -= $commission_service_fee;

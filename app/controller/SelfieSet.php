@@ -5,7 +5,8 @@
  * 数据表：ddwx_selfie_set（每租户一行，aid 唯一）
  * 职责：人脸 sidecar 连接（face_url/face_secret + 测试连接）、
  *       抓拍参数（笑脸阈值/帧间隔/去重阈值/检索阈值）、合规参数（留存天数/隐私版本）、
- *       水印开关与文案、异步验签密钥（webhook_secret，独立于 photo）。
+ *       水印开关与文案、异步验签密钥（webhook_secret，独立于 photo）、
+ *       门店选片相册（album_on/album_style/album_group_seconds/album_face_play/album_gen_count）。
  * 视图：app/view/selfie_set/index.html（layui 后台范式）
  * 菜单：app/common/Menu.php「创作」分组 →「自拍设置」
  * ============================================================
@@ -23,12 +24,13 @@ class SelfieSet extends Common
 	public function index(){
 		$info = Db::name('selfie_set')->where('aid',aid)->find();
 		if(!$info){
-			// 兜底默认（与 install/selfie_tables.sql 种子一致；未执行种子 SQL 时也可直接保存生成）
+			// 兜底默认（与 install/selfie_tables.sql + selfie_pick_tables.sql 种子一致；未执行种子 SQL 时也可直接保存生成）
 			$info = array(
 				'id'=>'','face_url'=>'http://127.0.0.1:18630','face_secret'=>'',
 				'smile_threshold'=>0.55,'detect_interval_ms'=>500,'dedup_cos'=>0.60,'match_threshold'=>0.50,
 				'store_days'=>30,'water_on'=>1,'water_text'=>'',
 				'privacy_version'=>'2026-11-27-v1','webhook_secret'=>'','status'=>1,
+				'album_on'=>1,'album_style'=>'cube','album_group_seconds'=>8,'album_face_play'=>0,'album_gen_count'=>3,
 			);
 		}
 		//密钥掩码回显：非空显示******（提交时空/******均保留库中原值）
@@ -60,6 +62,13 @@ class SelfieSet extends Common
 		$info['water_on'] = empty($info['water_on']) ? 0 : 1;
 		$info['water_text'] = mb_substr(trim((string)(isset($info['water_text']) ? $info['water_text'] : '')),0,32);
 		$info['privacy_version'] = mb_substr(trim((string)(isset($info['privacy_version']) ? $info['privacy_version'] : '')),0,32);
+		//门店选片相册（需先执行 install/selfie_pick_tables.sql 落库 album_* 列）
+		$albumStyle = trim((string)(isset($info['album_style']) ? $info['album_style'] : ''));
+		$info['album_on'] = empty($info['album_on']) ? 0 : 1;
+		$info['album_style'] = in_array($albumStyle,['ball','flip','gallery','heart','cube']) ? $albumStyle : 'cube';
+		$info['album_group_seconds'] = intval($this->_clamp(intval($info['album_group_seconds']),3,60));
+		$info['album_face_play'] = empty($info['album_face_play']) ? 0 : 1;
+		$info['album_gen_count'] = intval($this->_clamp(intval($info['album_gen_count']),1,9));
 		//隐私协议版本为合规留证键：为空时回退默认，不允许置空
 		if($info['privacy_version'] === '') $info['privacy_version'] = '2026-11-27-v1';
 		//密钥：空提交保留原值（掩码回显策略），非空覆盖
@@ -75,7 +84,8 @@ class SelfieSet extends Common
 		$info['status'] = empty($info['status']) ? 0 : 1;
 		//防御性剔除非白名单键（info/a 可能被构造多余字段）
 		$allow = ['face_url','face_secret','smile_threshold','detect_interval_ms','dedup_cos','match_threshold',
-			'store_days','water_on','water_text','privacy_version','webhook_secret','status'];
+			'store_days','water_on','water_text','privacy_version','webhook_secret','status',
+			'album_on','album_style','album_group_seconds','album_face_play','album_gen_count'];
 		$data = [];
 		foreach($allow as $f){ if(array_key_exists($f,$info)) $data[$f] = $info[$f]; }
 		$row = Db::name('selfie_set')->where('aid',aid)->find();

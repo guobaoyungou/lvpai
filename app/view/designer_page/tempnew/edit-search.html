@@ -51,6 +51,17 @@
 			<div class="slider" min="0" max="50" ng-model="Edit.params.borderradius"></div>
 			<span class="slider-span"><input ng-model="Edit.params.borderradius"/> px</span>
 		</div>
+		<div class="layui-form-item" ng-show="Edit.params.openmore != 1" ng-init="Edit.params.scope = Edit.params.scope || {}">
+			<div class="layui-form-label">搜索范围</div>
+			<div class="layui-input-inline" style="border-radius: 0;padding: 2px;width:auto;">
+				<input class="checkbox" type="checkbox" lay-skin="primary" title="商品" name="{{Edit.id}}_scope['pro']" ng-model="Edit.params.scope['pro']"/>
+				<input class="checkbox" type="checkbox" lay-skin="primary" title="主题模板" name="{{Edit.id}}_scope['theme']" ng-model="Edit.params.scope['theme']"/>
+				<input class="checkbox" type="checkbox" lay-skin="primary" title="照相馆模板" name="{{Edit.id}}_scope['tpl']" ng-model="Edit.params.scope['tpl']"/>
+				<input class="checkbox" type="checkbox" lay-skin="primary" title="应用" name="{{Edit.id}}_scope['app']" ng-model="Edit.params.scope['app']"/>
+				<input class="checkbox" type="checkbox" lay-skin="primary" title="工作流" name="{{Edit.id}}_scope['wf']" ng-model="Edit.params.scope['wf']"/>
+			</div>
+			<div class="layui-form-mid layui-word-aux" style="float:left;width:100%;">勾选任一创作类目（主题模板/照相馆模板/应用/工作流）后，前台搜索将按所选范围聚合检索创作内容（可同时含商品）；只勾「商品」或不勾时保持下方跳转链接不变。</div>
+		</div>
 		<div class="layui-form-item flex" ng-show="Edit.params.openmore != 1">
 			<div class="layui-form-label">跳转链接</div>
 			<div class="dsn-panel-editor-line-right">
@@ -61,8 +72,9 @@
 					</div>
 				</div>
 				<div class="layui-form-mid layui-word-aux" style="float:left;">{{Edit.params.hrefname}}</div>
+				<div class="layui-form-mid layui-word-aux" style="float:left;width:100%;" ng-show="Edit.params.scope.theme || Edit.params.scope.tpl || Edit.params.scope.app || Edit.params.scope.wf">已勾选创作范围，前台将跳转创作搜索页，本链接不再生效。</div>
 			</div>
-		
+			
 		</div>
 		<hr>
 		<div class="layui-form-item">

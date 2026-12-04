@@ -15,6 +15,7 @@
 
 namespace app\controller;
 
+use app\common\render\AitplComponent;
 use app\common\render\ProductComponent;
 
 class ApiDesigner extends ApiCommon
@@ -29,6 +30,27 @@ class ApiDesigner extends ApiCommon
             $data = [];
         }
         
+        return json([
+            'status' => 1,
+            'msg' => 'success',
+            'data' => $data
+        ]);
+    }
+
+    /**
+     * AI模板组件分页加载（aitpl 自动跟随 + pagination=1 时，前端上拉加载下一页）
+     * 分页机制与 getProductList 同口径，由 AitplComponent::paginate 实现
+     */
+    public function getAitplList()
+    {
+        if (input('param.version_code', 2640) >= 2710) {
+            $params = input('post.params', []);
+            $options = [];
+            $data = (new AitplComponent(aid, [], $options))->paginate($params);
+        } else {
+            $data = [];
+        }
+
         return json([
             'status' => 1,
             'msg' => 'success',

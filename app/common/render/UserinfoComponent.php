@@ -50,6 +50,15 @@ class UserinfoComponent extends AbstractComponent
                 'url' => '/pages/commission/index'
             ];
         }
+        // Token（AI点数，画布工作台账本：member.ai_tokens）
+        if (!isset($params['tokenshow']) || $params['tokenshow']) {
+            $moneyList[] = [
+                'key' => 'ai_tokens',
+                'name' => t('AI点数'),
+                'value' => $userinfo['ai_tokens'] ?? 0,
+                'url' => 'url::' . (defined('PRE_URL') ? PRE_URL : '') . '/h5/photo/index.html'
+            ];
+        }
         // 积分
         if ($params['scoreshow']) {
             $moneyList[] = [
