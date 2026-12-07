@@ -40,10 +40,12 @@ class NodeToolClient
      * 调用与画布同身份；token 鉴权优先于回环信任。失效则经回环 admin 重签回写。
      * @return string Bearer token（不含前缀）；无法取得时返回空串（调用方退回原行为）
      */
-    public static function engineToken($aid)
+    public static function engineToken($aid, $bid = 0)
     {
         $aid = intval($aid);
-        $row = Db::name('photo_engine_user')->where('aid', $aid)->where('status', 1)->find();
+        $bid = intval($bid);
+        // 商户级引擎账号：bid>0 独立账号（素材/聊天/工作流天然隔离）；bid=0 平台账号（兼容存量）
+        $row = Db::name('photo_engine_user')->where('aid', $aid)->where('bid', $bid)->where('status', 1)->find();
         $token = $row ? trim((string)$row['token']) : '';
         $base = self::getStudioApiBase($aid);
         if ($base === '') return $token;
@@ -63,7 +65,8 @@ class NodeToolClient
             if ($code !== 401) return $token; // 429/5xx/网络失败视为仍有效，避免雪崩重签
         }
         // 失效或缺失：经回环 admin 重签（users.resetToken 复用既有用户，create 兜底）
-        $username = 'aid_' . $aid;
+        // bid=0 保持 aid_{aid}（存量兼容）；bid>0 用 aid_{aid}_bid_{bid}
+        $username = $bid > 0 ? 'aid_' . $aid . '_bid_' . $bid : 'aid_' . $aid;
         $call = function ($method, $input) use ($loop) {
             $ch = curl_init($loop . '/trpc/' . $method);
             curl_setopt_array($ch, [
@@ -83,16 +86,35 @@ class NodeToolClient
         }
         if ($new === '') return $token;
         $uid = isset($resp['result']['data']['user_id']) ? $resp['result']['data']['user_id'] : $username;
-        $now = date('Y-m-d H:i:s');
+        $now = time();
         if ($row) {
-            Db::name('photo_engine_user')->where('aid', $aid)->update(
+            Db::name('photo_engine_user')->where('aid', $aid)->where('bid', $bid)->update(
                 ['token' => $new, 'engine_user_id' => $uid, 'updated_at' => $now]);
         } else {
             Db::name('photo_engine_user')->insert(
-                ['aid' => $aid, 'username' => $username, 'engine_user_id' => $uid,
+                ['aid' => $aid, 'bid' => $bid, 'username' => $username, 'engine_user_id' => $uid,
                  'token' => $new, 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
         }
         return $new;
+    }
+
+    /**
+     * 当前会话的商户上下文 bid（C端会员归平台，bid 由入口 URL/会话决定；管理员取 ADMIN_BID）
+     * @return int bid（0=平台）
+     */
+    public static function currentBid($aid = 0)
+    {
+        if (session('?ADMIN_LOGIN')) return intval(session('ADMIN_BID'));
+        $aid = intval($aid) > 0 ? intval($aid) : intval(input('param.aid/d', 1));
+        $sid = \think\facade\Session::getId();
+        $valid = function ($b) use ($aid) {
+            return $b > 0 && Db::name('business')->where('id', $b)->where('aid', $aid)->find();
+        };
+        $b = intval(cache($sid . '_bid'));
+        if ($valid($b)) return $b;
+        $b = intval(input('param.bid/d', 0));
+        if ($valid($b)) { cache($sid . '_bid', $b, 7 * 86400); return $b; }
+        return 0;
     }
 
     /**

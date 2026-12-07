@@ -283,8 +283,10 @@ class PhotoAuth extends Base
         if ($mid <= 0 && !$isAdmin) return json(['status' => 0, 'need_login' => 1, 'msg' => '请先登录']);
         $out = [];
         // 1) 工作台生成：消费流水 task_id(generation_id) → 引擎资产 metadata.generation_id
+        $bid = NodeToolClient::currentBid();
         $q = Db::name('ai_token_log')->where('aid', 1)->where('module', 'ot_workbench')->where('task_id', '<>', '');
         if ($mid > 0) $q = $q->where('uid', $mid);
+        if ($bid > 0) $q = $q->where('bid', $bid);
         $logs = $q->order('id', 'desc')->limit(300)->select()->toArray();
         $jobIds = [];
         $jobMeta = [];
@@ -300,8 +302,8 @@ class PhotoAuth extends Base
             $jobMeta[$gid] = ['prompt' => '', 'model' => $model];
         }
         if ($jobIds) {
-            $eu = Db::name('photo_engine_user')->where('aid', 1)->find();
-            $tok = NodeToolClient::engineToken(1);
+            $eu = Db::name('photo_engine_user')->where('aid', 1)->where('bid', $bid)->find();
+            $tok = NodeToolClient::engineToken(1, $bid);
             $base = NodeToolClient::getStudioApiBase(1);
             if ($eu && $tok !== '' && $base !== '') {
                 $hdr = ['Host: ai.eivie.cn', 'Authorization: Bearer ' . $tok];
@@ -390,8 +392,9 @@ class PhotoAuth extends Base
         $mid = intval(cache($sid . '_mid'));
         $isAdmin = session('?ADMIN_LOGIN');
         if ($mid <= 0 && !$isAdmin) return json(['status' => 0, 'need_login' => 1, 'msg' => '请先登录']);
-        $eu = Db::name('photo_engine_user')->where('aid', 1)->find();
-        $tok = NodeToolClient::engineToken(1);
+        $bid = NodeToolClient::currentBid();
+        $eu = Db::name('photo_engine_user')->where('aid', 1)->where('bid', $bid)->find();
+        $tok = NodeToolClient::engineToken(1, $bid);
         $base = NodeToolClient::getStudioApiBase(1);
         if (!$eu || $tok === '' || $base === '') return json(['status' => 0, 'msg' => '引擎不可用']);
         $ch = curl_init($base . '/trpc/threads.list?input=' . urlencode(json_encode(['json' => ['limit' => 500]])));
@@ -593,7 +596,9 @@ class PhotoAuth extends Base
     /** 计费配置：ai_set.token_rate/token_multiplier */
     private function otBillingCfg()
     {
-        $set = Db::name('ai_set')->where('aid', 1)->find();
+        $bid = NodeToolClient::currentBid();
+        $set = $bid > 0 ? Db::name('ai_set')->where('aid', 1)->where('bid', $bid)->find() : null;
+        if (!$set) $set = Db::name('ai_set')->where('aid', 1)->where('bid', 0)->find();
         return [
             'rate' => max(1, intval($set['token_rate'] ?? 1000)),
             'mult' => floatval($set['token_multiplier'] ?? 1.0) > 0 ? floatval($set['token_multiplier']) : 1.0,
@@ -603,7 +608,9 @@ class PhotoAuth extends Base
     /** 运行前预检估算token：默认文本模型按估算usage(50入/1000出)换算 */
     private function otEstimate()
     {
-        $set = Db::name('ai_set')->where('aid', 1)->find();
+        $bid = NodeToolClient::currentBid();
+        $set = $bid > 0 ? Db::name('ai_set')->where('aid', 1)->where('bid', $bid)->find() : null;
+        if (!$set) $set = Db::name('ai_set')->where('aid', 1)->where('bid', 0)->find();
         $cfg = $this->otBillingCfg();
         $model = Db::name('ai_model')->where('aid', 1)->where('status', 1)
             ->where('model_id', $set['text_model'] ?? '')->find();
@@ -654,7 +661,7 @@ class PhotoAuth extends Base
             $detail[] = ['model' => $r['model'], 'tokens' => $tokens];
         }
         if ($total > 0) {
-            $rs = \app\common\Member::addAiToken(1, $mid, -$total, 'consume', 'ot_workbench', 0, 'AI工作台运行消费', $jobId, 'completed', json_encode($detail, JSON_UNESCAPED_UNICODE));
+            $rs = \app\common\Member::addAiToken(1, $mid, -$total, 'consume', 'ot_workbench', NodeToolClient::currentBid(), 'AI工作台运行消费', $jobId, 'completed', json_encode($detail, JSON_UNESCAPED_UNICODE));
             if (is_array($rs) && isset($rs['status']) && $rs['status'] == 0) {
                 return json(['status' => 0, 'need_recharge' => 1, 'tokens' => intval(Db::name('member')->where('id', $mid)->value('ai_tokens')), 'msg' => 'Token余额不足']);
             }
@@ -669,7 +676,7 @@ class PhotoAuth extends Base
         if (!request()->isPost()) return json(['status' => 0, 'msg' => '非法请求']);
         $rid = trim((string)input('post.request_id'));
         if ($rid === '' || strlen($rid) > 128) return json(['status' => 0, 'msg' => 'request_id无效']);
-        $tok = NodeToolClient::engineToken(1);
+        $tok = NodeToolClient::engineToken(1, NodeToolClient::currentBid());
         $base = NodeToolClient::getStudioApiBase(1);
         if ($tok === '' || $base === '') return json(['status' => 0, 'msg' => '引擎不可用']);
         $ch = curl_init($base . '/trpc/generations.list?input=' . urlencode(json_encode(['json' => ['limit' => 500]])));
@@ -701,9 +708,10 @@ class PhotoAuth extends Base
     /** 服务端兜底结算：扫描本租户引擎已完成生成，未扣费的按 AI模型管理定价补扣（幂等） */
     private function otSweep($mid)
     {
-        $eu = Db::name('photo_engine_user')->where('aid', 1)->find();
+        $bid = NodeToolClient::currentBid();
+        $eu = Db::name('photo_engine_user')->where('aid', 1)->where('bid', $bid)->find();
         if (!$eu) return;
-        $tok = NodeToolClient::engineToken(1);
+        $tok = NodeToolClient::engineToken(1, $bid);
         $base = NodeToolClient::getStudioApiBase(1);
         if ($tok === '' || $base === '') return;
         $ch = curl_init($base . '/trpc/generations.list?input=' . urlencode(json_encode(['json' => ['limit' => 500]])));
@@ -726,7 +734,7 @@ class PhotoAuth extends Base
             if ($dup) continue;
             $tokens = $this->otPriceRow($g, $cfg);
             if ($tokens > 0) {
-                \app\common\Member::addAiToken(1, $mid, -$tokens, 'consume', 'ot_workbench', 0, 'AI工作台运行消费(服务端结算)', $gid, 'completed', json_encode(['model' => $g['model'] ?? '', 'tokens' => $tokens], JSON_UNESCAPED_UNICODE));
+                \app\common\Member::addAiToken(1, $mid, -$tokens, 'consume', 'ot_workbench', $bid, 'AI工作台运行消费(服务端结算)', $gid, 'completed', json_encode(['model' => $g['model'] ?? '', 'tokens' => $tokens], JSON_UNESCAPED_UNICODE));
             }
             // 成本未对账/无定价时不写0点占位，下一轮扫描重试
         }
@@ -768,7 +776,7 @@ class PhotoAuth extends Base
     /** 读引擎用量（generations.list HTTP + Bearer；站点 open_basedir 禁止直读 docker 卷 sqlite） */
     private function otPredictions($jobId)
     {
-        $tok = NodeToolClient::engineToken(1);
+        $tok = NodeToolClient::engineToken(1, NodeToolClient::currentBid());
         $base = NodeToolClient::getStudioApiBase(1);
         if ($tok === '' || $base === '') return [];
         $ch = curl_init($base . '/trpc/generations.list?input=' . urlencode(json_encode(['json' => ['limit' => 500]])));
@@ -1110,23 +1118,26 @@ class PhotoAuth extends Base
 
         $force = intval(input('param.force', 0)) === 1;
 
+        // 商户上下文 bid：管理员取 ADMIN_BID；会员取会话/入口 bid（C端会员归平台，bid 由入口决定）
+        $bid = NodeToolClient::currentBid();
+
         $cfg = NodeToolClient::getConfig($aid);
         if (!$cfg || empty($cfg['nodetool_url'])) {
             return ['status' => -3, 'msg' => '引擎未配置'];
         }
         $base = rtrim($cfg['nodetool_url'], '/');
 
-        $username = 'aid_' . $aid;
+        $username = $bid > 0 ? 'aid_' . $aid . '_bid_' . $bid : 'aid_' . $aid;
         $now = time();
 
-        $row = Db::name('photo_engine_user')->where('aid', $aid)->find();
+        $row = Db::name('photo_engine_user')->where('aid', $aid)->where('bid', $bid)->find();
 
         // 命中缓存映射：先探测 token 是否仍被引擎认可。
         // 运维 resetToken / 引擎 users.json 重建会让旧 token 失效，若不探测会导致该 aid 全量 401。
         if ($row && $row['status'] == 1 && !empty($row['token']) && !$force
             && $this->verifyEngineToken($base, $row['token'])) {
             return [
-                'status' => 1, 'token' => $row['token'], 'aid' => $aid,
+                'status' => 1, 'token' => $row['token'], 'aid' => $aid, 'bid' => $bid,
                 'username' => $username, 'engine_user_id' => $row['engine_user_id'], 'cached' => 1,
                 'display_name' => $displayName, 'user_info' => $userInfo,
             ];
@@ -1148,18 +1159,18 @@ class PhotoAuth extends Base
         $engineUid = isset($resp['result']['data']['user_id']) ? $resp['result']['data']['user_id'] : $username;
 
         $save = [
-            'aid' => $aid, 'username' => $username, 'engine_user_id' => $engineUid,
+            'aid' => $aid, 'bid' => $bid, 'username' => $username, 'engine_user_id' => $engineUid,
             'token' => $token, 'status' => 1, 'updated_at' => $now,
         ];
         if ($row) {
-            Db::name('photo_engine_user')->where('aid', $aid)->update($save);
+            Db::name('photo_engine_user')->where('aid', $aid)->where('bid', $bid)->update($save);
         } else {
             $save['created_at'] = $now;
             Db::name('photo_engine_user')->insert($save);
         }
 
         return [
-            'status' => 1, 'token' => $token, 'aid' => $aid,
+            'status' => 1, 'token' => $token, 'aid' => $aid, 'bid' => $bid,
             'username' => $username, 'engine_user_id' => $engineUid, 'cached' => 0,
             'display_name' => $displayName, 'user_info' => $userInfo,
         ];
@@ -1652,6 +1663,12 @@ window.WebSocket.prototype=NW.prototype;window.WebSocket.OPEN=NW.OPEN;window.Web
 // 原生登录弹窗登录成功后调用：重新读取会话并补签引擎 token
 window.__otRefreshSession=function(){return refreshSession().then(function(){otBalanceChanged()})};
 refreshSession();
+// ===== 常驻登录入口（恢复 11-24 移除的登录按钮；分权：C端登录卡/管理员退出）=====
+(function(){var b=document.createElement('button');b.id='ntg-authbtn';
+b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99997;background:#061824;color:#27FFF9;border:1px solid rgba(39,255,249,.35);border-radius:20px;padding:8px 18px;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)';
+function upd(){if(LOGGED){b.textContent=(SOURCE==='admin'?'管理员':'退出登录')+(NAME?'·'+NAME:'');b.title='点击退出登录'}else{b.textContent='登录 / 注册';b.title='登录后使用AI创作'}}
+b.onclick=function(){if(LOGGED){location.href='/?s=/photo_auth/otLogout';}else{showLogin(function(){refreshSession().then(function(){location.reload()})});}};
+document.body.appendChild(b);upd();setInterval(upd,1500);})();
 })();
 
 JS;

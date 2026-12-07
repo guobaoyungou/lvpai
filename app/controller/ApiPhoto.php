@@ -1002,7 +1002,7 @@ class ApiPhoto extends ApiCommon
             $map = cache('ot_model_latest_works_' . $this->aid);
             if (!is_array($map)) {
                 $map = [];
-                $tok = NodeToolClient::engineToken($this->aid);
+                $tok = NodeToolClient::engineToken($this->aid, NodeToolClient::currentBid());
                 $base = NodeToolClient::getStudioApiBase($this->aid);
                 if ($tok !== '' && $base !== '') {
                     foreach ($this->otCompletedGenerations($tok, $base, 8, $needModels) as $g) {
@@ -1172,22 +1172,26 @@ class ApiPhoto extends ApiCommon
      */
     public function assetProxy()
     {
-        $eu = Db::name('photo_engine_user')->where('aid', $this->aid)->find();
-        if (!$eu) return response('', 404);
-        // file 模式：{engine_user}/{name.ext}（bridge 重写 storage 直链用，仅限本租户引擎用户）
+        // file 模式：{engine_user}/{name.ext}（bridge 重写 storage 直链）——按属主引擎账号解析 token（跨商户可服务）
         $file = trim((string)input('param.file', ''));
         $candidates = [];
+        $eu = null;
         if ($file !== '') {
             if (!preg_match('#^[A-Za-z0-9._-]{3,64}/[A-Za-z0-9._-]{3,128}$#', $file) || strpos($file, '..') !== false) return response('', 404);
             $owner = explode('/', $file)[0];
-            if ($owner !== (string)$eu['engine_user_id']) return response('', 403);
+            $eu = Db::name('photo_engine_user')->where('aid', $this->aid)->where('engine_user_id', $owner)->find();
+            if (!$eu) return response('', 403);
             $candidates[] = $file;
         } else {
             $id = trim((string)input('param.id', ''));
             if (!preg_match('/^[a-f0-9]{32}$/', $id)) return response('', 404);
+            // id 模式：当前商户上下文引擎账号（资产页/模型作品同上下文）
+            $eu = Db::name('photo_engine_user')->where('aid', $this->aid)->where('bid', NodeToolClient::currentBid())->find();
+            if (!$eu) $eu = Db::name('photo_engine_user')->where('aid', $this->aid)->where('bid', 0)->find();
+            if (!$eu) return response('', 404);
             foreach (['png', 'jpg', 'jpeg', 'webp', 'mp4', 'mp3', 'wav'] as $ext) $candidates[] = $eu['engine_user_id'] . '/' . $id . '.' . $ext;
         }
-        $tok = NodeToolClient::engineToken($this->aid);
+        $tok = NodeToolClient::engineToken($this->aid, intval($eu['bid']));
         $base = NodeToolClient::getStudioApiBase($this->aid);
         foreach ($candidates as $key) {
             $ch = curl_init($base . '/api/storage/' . $key);
@@ -1213,7 +1217,7 @@ class ApiPhoto extends ApiCommon
         $sid = \think\facade\Session::getId();
         $mid = intval(cache($sid . '_mid'));
         if ($mid <= 0 && !session('?ADMIN_LOGIN')) return $this->json(['status' => 0, 'msg' => '请先登录']);
-        $tok = NodeToolClient::engineToken($this->aid);
+        $tok = NodeToolClient::engineToken($this->aid, NodeToolClient::currentBid());
         $base = NodeToolClient::getStudioApiBase($this->aid);
         if ($tok === '' || $base === '') return $this->json(['status' => 0, 'msg' => '引擎不可用']);
         $get = function ($proc, $input = []) use ($base, $tok) {
@@ -1272,7 +1276,7 @@ class ApiPhoto extends ApiCommon
     {
         $modelId = trim((string)input('param.model_id', ''));
         if ($modelId === '' || strlen($modelId) > 128) return $this->json(['status' => 0, 'msg' => '参数错误']);
-        $tok = NodeToolClient::engineToken($this->aid);
+        $tok = NodeToolClient::engineToken($this->aid, NodeToolClient::currentBid());
         $base = NodeToolClient::getStudioApiBase($this->aid);
         if ($tok === '' || $base === '') return $this->json(['status' => 0, 'msg' => '引擎不可用']);
         $gens = $this->otCompletedGenerations($tok, $base, 4, [$modelId]);
@@ -1370,7 +1374,9 @@ class ApiPhoto extends ApiCommon
         $kind = trim((string)input('post.kind', 'image'));
         $count = max(1, intval(input('post.count', 1)));
         $duration = max(0, intval(input('post.duration', 0)));
-        $set = Db::name('ai_set')->where('aid', $this->aid)->find();
+        $bid = NodeToolClient::currentBid();
+        $set = $bid > 0 ? Db::name('ai_set')->where('aid', $this->aid)->where('bid', $bid)->find() : null;
+        if (!$set) $set = Db::name('ai_set')->where('aid', $this->aid)->where('bid', 0)->find();
         $rate = max(1, intval($set['token_rate'] ?? 1000));
         $mult = floatval($set['token_multiplier'] ?? 1.0) > 0 ? floatval($set['token_multiplier']) : 1.0;
         $need = 0; $name = $modelId;
@@ -1412,7 +1418,7 @@ class ApiPhoto extends ApiCommon
      */
     public function createModels()
     {
-        $tok = NodeToolClient::engineToken($this->aid);
+        $tok = NodeToolClient::engineToken($this->aid, NodeToolClient::currentBid());
         $base = NodeToolClient::getStudioApiBase($this->aid);
         if ($tok === '' || $base === '') return $this->json(['status' => 0, 'msg' => '引擎不可用']);
         $ch = curl_init($base . '/trpc/models.all?input=' . urlencode(json_encode(['json' => []])));
@@ -1434,7 +1440,7 @@ class ApiPhoto extends ApiCommon
         $sid = \think\facade\Session::getId();
         $mid = intval(cache($sid . '_mid'));
         $anon = ($mid <= 0 && !session('?ADMIN_LOGIN'));
-        $tok = NodeToolClient::engineToken($this->aid);
+        $tok = NodeToolClient::engineToken($this->aid, NodeToolClient::currentBid());
         if ($tok === '') return $this->json(['status' => 0, 'msg' => '引擎会话不可用']);
         // 未登录返回只读匿名 token（浏览用）；提交扣费仍由 bridge 拦截走会员登录
         return $this->json(['status' => 1, 'data' => ['token' => $tok, 'anon' => $anon ? 1 : 0]]);
@@ -1461,8 +1467,10 @@ class ApiPhoto extends ApiCommon
         if (($m['type'] ?? '') !== $type) return $this->json(['status' => 0, 'msg' => '模型类型不匹配']);
         $count = max(1, min(4, intval(input('post.count', 1))));
         $duration = max(1, min(15, intval(input('post.duration', 5))));
-        // 计费配置
-        $set = Db::name('ai_set')->where('aid', $this->aid)->where('bid', 0)->find();
+        // 计费配置（商户优先，回退平台 bid=0）
+        $bid = NodeToolClient::currentBid();
+        $set = $bid > 0 ? Db::name('ai_set')->where('aid', $this->aid)->where('bid', $bid)->find() : null;
+        if (!$set) $set = Db::name('ai_set')->where('aid', $this->aid)->where('bid', 0)->find();
         $rate = max(1, intval($set['token_rate'] ?? 1000));
         $mult = floatval($set['token_multiplier'] ?? 1);
         $cost = \ai\AiHelper::calcTokenCost($m, [], $count, $duration, $rate, $mult);
