@@ -64,6 +64,7 @@
   <button class="ph-btn ghost" id="btn-again">再创作一张</button>
 </div>
 <div class="ph-btnrow" id="ops-fail" style="display:none">
+  <button class="ph-btn main" id="btn-again-fail">同款再做一张</button>
   <button class="ph-btn plain" id="btn-goto-index2">返回创作页</button>
   <button class="ph-btn ghost" id="btn-del-fail">删除本记录</button>
 </div>
@@ -101,7 +102,19 @@
     a.remove();
     P.toast(isVideoOrder ? '已开始下载视频；如浏览器拦截，可长按视频保存' : '已开始下载；如浏览器拦截，可长按图片保存', 2800);
   });
-  P.$('#btn-again').addEventListener('click', function () { location.href = 'index.html'; });
+  P.$('#btn-again').addEventListener('click', goAgain);
+  var _failAgain = P.$('#btn-again-fail');
+  if (_failAgain) _failAgain.addEventListener('click', goAgain);
+  // 同款再做一张：回到「同主题 + 同模板」选购页；模板已下架则回落创作页
+  function goAgain() {
+    P.api('ApiPhoto/reorder', { orderid: orderId }, function (r) {
+      if (r.status == 1 && r.data && r.data.jump) { location.href = r.data.jump; }
+      else {
+        P.toast((r && r.msg) || '跳转失败');
+        setTimeout(function () { location.href = 'index.html'; }, 900);
+      }
+    });
+  }
   P.$('#btn-goto-index1').addEventListener('click', function () { location.href = 'index.html'; });
   P.$('#btn-goto-index2').addEventListener('click', function () { location.href = 'index.html'; });
   P.$('#btn-pay').addEventListener('click', function () {

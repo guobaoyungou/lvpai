@@ -68,6 +68,10 @@
   <div class="th-ai">本服务生成内容由人工智能（AI）产生 · <a href="privacy.html" style="color:#8b7bc7">隐私协议</a></div>
 </main>
 <div class="th-empty" id="empty">主题加载中…</div>
+<div class="th-coupon" id="coupon-bar" style="display:none">
+  <span>优惠券</span>
+  <select id="coupon-select"><option value="0">暂无可用</option></select>
+</div>
 <div class="th-bar" id="bar" style="display:none">
   <div class="info"><span id="bar-info">请选择风格并上传照片</span><b id="bar-price">¥0.00</b></div>
   <button class="th-btn disabled" id="submit">立即生成</button>
@@ -114,7 +118,7 @@
   var P = window.PHOTO;
   var qs = new URLSearchParams(location.search);
   var themeId = parseInt(qs.get('id') || '0', 10);
-  var state = { theme: null, templates: [], selected: [], uploaded: '', previewData: '', uploaded2: '', previewData2: '', submitting: false, useScore: false, covers: [], coverIndex: 0, coverTimer: 0, loggedIn: false, single: false, cateNames: {}, filter: { bg: '', size: '', use: '', cate: 0 }, receipt: 0, rcMethod: 'email' };
+  var state = { couponId: 0, couponMoney: 0, coupons: [], theme: null, templates: [], selected: [], uploaded: '', previewData: '', uploaded2: '', previewData2: '', submitting: false, useScore: false, covers: [], coverIndex: 0, coverTimer: 0, loggedIn: false, single: false, cateNames: {}, filter: { bg: '', size: '', use: '', cate: 0 }, receipt: 0, rcMethod: 'email' };
   var touchStartX = 0;
   function $(id) { return P.$('#' + id); }
   function esc(s) {
@@ -424,7 +428,9 @@
     if (t.charge_mode === 'point') return { total: 0, isPoint: true, point: parseInt(t.point_price, 10) || 0, name: t.name };
     // 回执单费：服务端同源取模板 receipt.receipt_price，与 createOrder 计价一致
     var rcFee = state.receipt === 1 ? rcPrice() : 0;
-    return { total: Math.max(0, parseFloat(t.price || 0) + rcFee), isPoint: false, point: 0, name: t.name };
+    var _raw = Math.max(0, parseFloat(t.price || 0) + rcFee);
+    var _after = Math.max(0, _raw - (state.couponMoney || 0));
+    return { total: _after, raw: _raw, coupon: _raw - _after, isPoint: false, point: 0, name: t.name };
   }
   function price() {
     if (state.single) return priceSingle();
@@ -469,6 +475,7 @@
       $('selected-count').textContent = n ? '已选 1 个类型' : '未选择';
       $('toggle-all').style.display = 'none';
       $('price-card').style.display = 'none';
+      syncCoupons(tpl, p);
       $('bar-price').textContent = p.isPoint ? p.point + ' Token' : P.moneyRaw(p.total);
       var blocked = t && t.can_buy === false;
       var need2 = tpl && tplNeed(tpl) === 2;
@@ -518,6 +525,46 @@
     return t.params_map || {};
   }
   function tplNeed(t) { return Math.max(1, parseInt(t && t.photo_count, 10) || 1); } // 模板要求照片数
+
+  // 优惠券：单选模式且为金额单时，按所选模板拉取可用券
+  var _couponForTpl = 0;
+  function syncCoupons(tpl, p) {
+    var bar = $('coupon-bar'), sel = $('coupon-select');
+    if (!tpl || p.isPoint || (p.raw || 0) <= 0) {
+      bar.style.display = 'none';
+      state.couponId = 0; state.couponMoney = 0; state.coupons = [];
+      return;
+    }
+    if (_couponForTpl === tpl.id) { // 同一模板不重复请求
+      bar.style.display = state.coupons.length ? 'flex' : 'none';
+      return;
+    }
+    _couponForTpl = tpl.id;
+    state.couponId = 0; state.couponMoney = 0; state.coupons = [];
+    bar.style.display = 'none';
+    P.api('ApiPhoto/couponList', { template_id: tpl.id }, function (r) {
+      if (r.status != 1 || !r.data || !r.data.list) { return; }
+      state.coupons = r.data.list;
+      if (!state.coupons.length) { bar.style.display = 'none'; return; }
+      var html = '<option value="0">不使用优惠券</option>';
+      state.coupons.forEach(function (c) {
+        html += '<option value="' + c.id + '">' + c.name + '（-' + c.deduct_txt + '）</option>';
+      });
+      sel.innerHTML = html;
+      bar.style.display = 'flex';
+      refresh();
+    });
+  }
+  var _couponSel = $('coupon-select');
+  if (_couponSel) _couponSel.addEventListener('change', function () {
+    var id = parseInt(this.value, 10) || 0;
+    state.couponId = id;
+    state.couponMoney = 0;
+    for (var i = 0; i < state.coupons.length; i++) {
+      if (state.coupons[i].id === id) { state.couponMoney = parseFloat(state.coupons[i].deduct) || 0; break; }
+    }
+    refresh();
+  });
   function tplCamera(t) { return tplMeta(t).upload_mode === 'camera'; } // 要求摄像头实拍
   // 仅身份证照（spec=idcard 或带回执单标记）强制直唤摄像头；其他 camera 模板相册/实拍二选一
   function tplForceCamera(t) {
@@ -683,6 +730,7 @@
       // 单选模式：复用单模板下单链路，按所选模板 price/charge_mode 计费，携 theme_id 归因；
       // 双人模板（结婚登记）走 photos 多图契约，单照模板保持 photo 字段
       var body = { template_ids: String(state.selected[0]), privacy_version: P.CFG.privacyVersion, theme_id: themeId };
+      if (state.couponId > 0 && !priceSingle().isPoint) body.coupon_record_id = state.couponId;
       if (tplNeed(curTpl()) === 2) body.photos = [state.uploaded, state.uploaded2];
       else body.photo = state.uploaded;
       // 回执单选项：金额由服务端按模板参数计价（receipt_fee），前端仅传选择与收件信息

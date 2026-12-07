@@ -1591,6 +1591,34 @@ class ApiAuto extends BaseController
             \photo\NodeToolClient::asyncTrigger($order['aid'],$order['id']);
             Db::name('photo_order')->where('id',$order['id'])->inc('retry_count')->update();
         }
+        // 4) 券锁定超时释放（2026-12-07）：下单即锁券，30 分钟未支付则退券并恢复原价，防券被永久占用
+        $staleCoupons = Db::name('photo_order')->where('status',0)->where('coupon_record_id','>',0)
+            ->where('createtime','<',$time-1800)->limit(20)->select()->toArray();
+        foreach($staleCoupons as $order){
+            if(intval($order['payorderid']) > 0){
+                $po = Db::name('payorder')->where('aid',$order['aid'])->where('id',$order['payorderid'])->find();
+                if($po && intval($po['status']) === 1) continue; // 已支付，交给步骤1推进
+            }
+            Db::startTrans();
+            try{
+                $back = floatval($order['coupon_money']);
+                $restore = round(floatval($order['price']) + $back, 2);
+                Db::name('photo_order')->where('id',$order['id'])->where('status',0)->update([
+                    'price'=>$restore,'coupon_record_id'=>0,'coupon_money'=>0,
+                ]);
+                Db::name('photo_coupon_record')->where('id',intval($order['coupon_record_id']))
+                    ->where('status',1)->where('orderid',intval($order['id']))
+                    ->update(['status'=>0,'orderid'=>0,'usetime'=>0]);
+                if(intval($order['payorderid']) > 0){
+                    Db::name('payorder')->where('id',intval($order['payorderid']))->where('status',0)
+                        ->update(['money'=>$restore]);
+                }
+                Db::commit();
+                \think\facade\Log::write('[photo] 券锁超时释放 order='.$order['id'].' coupon_record='.$order['coupon_record_id'],'photo');
+            }catch(\Throwable $e){
+                Db::rollback();
+            }
+        }
         // 3) 生成中判超时失败（execute 进程崩溃/引擎长超时兜底），退款走 Webhook 同款逻辑
         //    超时阈值按媒体类型区分：图片 600s / 视频 1800s（视频管线耗时长）
         $photoTimeout = Db::name('photo_order')->where('status',2)->where('media_type','photo')->where('trigger_time','<',$time-600)->limit(10)->select()->toArray();

@@ -1773,6 +1773,46 @@ class ApiPhoto extends ApiCommon
             }
         }
 
+        // ===== 引擎可用性 fail-fast（2026-12-07）：不可用则不建单、不扣款 =====
+        // 背景：2026-12-02 引擎侧点数耗尽导致 14 单"先收款后失败自动退款"，用户侧体验极差。
+        // 这里在下单前做一次健康探测（60s 熔断缓存），把故障挡在收费动作之前。
+        if (!NodeToolClient::engineHealthy($this->aid)) {
+            return $this->json([
+                'status' => 0,
+                'code'   => 'engine_busy',
+                'msg'    => 'AI 生成服务正在维护，请稍后再试（本次未扣费）',
+            ]);
+        }
+
+        // ===== 优惠券预校验（2026-12-07）：建单前完成全部校验，避免校验失败留下待支付脏单 =====
+        $couponRecordId = intval(input('post.coupon_record_id', 0));
+        $couponMoney = 0.0;
+        if ($couponRecordId > 0) {
+            if (count($templateIds) !== 1) {
+                return $this->json(['status' => 0, 'msg' => '优惠券仅支持单个模板下单使用']);
+            }
+            $onlyTpl = $tplMap[intval($templateIds[0])];
+            $onlyMode = (isset($onlyTpl['charge_mode']) && $onlyTpl['charge_mode'] === 'point') ? 'point' : 'money';
+            if ($onlyMode !== 'money' || floatval($onlyTpl['price']) <= 0) {
+                return $this->json(['status' => 0, 'msg' => '该模板不支持使用优惠券']);
+            }
+            $couponRec = Db::name('photo_coupon_record')->where('aid', $this->aid)->where('mid', $this->mid)
+                ->where('id', $couponRecordId)->find();
+            if (!$couponRec || intval($couponRec['status']) !== 0) {
+                return $this->json(['status' => 0, 'msg' => '优惠券不存在或已使用']);
+            }
+            $nowTs = time();
+            if (intval($couponRec['starttime']) > $nowTs || intval($couponRec['endtime']) < $nowTs) {
+                return $this->json(['status' => 0, 'msg' => '优惠券已过期或未生效']);
+            }
+            // 抵扣基数 = 模板价（不含回执/邮寄等附加费），券不抵附加费
+            $chkPre = $this->_photoCouponDiscount($couponRec, intval($onlyTpl['id']), floatval($onlyTpl['price']));
+            if (!$chkPre['ok']) {
+                return $this->json(['status' => 0, 'msg' => $chkPre['msg'] !== '' ? $chkPre['msg'] : '优惠券不可用']);
+            }
+            $couponMoney = $chkPre['money'];
+        }
+
         // ===== 逐单建单：免费/点数单即时触发；金额单入列，最后合并一个支付单 =====
         $orders = [];    // 返回明细（前端逐单展示/跳转）
         $first = null;   // 首单（单模板时兼容旧返回字段）
@@ -1862,6 +1902,42 @@ class ApiPhoto extends ApiCommon
 
         // 金额单合并为一个支付订单（复用现有支付通道，type=photo 不侵入既有路由；
         // orderid/ordernum 取首单，bid 取首单模板商户；退款/巡检均按单份额幂等处理，天然兼容）
+        // ===== 优惠券核销（2026-12-07）：校验已在建单前完成，这里只做乐观锁核销与改价 =====
+        if ($couponRecordId > 0 && $couponMoney > 0 && count($moneyList) === 1) {
+            $mRow = $moneyList[0];
+            // 乐观锁核销：仅 status=0 可核销，防并发重复使用同券
+            $used = Db::name('photo_coupon_record')->where('id', $couponRecordId)->where('status', 0)
+                ->update(['status' => 1, 'orderid' => intval($mRow['orderid']), 'usetime' => time()]);
+            if (!$used) {
+                // 并发抢用失败：删除刚建的本单（尚无支付单，直接清理，不留脏单）
+                Db::name('photo_order')->where('id', intval($mRow['orderid']))->delete();
+                return $this->json(['status' => 0, 'msg' => '优惠券已被使用，请刷新后重试']);
+            }
+            $newPrice = round(max(0, floatval($mRow['price']) - $couponMoney), 2);
+            Db::name('photo_order')->where('id', intval($mRow['orderid']))->update([
+                'price' => $newPrice, 'coupon_record_id' => $couponRecordId, 'coupon_money' => $couponMoney,
+            ]);
+            $moneyTotal = round(max(0, $moneyTotal - $couponMoney), 2);
+            foreach ($orders as &$cRow) {
+                if (intval($cRow['orderid']) === intval($mRow['orderid'])) {
+                    $cRow['price'] = $newPrice;
+                    $cRow['coupon_money'] = $couponMoney;
+                }
+            }
+            unset($cRow);
+
+            // 券后 0 元：直接进入待生成，不再生成支付单
+            if ($newPrice <= 0) {
+                self::markPaidAndTrigger(intval($mRow['orderid']));
+                $moneyList = [];
+                $moneyTotal = 0.0;
+                foreach ($orders as &$fRow) {
+                    if (intval($fRow['orderid']) === intval($mRow['orderid'])) $fRow['free'] = 1;
+                }
+                unset($fRow);
+            }
+        }
+
         $payorderid = 0;
         if ($moneyList) {
             $firstMoney = $moneyList[0];
@@ -1992,6 +2068,135 @@ class ApiPhoto extends ApiCommon
         ];
         if ($isVideo) $data['poster'] = $order['output_image'] ? PRE_URL . '/' . ltrim($order['output_image'], '/') : '';
         return $this->json(['status' => 1, 'data' => $data]);
+    }
+
+    /**
+     * 照相馆可用优惠券列表（2026-12-07）
+     * POST template_id（或 template_ids 数组的首个）
+     * 仅返回：本人持有、未使用、在有效期内、适用该模板、满足门槛的券，并给出本单可抵扣金额
+     */
+    public function couponList()
+    {
+        $this->requireLogin();
+        $templateId = intval(input('param.template_id', 0));
+        if ($templateId <= 0) {
+            $idsRaw = input('param.template_ids/a', []);
+            foreach ((array)$idsRaw as $v) {
+                $v = intval($v);
+                if ($v > 0) { $templateId = $v; break; }
+            }
+        }
+        if ($templateId <= 0) return $this->json(['status' => 0, 'msg' => '参数错误']);
+
+        $tpl = Db::name('photo_template')->where('aid', $this->aid)->where('id', $templateId)->find();
+        if (!$tpl) return $this->json(['status' => 0, 'msg' => '模板不存在']);
+
+        // 免费模板/点数模板不参与券抵扣
+        $price = floatval($tpl['price']);
+        if ($price <= 0 || (isset($tpl['charge_mode']) && $tpl['charge_mode'] === 'point')) {
+            return $this->json(['status' => 1, 'data' => ['list' => [], 'count' => 0]]);
+        }
+
+        $now = time();
+        $rows = Db::name('photo_coupon_record')->where('aid', $this->aid)->where('mid', $this->mid)
+            ->where('status', 0)->where('starttime', '<=', $now)->where('endtime', '>=', $now)
+            ->order('money desc,id desc')->select()->toArray();
+
+        $list = [];
+        foreach ($rows as $r) {
+            $chk = $this->_photoCouponDiscount($r, $templateId, $price);
+            if (!$chk['ok']) continue;
+            $list[] = [
+                'id'         => intval($r['id']),
+                'name'       => (string)$r['couponname'],
+                'type'       => intval($r['type']),
+                'money'      => floatval($r['money']),
+                'discount'   => floatval($r['discount']),
+                'minprice'   => floatval($r['minprice']),
+                'endtime'    => intval($r['endtime']),
+                'enddate'    => date('Y-m-d', intval($r['endtime'])),
+                'deduct'     => $chk['money'],
+                'deduct_txt' => '¥' . number_format($chk['money'], 2, '.', ''),
+            ];
+        }
+        return $this->json(['status' => 1, 'data' => ['list' => $list, 'count' => count($list)]]);
+    }
+
+    /**
+     * 计算一张券对某模板某金额的可抵扣额（纯计算，不写库）
+     * @return array ['ok'=>bool,'money'=>float,'msg'=>string]
+     */
+    private function _photoCouponDiscount($rec, $templateId, $price)
+    {
+        $price = floatval($price);
+        if ($price <= 0) return ['ok' => false, 'money' => 0.0, 'msg' => '该模板无需支付'];
+
+        $minp = floatval(isset($rec['minprice']) ? $rec['minprice'] : 0);
+        if ($minp > 0 && $price + 0.0001 < $minp) {
+            return ['ok' => false, 'money' => 0.0, 'msg' => '未满' . $minp . '元不可用'];
+        }
+        // 适用模板：空=全部
+        $tplIds = trim((string)(isset($rec['tpl_ids']) ? $rec['tpl_ids'] : ''));
+        if ($tplIds !== '') {
+            $allow = array_map('intval', array_filter(explode(',', $tplIds), function ($v) { return trim($v) !== ''; }));
+            if (!in_array(intval($templateId), $allow, true)) {
+                return ['ok' => false, 'money' => 0.0, 'msg' => '不适用于该模板'];
+            }
+        }
+
+        $type = intval(isset($rec['type']) ? $rec['type'] : 1);
+        if ($type === 2) { // 折扣券：discount 存 0.80 表示 8 折
+            $disc = floatval(isset($rec['discount']) ? $rec['discount'] : 0);
+            if ($disc <= 0 || $disc >= 1) return ['ok' => false, 'money' => 0.0, 'msg' => '折扣配置异常'];
+            $money = round($price * (1 - $disc), 2);
+            $cap = floatval(isset($rec['maxprice']) ? $rec['maxprice'] : 0);
+            if ($cap > 0 && $money > $cap) $money = $cap;
+        } else {           // 代金券
+            $money = floatval(isset($rec['money']) ? $rec['money'] : 0);
+        }
+        if ($money <= 0) return ['ok' => false, 'money' => 0.0, 'msg' => '券金额异常'];
+        if ($money > $price) $money = $price;
+        return ['ok' => true, 'money' => round($money, 2), 'msg' => ''];
+    }
+
+    /**
+     * 再来一单：返回按历史订单模板重新下单的跳转信息（2026-12-07）
+     * POST orderid
+     * 口径说明：生成失败/退款的订单已由系统自动退款，故不提供"免费重试"，
+     *           改为引导同一模板重新下单，避免引擎故障期间被反复免费重跑造成资损。
+     */
+    public function reorder()
+    {
+        $this->requireLogin();
+        $orderId = intval(input('post.orderid', 0));
+        $order = $this->_getMyOrder($orderId);
+        if (!$order) return $this->json(['status' => 0, 'msg' => '订单不存在']);
+
+        $tplId = intval($order['template_id']);
+        $tpl = Db::name('photo_template')->where('aid', $this->aid)->where('id', $tplId)->find();
+        if (!$tpl || intval($tpl['status']) !== 1) {
+            return $this->json(['status' => 0, 'msg' => '该模板已下架，可去创作页选择其他模板']);
+        }
+        $themeId = intval(isset($order['theme_id']) ? $order['theme_id'] : 0);
+        if ($themeId > 0) {
+            $theme = Db::name('photo_theme')->where('aid', $this->aid)
+                ->where('id', $themeId)->where('status', '>', 0)->find();
+            if (!$theme) $themeId = 0;
+        }
+        $jump = $themeId > 0
+            ? 'theme.html?id=' . $themeId . '&template=' . $tplId
+            : 'template.html?id=' . $tplId;
+
+        return $this->json(['status' => 1, 'data' => [
+            'template_id'   => $tplId,
+            'template_name' => $tpl['name'],
+            'theme_id'      => $themeId,
+            'price'         => floatval($tpl['price']),
+            'charge_mode'   => isset($tpl['charge_mode']) ? $tpl['charge_mode'] : 'money',
+            'point_price'   => intval(isset($tpl['point_price']) ? $tpl['point_price'] : 0),
+            'media_type'    => $tpl['media_type'] === 'video' ? 'video' : 'photo',
+            'jump'          => $jump,
+        ]]);
     }
 
     /**
@@ -2340,6 +2545,11 @@ class ApiPhoto extends ApiCommon
             if (intval($order['scoredkscore']) > 0) {
                 $rs = \app\common\Member::addscore($order['aid'], $order['mid'], intval($order['scoredkscore']), '主题订单退款返还积分', 'photo', $order['bid']);
                 if (!is_array($rs) || $rs['status'] != 1) throw new \RuntimeException('refund score failed');
+            }
+            // 优惠券回滚：订单退款则把券退回未使用状态（2026-12-07）
+            if (intval(isset($order['coupon_record_id']) ? $order['coupon_record_id'] : 0) > 0) {
+                Db::name('photo_coupon_record')->where('id', intval($order['coupon_record_id']))
+                    ->where('status', 1)->update(['status' => 0, 'orderid' => 0, 'usetime' => 0]);
             }
             $records = Db::name('member_commission_record')->where('aid', $order['aid'])
                 ->where('type', 'photo')->where('orderid', $order['id'])->where('status', 'in', [0, 1])->select()->toArray();

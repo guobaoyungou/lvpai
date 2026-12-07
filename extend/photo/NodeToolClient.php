@@ -871,6 +871,25 @@ class NodeToolClient
     }
 
     /**
+     * 引擎健康熔断（默认 60s 缓存）
+     * 下单前 fail-fast：引擎不可用时不建单、不扣款，避免"收钱→生成失败→退款"的坏体验。
+     * 缓存避免每次下单都探测（/health 3s 超时会拖慢主链路）。
+     */
+    public static function engineHealthy($aid, $ttl = 60)
+    {
+        $key = 'photo_engine_health_' . intval($aid);
+        try {
+            $cached = cache($key);
+            if ($cached === 1 || $cached === 0) return $cached === 1;
+        } catch (\Throwable $e) {
+        }
+        $ok = self::pingStudio($aid);
+        try { cache($key, $ok ? 1 : 0, $ttl); } catch (\Throwable $e) {
+        }
+        return $ok;
+    }
+
+    /**
      * 工作台「示例」工作流列表（Templates Gallery，引擎 /api/workflows/examples）
      */
     public static function listExamples($aid)
