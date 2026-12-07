@@ -1776,11 +1776,13 @@ class ApiPhoto extends ApiCommon
         // ===== 引擎可用性 fail-fast（2026-12-07）：不可用则不建单、不扣款 =====
         // 背景：2026-12-02 引擎侧点数耗尽导致 14 单"先收款后失败自动退款"，用户侧体验极差。
         // 这里在下单前做一次健康探测（60s 熔断缓存），把故障挡在收费动作之前。
-        if (!NodeToolClient::engineHealthy($this->aid)) {
+        $health = NodeToolClient::engineHealth($this->aid);
+        if (empty($health['ok'])) {
             return $this->json([
                 'status' => 0,
                 'code'   => 'engine_busy',
-                'msg'    => 'AI 生成服务正在维护，请稍后再试（本次未扣费）',
+                'reason' => isset($health['reason']) ? $health['reason'] : 'unreachable',
+                'msg'    => !empty($health['msg']) ? $health['msg'] : 'AI 生成服务正在维护，请稍后再试（本次未扣费）',
             ]);
         }
 

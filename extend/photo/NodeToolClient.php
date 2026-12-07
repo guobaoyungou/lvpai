@@ -871,22 +871,105 @@ class NodeToolClient
     }
 
     /**
-     * 引擎健康熔断（默认 60s 缓存）
-     * 下单前 fail-fast：引擎不可用时不建单、不扣款，避免"收钱→生成失败→退款"的坏体验。
-     * 缓存避免每次下单都探测（/health 3s 超时会拖慢主链路）。
+     * 引擎不可用原因码：ok / unreachable / balance / failure_rate
+     * 供下单接口区分文案与日志，避免"服务维护"一句话盖住所有故障。
      */
-    public static function engineHealthy($aid, $ttl = 60)
+    public static function engineHealth($aid, $ttl = 60)
     {
-        $key = 'photo_engine_health_' . intval($aid);
+        $aid = intval($aid);
+        $key = 'photo_engine_health_' . $aid;
         try {
             $cached = cache($key);
-            if ($cached === 1 || $cached === 0) return $cached === 1;
+            if (is_array($cached) && !empty($cached['expire_at']) && $cached['expire_at'] > time()) return $cached;
         } catch (\Throwable $e) {
         }
-        $ok = self::pingStudio($aid);
-        try { cache($key, $ok ? 1 : 0, $ttl); } catch (\Throwable $e) {
+
+        $detail = ['ok' => true, 'reason' => 'ok', 'msg' => '', 'rate' => 0.0, 'total' => 0, 'fail' => 0, 'expire_at' => time() + $ttl];
+
+        // 1) 存活探测：/health 3s
+        if (!self::pingStudio($aid)) {
+            $detail = ['ok' => false, 'reason' => 'unreachable', 'msg' => 'AI 生成服务正在维护，请稍后再试（本次未扣费）',
+                       'rate' => 0.0, 'total' => 0, 'fail' => 0, 'expire_at' => time() + $ttl];
+        } else {
+            // 2) 近 10 分钟失败率熔断：ping 得通但批量失败（如点数耗尽）同样要挡在收费之前
+            $stat = self::engineFailureRate($aid);
+            $judge = self::judgeFailureRate($stat['total'], $stat['fail'], $stat['balance_fail']);
+            if ($judge !== 'ok') {
+                $detail = [
+                    'ok'     => false,
+                    'reason' => $judge,
+                    'msg'    => $judge === 'balance'
+                        ? 'AI 生成额度正在补充，请稍后再试（本次未扣费）'
+                        : 'AI 生成服务繁忙，请稍后再试（本次未扣费）',
+                    'rate'   => $stat['rate'], 'total' => $stat['total'], 'fail' => $stat['fail'],
+                    'expire_at' => time() + 120, // 熔断状态缓存短一些，便于自动恢复
+                ];
+                \think\facade\Log::write('[photo] 引擎熔断触发 reason=' . $judge . ' total=' . $stat['total']
+                    . ' fail=' . $stat['fail'] . ' balance_fail=' . $stat['balance_fail'], 'photo');
+            }
         }
-        return $ok;
+        try { cache($key, $detail, max(30, intval($ttl) + 30)); } catch (\Throwable $e) {
+        }
+        return $detail;
+    }
+
+    /** 兼容旧调用：只要布尔值 */
+    public static function engineHealthy($aid, $ttl = 60)
+    {
+        $d = self::engineHealth($aid, $ttl);
+        return !empty($d['ok']);
+    }
+
+    /**
+     * 近 N 分钟生成失败率（数据源：photo_order 已结束单据）
+     * 只统计已进入终态的单：3=成功 / 4=失败 / 5=已退款；失败以 error_msg 非空为准，
+     * 避免把"用户主动退款"算成引擎故障。
+     * @return array ['total','fail','rate','balance_fail']
+     */
+    public static function engineFailureRate($aid, $minutes = 10)
+    {
+        $aid = intval($aid);
+        $since = time() - max(1, intval($minutes)) * 60;
+        try {
+            $rows = Db::name('photo_order')->where('aid', $aid)
+                ->where('status', 'in', [3, 4, 5])
+                ->where('finish_time', '>=', $since)
+                ->field('status,error_msg')
+                ->select()->toArray();
+        } catch (\Throwable $e) {
+            return ['total' => 0, 'fail' => 0, 'rate' => 0.0, 'balance_fail' => 0];
+        }
+        $total = count($rows);
+        $fail = 0;
+        $balanceFail = 0;
+        foreach ($rows as $r) {
+            $msg = trim((string)(isset($r['error_msg']) ? $r['error_msg'] : ''));
+            if ($msg === '') continue; // 无错误信息视为正常结束（含用户主动退款）
+            $fail++;
+            if (stripos($msg, 'OT_BALANCE') !== false || mb_strpos($msg, '余额不足', 0, 'UTF-8') !== false) {
+                $balanceFail++;
+            }
+        }
+        $rate = $total > 0 ? round($fail / $total, 3) : 0.0;
+        return ['total' => $total, 'fail' => $fail, 'rate' => $rate, 'balance_fail' => $balanceFail];
+    }
+
+    /**
+     * 熔断判定（纯函数，便于单测）
+     * 规则：
+     *   a) 余额类失败 >= 3 单 → balance（点数耗尽是确定性故障，不等到样本够就拦）
+     *   b) 样本 >= 6 且失败率 >= 0.6 → failure_rate
+     *   c) 其余 → ok
+     * @return string ok|balance|failure_rate
+     */
+    public static function judgeFailureRate($total, $fail, $balanceFail, $minSamples = 6, $rateThreshold = 0.6)
+    {
+        $total = intval($total);
+        $fail = intval($fail);
+        $balanceFail = intval($balanceFail);
+        if ($balanceFail >= 3) return 'balance';
+        if ($total >= $minSamples && $total > 0 && ($fail / $total) >= $rateThreshold) return 'failure_rate';
+        return 'ok';
     }
 
     /**
